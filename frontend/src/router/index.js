@@ -9,6 +9,9 @@ import AdminMatchesView from '@/views/admin/AdminMatchesView.vue'
 import AdminMatchAnalysisView from '@/views/admin/AdminMatchAnalysisView.vue'
 import AdminSubscribersView from '@/views/admin/AdminSubscribersView.vue'
 import ModelReliabilityView from '@/views/ModelReliabilityView.vue'
+import PlayerListView from '@/views/PlayerListView.vue'
+import PlayerProfileView from '@/views/PlayerProfileView.vue'
+import TournamentDetailView from '@/views/TournamentDetailView.vue'
 import CguView from '@/views/legal/CguView.vue'
 import CgvView from '@/views/legal/CgvView.vue'
 import LegalNoticeView from '@/views/legal/LegalNoticeView.vue'
@@ -31,6 +34,20 @@ const router = createRouter({
     // Réservé à l'admin + aux abonnés (même règle que l'analyse complète
     // d'un match, voir le garde ci-dessous et Prediction.php côté backend).
     { path: '/comparateur', name: 'comparateur', component: ComparateurView, meta: { requiresSubscriptionOrAdmin: true } },
+    // Fiche joueur + liste cliquable (05/10/2026, demande CEO relayée par
+    // Meshach) : volontairement publiques, sans meta requiresSubscription*
+    // — mêmes données de base que celles déjà libres sur /matchs (identité,
+    // classement, Elo). Seules les cartes "forme du moment"/"palmarès" à
+    // l'intérieur de PlayerProfileView.vue restent gated côté backend
+    // (PlayerSnapshotController/PlayerCareerStatsController), comme sur la
+    // fiche match.
+    { path: '/joueurs', name: 'player-list', component: PlayerListView },
+    { path: '/joueurs/:id', name: 'player-profile', component: PlayerProfileView, props: true },
+    // Fiche tournoi (même demande CEO) : {name} peut contenir espaces/tirets
+    // (ex. "Roland-Garros"), vue-router encode/décode ce segment de route
+    // automatiquement — voir TournamentDetailView.vue pour l'appel API
+    // correspondant (encodeURIComponent explicite côté fetch).
+    { path: '/tournois/:name', name: 'tournament-detail', component: TournamentDetailView, props: true },
     { path: '/inscription', name: 'inscription', component: ConnexionView },
     { path: '/profil', name: 'profil', component: ConnexionView },
 

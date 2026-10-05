@@ -19,7 +19,7 @@ const props = defineProps({
     type: Array,
     default: () => [
       { key: 'eloSurface', label: 'Elo surface' },
-      { key: 'forme', label: 'Forme' },
+      { key: 'forme', label: 'Forme récente' },
       { key: 'service', label: 'Service' },
       { key: 'retour', label: 'Retour' },
       { key: 'repos', label: 'Repos' },
