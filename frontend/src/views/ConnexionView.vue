@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, reactive } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
@@ -129,6 +129,7 @@ async function submitSignup() {
           <p class="lead">Connecte-toi pour retrouver tes analyses et ton abonnement.</p>
           <label>Adresse email<input v-model="loginForm.email" type="email" required /></label>
           <label>Mot de passe<input v-model="loginForm.password" type="password" required /></label>
+          <RouterLink class="forgot-link" :to="{ name: 'forgot-password' }">Mot de passe oublié ?</RouterLink>
           <button class="btn-primary" type="submit" :disabled="submitting">
             <span v-if="submitting" class="spinner" aria-hidden="true"></span>
             {{ submitting ? 'Connexion…' : 'Se connecter' }}
@@ -458,6 +459,13 @@ label input[type='password']:focus {
   flex-direction: row;
   align-items: center;
   font-weight: 400;
+}
+.forgot-link {
+  align-self: flex-end;
+  margin-top: -6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
 }
 .fine {
   font-size: 11px;

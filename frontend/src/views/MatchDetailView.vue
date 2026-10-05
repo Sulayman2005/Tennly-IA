@@ -5,7 +5,6 @@ import { api, ApiError } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import RadarChart from '@/components/RadarChart.vue'
 import PaywallModal from '@/components/PaywallModal.vue'
-import PostPaymentModal from '@/components/PostPaymentModal.vue'
 import TourBadge from '@/components/TourBadge.vue'
 import ProbabilityGauge from '@/components/ProbabilityGauge.vue'
 import { initials, avatarGradient, flagUrl, surfaceCardVars, hasPhoto, surfaceLabel, eloForSurface, handLabel } from '@/utils/playerVisuals'
@@ -39,7 +38,6 @@ const prediction = ref(null)
 const loading = ref(true)
 const forbidden = ref(false)
 const paywallOpen = ref(false)
-const postPaymentOpen = ref(false)
 
 // Mise en scène "versus" (16/09/2026, sur demande explicite) : juste après le
 // chargement du match, un court écran affiche les deux joueurs face à face
@@ -315,14 +313,7 @@ function winsB(row) {
 }
 
 const justPaid = ref(route.query.paiement === 'reussi')
-const checkoutSessionId = ref(typeof route.query.session_id === 'string' ? route.query.session_id : '')
 const activating = ref(false)
-
-async function onPostPaymentLinked() {
-  postPaymentOpen.value = false
-  router.replace({ path: route.path })
-  await loadMatch()
-}
 
 async function loadMatch() {
   try {
@@ -358,14 +349,18 @@ async function loadMatch() {
 // s'il n'a jamais été affiché, cas prefers-reduced-motion) : inchangé pour
 // le retour de paiement, mais la popup "débloquer l'analyse complète"
 // remplace désormais l'ouverture automatique de paywallOpen — voir
-// showUnlockPopup plus haut. Ouverte pour tout visiteur bloqué (abonné non
-// connecté comme visiteur anonyme), pas seulement les connectés non-abonnés
-// comme avant : la popup n'étant qu'une annonce (pas un formulaire), il n'y
-// a plus de raison de la réserver aux seuls connectés.
+// showUnlockPopup plus haut.
+//
+// Migration Stripe -> Whop (fin septembre 2026) : le cas "paiement juste
+// confirmé mais pas encore connecté" a disparu — le paiement exige
+// désormais d'être connecté AVANT de payer (voir PaywallModal.vue et
+// CheckoutSessionController côté backend), donc `justPaid` implique
+// toujours `auth.isAuthenticated`. Seul reste le cas normal : le webhook
+// Whop met un court instant à activer l'abonnement côté backend, on
+// réessaie donc une fois après un délai plutôt que d'afficher directement
+// "accès refusé" juste après un paiement pourtant confirmé.
 function afterVersusIntro() {
-  if (justPaid.value && !auth.isAuthenticated) {
-    postPaymentOpen.value = true
-  } else if (justPaid.value && forbidden.value) {
+  if (justPaid.value && forbidden.value) {
     activating.value = true
     setTimeout(async () => {
       await loadMatch()
@@ -757,7 +752,6 @@ onMounted(async () => {
   </div>
 
   <PaywallModal :open="paywallOpen" @close="paywallOpen = false" />
-  <PostPaymentModal :open="postPaymentOpen" :session-id="checkoutSessionId" @linked="onPostPaymentLinked" />
 
   <!-- Popup "affiche" (16/09/2026) : une seule affiche (icône + message en
        gros), pas un formulaire — voir showUnlockPopup dans le script pour

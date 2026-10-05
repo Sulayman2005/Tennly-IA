@@ -120,6 +120,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: Subscription::class, mappedBy: 'user', orphanRemoval: true)]
     private Collection $subscriptions;
 
+    /**
+     * Mot de passe oublié : jamais le token en clair n'est stocké, seulement
+     * son empreinte SHA-256 (voir PasswordResetService) — comme le lien de
+     * réinitialisation transite par email en clair, stocker le token brut en
+     * base exposerait un moyen de réinitialiser n'importe quel compte à
+     * quiconque lirait la base. Ni l'un ni l'autre champ n'est exposé via
+     * l'API (aucun groupe de sérialisation).
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $resetPasswordTokenHash = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $resetPasswordTokenExpiresAt = null;
+
     public function __construct()
     {
         $this->id = Uuid::v7()->toRfc4122();
@@ -285,5 +299,40 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
 
         return false;
+    }
+
+    public function getResetPasswordTokenHash(): ?string
+    {
+        return $this->resetPasswordTokenHash;
+    }
+
+    public function getResetPasswordTokenExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->resetPasswordTokenExpiresAt;
+    }
+
+    /**
+     * @see PasswordResetService::requestReset() qui calcule le hash et
+     * l'expiration ; ResetPasswordController::__invoke() qui les efface une
+     * fois le mot de passe changé (ou la demande consommée).
+     */
+    public function setResetPasswordToken(?string $hash, ?\DateTimeImmutable $expiresAt): static
+    {
+        $this->resetPasswordTokenHash = $hash;
+        $this->resetPasswordTokenExpiresAt = $expiresAt;
+
+        return $this;
+    }
+
+    /**
+     * Vrai uniquement si une demande de réinitialisation est en cours ET
+     * pas encore expirée — un lien expiré ne doit jamais être accepté même
+     * si le hash correspond encore en base.
+     */
+    public function hasValidResetToken(): bool
+    {
+        return null !== $this->resetPasswordTokenHash
+            && null !== $this->resetPasswordTokenExpiresAt
+            && $this->resetPasswordTokenExpiresAt > new \DateTimeImmutable();
     }
 }

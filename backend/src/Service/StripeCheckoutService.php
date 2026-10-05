@@ -102,4 +102,21 @@ class StripeCheckoutService
     {
         return $this->stripe->checkout->sessions->retrieve($sessionId);
     }
+
+    /**
+     * Résiliation "à la fin de la période" (voir CancelSubscriptionController) :
+     * l'abonné a déjà payé la période en cours, il n'est donc jamais coupé
+     * immédiatement — Stripe continue de le facturer jusqu'à
+     * `current_period_end` puis n'émet plus de facture. `cancel_at_period_end`
+     * (et non `->cancel()`, qui couperait l'accès tout de suite) reflète
+     * exactement ça côté Stripe ; le webhook `customer.subscription.deleted`
+     * confirmera la bascule locale en CANCELED quand la période se termine
+     * réellement (voir StripeWebhookController).
+     */
+    public function cancelSubscriptionAtPeriodEnd(string $stripeSubscriptionId): \Stripe\Subscription
+    {
+        return $this->stripe->subscriptions->update($stripeSubscriptionId, [
+            'cancel_at_period_end' => true,
+        ]);
+    }
 }

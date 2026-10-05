@@ -120,40 +120,75 @@ export const api = {
   },
 
   /**
-   * POST /api/checkout-sessions — démarre un paiement Stripe pour la formule
-   * choisie. Décision produit du 03/09/2026 : fonctionne désormais aussi
-   * sans être connecté (voir CheckoutSessionController côté backend) —
-   * `auth: true` par défaut n'empêche rien, un visiteur anonyme n'a
-   * simplement pas de token à envoyer. `redirectPath` est le chemin du match
-   * qui a déclenché le paiement (voir PaywallModal.vue) : Stripe y renvoie
-   * l'utilisateur une fois le paiement confirmé, au lieu d'une page générique.
+   * POST /api/forgot-password — page "Mot de passe oublié"
+   * (ForgotPasswordView.vue). Public (`auth: false`) : appelé justement par
+   * quelqu'un qui n'est pas connecté.
+   */
+  async forgotPassword(email) {
+    return request('/api/forgot-password', { method: 'POST', body: { email }, auth: false })
+  },
+
+  /**
+   * POST /api/reset-password — page "Réinitialiser mon mot de passe"
+   * (ResetPasswordView.vue), atteinte via le lien reçu par email. Public :
+   * la seule preuve d'identité est le token du lien, voir
+   * ResetPasswordController côté backend.
+   */
+  async resetPassword(token, newPassword) {
+    return request('/api/reset-password', { method: 'POST', body: { token, newPassword }, auth: false })
+  },
+
+  /** GET /api/subscriptions — abonnement(s) du compte connecté (page "Mon compte"). */
+  async getMySubscriptions() {
+    const data = await request('/api/subscriptions')
+    return data['hydra:member'] ?? data['member'] ?? data
+  },
+
+  /** PATCH /api/account/profile — page "Mon compte" (AccountView.vue). */
+  async updateProfile({ firstName, lastName }) {
+    return request('/api/account/profile', {
+      method: 'PATCH',
+      body: { firstName, lastName },
+      headers: { 'Content-Type': 'application/json' },
+    })
+  },
+
+  /**
+   * POST /api/account/change-password — page "Mon compte", utilisateur déjà
+   * connecté qui connaît son mot de passe actuel (voir forgotPassword() /
+   * resetPassword() ci-dessus pour le cas où il l'a oublié).
+   */
+  async changePassword(currentPassword, newPassword) {
+    return request('/api/account/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword },
+      headers: { 'Content-Type': 'application/json' },
+    })
+  },
+
+  /**
+   * POST /api/account/cancel-subscription — page "Mon compte". Résilie "à la
+   * fin de la période en cours" (voir CancelSubscriptionController côté
+   * backend) : l'accès reste actif jusqu'à `currentPeriodEnd`.
+   */
+  async cancelSubscription() {
+    return request('/api/account/cancel-subscription', { method: 'POST' })
+  },
+
+  /**
+   * POST /api/checkout-sessions — démarre un paiement Whop pour la formule
+   * choisie (voir CheckoutSessionController côté backend). Migration Stripe
+   * -> Whop (fin septembre 2026) : nécessite désormais d'être connecté —
+   * PaywallModal.vue renvoie vers /connexion avant d'appeler cette méthode
+   * si ce n'est pas le cas. `redirectPath` est le chemin du match qui a
+   * déclenché le paiement : Whop y renvoie l'utilisateur une fois le
+   * paiement confirmé, au lieu d'une page générique.
    */
   async createCheckoutSession(planCode, redirectPath, withdrawalWaiverAccepted) {
     return request('/api/checkout-sessions', {
       method: 'POST',
       body: { planCode, redirectPath, withdrawalWaiverAccepted },
     })
-  },
-
-  /**
-   * GET /api/checkout-sessions/{sessionId} — statut d'un paiement Stripe
-   * (public). Utilisé au retour de Checkout par un visiteur qui n'était pas
-   * encore connecté avant de payer (voir PostPaymentModal.vue) : indique si
-   * le paiement est confirmé, l'email utilisé sur Stripe et si un compte
-   * existe déjà pour cet email.
-   */
-  async getCheckoutSessionStatus(sessionId) {
-    return request(`/api/checkout-sessions/${encodeURIComponent(sessionId)}`, { auth: false })
-  },
-
-  /**
-   * POST /api/checkout-sessions/{sessionId}/link — relie un paiement Stripe
-   * déjà confirmé au compte qui vient de se connecter/s'inscrire (voir
-   * PostPaymentModal.vue). Nécessite d'être authentifié (le token vient
-   * d'être obtenu juste avant via login()/register()+login()).
-   */
-  async linkCheckoutSession(sessionId) {
-    return request(`/api/checkout-sessions/${encodeURIComponent(sessionId)}/link`, { method: 'POST' })
   },
 
   logout() {

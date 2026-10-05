@@ -1,5 +1,6 @@
 parameters:
     frontend_base_url: '%env(default::FRONTEND_BASE_URL)%'
+    mailer_from_address: '%env(default::MAILER_FROM_ADDRESS)%'
 services:
     _defaults:
         autowire: true
@@ -10,14 +11,20 @@ services:
             - '../src/DependencyInjection/'
             - '../src/Entity/'
             - '../src/Kernel.php'
-    App\Service\StripeCheckoutService:
+    App\Service\WhopClient:
         arguments:
-            $stripeSecretKey: '%env(STRIPE_SECRET_KEY)%'
+            $apiKey: '%env(WHOP_API_KEY)%'
+    App\Service\WhopCheckoutService:
+        arguments:
             $frontendBaseUrl: '%frontend_base_url%'
-    App\Controller\StripeWebhookController:
+    App\Controller\WhopWebhookController:
         public: true
         arguments:
-            $stripeWebhookSecret: '%env(STRIPE_WEBHOOK_SECRET)%'
+            $whopWebhookSecret: '%env(WHOP_WEBHOOK_SECRET)%'
+    App\Service\PasswordResetService:
+        arguments:
+            $frontendBaseUrl: '%frontend_base_url%'
+            $mailerFromAddress: '%mailer_from_address%'
     # Décore le context builder de sérialisation d'API Platform pour ajouter
     # conditionnellement le groupe 'match:read:prediction' (voir
     # src/Serializer/TennisMatchContextBuilder.php et TennisMatch::$prediction) :

@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Enum\SubscriptionStatus;
 use App\Entity\Subscription;
 use App\Repository\PlanRepository;
+use App\Repository\SubscriptionRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Stripe\Webhook;
@@ -25,6 +26,7 @@ final class StripeWebhookController
         private readonly EntityManagerInterface $entityManager,
         private readonly UserRepository $userRepository,
         private readonly PlanRepository $planRepository,
+        private readonly SubscriptionRepository $subscriptionRepository,
         private readonly string $stripeWebhookSecret,
     ) {
     }
@@ -66,6 +68,60 @@ final class StripeWebhookController
                 $subscription->setStripeSubscriptionId($session->subscription);
 
                 $this->entityManager->persist($subscription);
+                $this->entityManager->flush();
+            }
+        }
+
+        // Suit les changements faits côté Stripe après coup (résiliation
+        // demandée depuis /profil via CancelSubscriptionController — voir
+        // StripeCheckoutService::cancelSubscriptionAtPeriodEnd — mais aussi un
+        // renouvellement, un échec de paiement, ou une action manuelle depuis
+        // le dashboard Stripe) : on ne fait jamais confiance à un état écrit
+        // uniquement au moment de la demande de résiliation, seulement à ce
+        // que Stripe confirme ici, server-side.
+        if ('customer.subscription.updated' === $event->type) {
+            $stripeSubscription = $event->data->object;
+            $subscription = $this->subscriptionRepository->findOneBy(['stripeSubscriptionId' => $stripeSubscription->id]);
+
+            if (null !== $subscription) {
+                $subscription->setCancelAtPeriodEnd((bool) $stripeSubscription->cancel_at_period_end);
+                if (null !== $stripeSubscription->current_period_end) {
+                    $subscription->setCurrentPeriodEnd(
+                        (new \DateTimeImmutable())->setTimestamp($stripeSubscription->current_period_end),
+                    );
+                }
+                // 'incomplete_expired'/'unpaid' n'ont pas d'équivalent direct
+                // dans SubscriptionStatus (cahier des charges section 3.6) :
+                // on ne bascule que sur les statuts qu'on sait déjà représenter,
+                // 'canceled' étant de toute façon confirmé séparément par
+                // l'événement customer.subscription.deleted ci-dessous.
+                $matchingStatus = match ($stripeSubscription->status) {
+                    'active' => SubscriptionStatus::ACTIVE,
+                    'trialing' => SubscriptionStatus::TRIALING,
+                    'past_due' => SubscriptionStatus::PAST_DUE,
+                    default => null,
+                };
+                if (null !== $matchingStatus) {
+                    $subscription->setStatus($matchingStatus);
+                }
+
+                $this->entityManager->flush();
+            }
+        }
+
+        // La période payée est réellement terminée côté Stripe (résiliation
+        // arrivée à échéance, ou échec de paiement définitif) : c'est le seul
+        // moment où l'accès doit vraiment s'arrêter, jamais au moment de la
+        // simple demande de résiliation (voir CancelSubscriptionController).
+        if ('customer.subscription.deleted' === $event->type) {
+            $stripeSubscription = $event->data->object;
+            $subscription = $this->subscriptionRepository->findOneBy(['stripeSubscriptionId' => $stripeSubscription->id]);
+
+            if (null !== $subscription) {
+                $subscription->setStatus(SubscriptionStatus::CANCELED);
+                $subscription->setCanceledAt(new \DateTimeImmutable());
+                $subscription->setCancelAtPeriodEnd(false);
+
                 $this->entityManager->flush();
             }
         }

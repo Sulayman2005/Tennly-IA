@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
 
 defineProps({
@@ -8,6 +9,8 @@ defineProps({
 })
 const emit = defineEmits(['close'])
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 
 const plans = [
   { code: 'classique', name: 'Classique', price: '9,99 €', per: 'par mois' },
@@ -25,20 +28,25 @@ const errorMessage = ref('')
 const withdrawalWaiverAccepted = ref(false)
 
 /**
- * Décision produit du 03/09/2026 : le paiement démarre tout de suite au clic
- * sur une formule, QUE l'utilisateur soit déjà connecté ou non — fini le
- * détour par l'écran de connexion avant de payer (voir
- * CheckoutSessionController côté backend, qui accepte désormais un paiement
- * anonyme). Le chemin du match courant sert de point de retour Stripe.
+ * Migration Stripe -> Whop (fin septembre 2026) : il faut désormais être
+ * connecté AVANT de payer (voir CheckoutSessionController côté backend, qui
+ * exige à nouveau ROLE_USER). Un visiteur non connecté qui choisit une
+ * formule est renvoyé vers /connexion avec un retour automatique sur ce
+ * même match (?redirect=..., mécanisme déjà utilisé par router/index.js
+ * pour /profil et les routes admin) plutôt que vers le paiement — il lui
+ * suffira de recliquer sur sa formule une fois connecté.
  *
- * - Déjà connecté : rien ne change, l'abonnement s'active via le webhook
- *   Stripe dès le retour sur le match (voir MatchDetailView.vue).
- * - Pas encore connecté : Stripe Checkout collecte lui-même l'email du
- *   payeur ; au retour, MatchDetailView.vue ouvre PostPaymentModal.vue pour
- *   créer le compte (ou se connecter, si l'email a déjà un compte) et relier
- *   ce paiement précis — jamais avant que le paiement soit confirmé.
+ * Ancien comportement (décision produit du 03/09/2026, désormais révolu) :
+ * le paiement démarrait directement même sans connexion, Stripe Checkout
+ * collectant lui-même l'email du payeur (voir PostPaymentModal.vue, retiré
+ * à cette migration).
  */
 async function choosePlan(code) {
+  if (!auth.isAuthenticated) {
+    router.push({ name: 'connexion', query: { redirect: route.fullPath } })
+    return
+  }
+
   if (!withdrawalWaiverAccepted.value) {
     errorMessage.value = 'Coche la case ci-dessous pour continuer — elle est obligatoire pour un accès immédiat.'
     return
@@ -80,6 +88,10 @@ async function choosePlan(code) {
       </div>
 
       <div class="modal-body">
+        <p v-if="!auth.isAuthenticated" class="login-hint">
+          Connecte-toi ou crée un compte pour continuer — c'est gratuit, tu ne
+          paies qu'au moment de choisir une formule.
+        </p>
         <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
         <div class="plans">
           <div v-for="plan in plans" :key="plan.code" class="plan" :class="{ reco: plan.reco }">
@@ -93,12 +105,12 @@ async function choosePlan(code) {
               :disabled="Boolean(startingCheckout)"
               @click="choosePlan(plan.code)"
             >
-              {{ startingCheckout === plan.code ? 'Redirection…' : 'Choisir' }}
+              {{ startingCheckout === plan.code ? 'Redirection…' : (auth.isAuthenticated ? 'Choisir' : 'Se connecter') }}
             </button>
           </div>
         </div>
 
-        <label class="waiver">
+        <label v-if="auth.isAuthenticated" class="waiver">
           <input v-model="withdrawalWaiverAccepted" type="checkbox" />
           <!-- Texte regroupé dans un seul <span> (19/09/2026, correctif) :
                le conteneur .waiver est en display:flex — laissé tel quel,
@@ -206,6 +218,18 @@ async function choosePlan(code) {
 
 .modal-body {
   padding: 28px 32px 32px;
+}
+
+.login-hint {
+  background: rgba(15, 61, 62, 0.06);
+  color: var(--green);
+  border: 1px solid rgba(15, 61, 62, 0.14);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 16px;
 }
 
 .plans {

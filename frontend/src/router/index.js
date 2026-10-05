@@ -3,6 +3,9 @@ import HomeView from '@/views/HomeView.vue'
 import MatchesView from '@/views/MatchesView.vue'
 import MatchDetailView from '@/views/MatchDetailView.vue'
 import ConnexionView from '@/views/ConnexionView.vue'
+import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
+import ResetPasswordView from '@/views/ResetPasswordView.vue'
+import AccountView from '@/views/AccountView.vue'
 import ComparateurView from '@/views/ComparateurView.vue'
 import AdminDashboardView from '@/views/admin/AdminDashboardView.vue'
 import AdminMatchesView from '@/views/admin/AdminMatchesView.vue'
@@ -24,6 +27,8 @@ const router = createRouter({
     { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true },
     // ?plan=classique|vip|vip-annuel : voir connexion.html et section 3.9.
     { path: '/connexion', name: 'connexion', component: ConnexionView },
+    { path: '/mot-de-passe-oublie', name: 'forgot-password', component: ForgotPasswordView },
+    { path: '/reinitialiser-mot-de-passe', name: 'reset-password', component: ResetPasswordView },
     { path: '/fiabilite', name: 'model-reliability', component: ModelReliabilityView },
     // Comparateur de joueurs : compare deux joueurs (classement, Elo global
     // + par surface, main dominante) hors contexte d'un match précis, et
@@ -32,7 +37,10 @@ const router = createRouter({
     // d'un match, voir le garde ci-dessous et Prediction.php côté backend).
     { path: '/comparateur', name: 'comparateur', component: ComparateurView, meta: { requiresSubscriptionOrAdmin: true } },
     { path: '/inscription', name: 'inscription', component: ConnexionView },
-    { path: '/profil', name: 'profil', component: ConnexionView },
+    // "Mon compte" (profil, abonnement, mot de passe) — jusqu'ici cette route
+    // existait mais pointait vers ConnexionView, la page n'était pas encore
+    // développée (voir le commentaire historique dans ConnexionView.vue).
+    { path: '/profil', name: 'profil', component: AccountView, meta: { requiresAuth: true } },
 
     // Pages légales (CGV, CGU, mentions légales, politique de confidentialité) :
     // les fichiers existaient déjà dans src/views/legal/ mais n'étaient
@@ -82,7 +90,7 @@ const router = createRouter({
 // le recharge ici si besoin avant de trancher, pour ne pas éjecter à tort un
 // admin qui vient juste de rafraîchir la page.
 router.beforeEach(async (to) => {
-  if (!to.meta.requiresAdmin && !to.meta.requiresSubscriptionOrAdmin) return true
+  if (!to.meta.requiresAdmin && !to.meta.requiresSubscriptionOrAdmin && !to.meta.requiresAuth) return true
 
   const { useAuthStore } = await import('@/stores/auth.js')
   const auth = useAuthStore()

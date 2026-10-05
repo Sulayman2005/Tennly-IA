@@ -51,8 +51,12 @@ class Plan
     #[Groups(['plan:read'])]
     private BillingPeriod $billingPeriod;
 
+    // Id du plan Whop correspondant (plan_...) — remplace stripePriceId
+    // (migration Stripe -> Whop, fin septembre 2026). À créer dans le
+    // dashboard Whop (voir WHOP_MIGRATION.md) puis renseigner ici pour
+    // chacune des 3 formules.
     #[ORM\Column(length: 120, nullable: true)]
-    private ?string $stripePriceId = null;
+    private ?string $whopPlanId = null;
 
     #[ORM\Column]
     #[Groups(['plan:read'])]
@@ -123,14 +127,14 @@ class Plan
         return $this;
     }
 
-    public function getStripePriceId(): ?string
+    public function getWhopPlanId(): ?string
     {
-        return $this->stripePriceId;
+        return $this->whopPlanId;
     }
 
-    public function setStripePriceId(?string $stripePriceId): static
+    public function setWhopPlanId(?string $whopPlanId): static
     {
-        $this->stripePriceId = $stripePriceId;
+        $this->whopPlanId = $whopPlanId;
 
         return $this;
     }

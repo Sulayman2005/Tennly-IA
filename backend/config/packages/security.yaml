@@ -49,6 +49,10 @@ security:
         - { path: ^/api/register, roles: PUBLIC_ACCESS }
         - { path: ^/api/login_check, roles: PUBLIC_ACCESS }
         - { path: ^/api/token/refresh, roles: PUBLIC_ACCESS }
+        # Mot de passe oublié : appelés justement par quelqu'un qui n'est pas
+        # (ou plus) connecté — voir ForgotPasswordController/ResetPasswordController.
+        - { path: ^/api/forgot-password, roles: PUBLIC_ACCESS }
+        - { path: ^/api/reset-password, roles: PUBLIC_ACCESS }
         - { path: ^/api/docs, roles: PUBLIC_ACCESS }
         - { path: ^/api/contexts, roles: PUBLIC_ACCESS }
         # Le reste de l'API gère ses propres règles de sécurité au niveau de chaque

@@ -13,9 +13,10 @@ use Symfony\Component\Serializer\Annotation\Groups;
 /**
  * Abonnement d'un utilisateur à une formule (cahier des charges section 3.5 / 3.6).
  *
- * Créé uniquement à l'issue du parcours paywall -> connexion/inscription ->
- * paiement Stripe (jamais avant, voir User et section 3.9). Le statut suit le
- * cycle de vie standard Stripe (trialing -> active -> past_due -> canceled).
+ * Créé uniquement à l'issue du parcours connexion/inscription -> paiement
+ * Whop (jamais avant, voir User). Le statut suit le cycle de vie d'un
+ * Membership Whop (trialing -> active -> past_due -> canceled) — migration
+ * Stripe -> Whop, fin septembre 2026.
  */
 #[ORM\Entity(repositoryClass: SubscriptionRepository::class)]
 #[ORM\Table(name: 'subscription')]
@@ -47,11 +48,11 @@ class Subscription
     #[Groups(['subscription:read'])]
     private SubscriptionStatus $status;
 
+    // Identifiant du Membership Whop (mem_...) — remplace
+    // stripeCustomerId/stripeSubscriptionId : Whop n'a pas d'objet "customer"
+    // séparé de l'abonnement lui-même comme Stripe, un seul id suffit.
     #[ORM\Column(length: 120, nullable: true)]
-    private ?string $stripeCustomerId = null;
-
-    #[ORM\Column(length: 120, nullable: true)]
-    private ?string $stripeSubscriptionId = null;
+    private ?string $whopMembershipId = null;
 
     #[ORM\Column(nullable: true)]
     #[Groups(['subscription:read'])]
@@ -64,6 +65,20 @@ class Subscription
     #[ORM\Column(nullable: true)]
     #[Groups(['subscription:read'])]
     private ?\DateTimeImmutable $canceledAt = null;
+
+    /**
+     * Résiliation "à la fin de la période" (cahier des charges : l'abonné a
+     * déjà payé la période en cours, il garde l'accès jusqu'à son terme).
+     * Mis à true par CancelSubscriptionController au moment de la demande ;
+     * WhopWebhookController le remet à jour à chaque
+     * `membership.cancel_at_period_end_changed` pour rester fidèle à l'état
+     * réel côté Whop (ex. l'abonné change d'avis directement depuis le
+     * portail Whop), et `membership.deactivated` finalise le passage à
+     * CANCELED quand la période se termine réellement.
+     */
+    #[ORM\Column]
+    #[Groups(['subscription:read'])]
+    private bool $cancelAtPeriodEnd = false;
 
     public function __construct()
     {
@@ -111,26 +126,14 @@ class Subscription
         return $this;
     }
 
-    public function getStripeCustomerId(): ?string
+    public function getWhopMembershipId(): ?string
     {
-        return $this->stripeCustomerId;
+        return $this->whopMembershipId;
     }
 
-    public function setStripeCustomerId(?string $stripeCustomerId): static
+    public function setWhopMembershipId(?string $whopMembershipId): static
     {
-        $this->stripeCustomerId = $stripeCustomerId;
-
-        return $this;
-    }
-
-    public function getStripeSubscriptionId(): ?string
-    {
-        return $this->stripeSubscriptionId;
-    }
-
-    public function setStripeSubscriptionId(?string $stripeSubscriptionId): static
-    {
-        $this->stripeSubscriptionId = $stripeSubscriptionId;
+        $this->whopMembershipId = $whopMembershipId;
 
         return $this;
     }
@@ -167,5 +170,17 @@ class Subscription
     public function isActive(): bool
     {
         return in_array($this->status, [SubscriptionStatus::ACTIVE, SubscriptionStatus::TRIALING], true);
+    }
+
+    public function isCancelAtPeriodEnd(): bool
+    {
+        return $this->cancelAtPeriodEnd;
+    }
+
+    public function setCancelAtPeriodEnd(bool $cancelAtPeriodEnd): static
+    {
+        $this->cancelAtPeriodEnd = $cancelAtPeriodEnd;
+
+        return $this;
     }
 }

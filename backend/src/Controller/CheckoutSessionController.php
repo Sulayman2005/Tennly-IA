@@ -4,32 +4,33 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Repository\PlanRepository;
-use App\Service\StripeCheckoutService;
+use App\Service\WhopCheckoutService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * POST /api/checkout-sessions — démarre un paiement Stripe pour la formule
+ * POST /api/checkout-sessions — démarre un paiement Whop pour la formule
  * choisie depuis la popup paywall d'un match (voir PaywallModal.vue).
  *
- * Décision produit du 03/09/2026 : le paiement se déclenche désormais
- * immédiatement au clic sur une formule, QUE l'utilisateur soit déjà
- * connecté ou non — donc plus de `#[IsGranted('ROLE_USER')]` ici. Un compte
- * déjà connecté garde l'ancien comportement (activation via le webhook,
- * StripeWebhookController). Un visiteur anonyme paie d'abord ; le compte est
- * créé (ou l'utilisateur se connecte, si l'email a déjà un compte) juste
- * après un retour de paiement confirmé, voir CheckoutSessionStatusController
- * et CheckoutSessionLinkController — jamais avant.
+ * Migration Stripe -> Whop (fin septembre 2026) : `#[IsGranted('ROLE_USER')]`
+ * est de retour ici — le paiement "avant connexion" mis en place le
+ * 03/09/2026 dépendait de ce que Stripe Checkout collecte lui-même l'email
+ * du payeur, ce que Whop ne permet pas de la même façon (chaque achat est
+ * rattaché à un compte Whop propre, voir WhopCheckoutService). Un visiteur
+ * non connecté qui clique sur une formule est donc renvoyé vers /connexion
+ * par PaywallModal.vue avant même d'arriver jusqu'ici.
  */
 #[Route('/api/checkout-sessions', name: 'checkout_session_create', methods: ['POST'])]
+#[IsGranted('ROLE_USER')]
 final class CheckoutSessionController extends AbstractController
 {
     public function __construct(
         private readonly PlanRepository $planRepository,
-        private readonly StripeCheckoutService $stripeCheckoutService,
+        private readonly WhopCheckoutService $whopCheckoutService,
     ) {
     }
 
@@ -46,8 +47,7 @@ final class CheckoutSessionController extends AbstractController
         // CGV article 4 : renonciation obligatoire au droit de rétractation pour
         // un accès immédiat (art. L221-28 13° du Code de la consommation). On
         // revalide ici même si le frontend a déjà la case à cocher : un appel
-        // direct à cette API ne doit jamais pouvoir la contourner — y compris
-        // pour un visiteur anonyme.
+        // direct à cette API ne doit jamais pouvoir la contourner.
         if (true !== ($payload['withdrawalWaiverAccepted'] ?? null)) {
             return $this->json([
                 'detail' => 'Tu dois confirmer renoncer à ton droit de rétractation pour un accès immédiat avant de continuer.',
@@ -57,21 +57,25 @@ final class CheckoutSessionController extends AbstractController
         // `redirectPath` vient du client (chemin du match affiché au moment du
         // clic, voir MatchDetailView.vue/PaywallModal.vue) : on n'accepte
         // qu'un chemin interne commençant par "/" — jamais une URL absolue —
-        // pour ne jamais construire une success_url/cancel_url Stripe pointant
-        // vers un domaine arbitraire à partir d'une valeur envoyée par le client.
+        // pour ne jamais construire un redirect_url Whop pointant vers un
+        // domaine arbitraire à partir d'une valeur envoyée par le client.
         $safeRedirectPath = (is_string($redirectPath) && str_starts_with($redirectPath, '/') && !str_starts_with($redirectPath, '//'))
             ? $redirectPath
             : '/matchs';
 
-        /** @var User|null $user */
+        /** @var User $user */
         $user = $this->getUser();
 
-        $checkoutUrl = $this->stripeCheckoutService->createCheckoutSessionUrl(
-            $user,
-            $plan,
-            $safeRedirectPath,
-            withdrawalWaiverAcceptedAt: new \DateTimeImmutable(),
-        );
+        try {
+            $checkoutUrl = $this->whopCheckoutService->createCheckoutSessionUrl(
+                $user,
+                $plan,
+                $safeRedirectPath,
+                withdrawalWaiverAcceptedAt: new \DateTimeImmutable(),
+            );
+        } catch (\Throwable) {
+            return $this->json(['detail' => 'Impossible de démarrer le paiement pour le moment.'], Response::HTTP_BAD_GATEWAY);
+        }
 
         return $this->json(['checkoutUrl' => $checkoutUrl]);
     }
