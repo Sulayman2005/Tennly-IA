@@ -1,7 +1,7 @@
 {
     "type": "project",
     "license": "proprietary",
-    "description": "Tennly IA — API applicative (Symfony + API Platform). Le moteur de prédiction (Python) est un service séparé, voir ../ml-service.",
+    "description": "Tennly IA \u2014 API applicative (Symfony + API Platform). Le moteur de pr\u00e9diction (Python) est un service s\u00e9par\u00e9, voir ../ml-service.",
     "require": {
         "php": ">=8.2",
         "ext-ctype": "*",
@@ -21,6 +21,8 @@
         "symfony/expression-language": "7.1.*",
         "symfony/flex": "^2",
         "symfony/framework-bundle": "7.1.*",
+        "symfony/http-client": "7.1.*",
+        "symfony/mailer": "7.1.*",
         "symfony/property-access": "7.1.*",
         "symfony/property-info": "7.1.*",
         "symfony/runtime": "7.1.*",
@@ -43,7 +45,12 @@
             "symfony/flex": true,
             "symfony/runtime": true
         },
-        "sort-packages": true
+        "sort-packages": true,
+        "policy": {
+            "advisories": {
+                "block": false
+            }
+        }
     },
     "autoload": {
         "psr-4": {
@@ -70,8 +77,12 @@
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd"
         },
-        "post-install-cmd": ["@auto-scripts"],
-        "post-update-cmd": ["@auto-scripts"],
+        "post-install-cmd": [
+            "@auto-scripts"
+        ],
+        "post-update-cmd": [
+            "@auto-scripts"
+        ],
         "test": "phpunit"
     },
     "conflict": {

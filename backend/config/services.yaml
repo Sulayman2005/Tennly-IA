@@ -35,3 +35,7 @@ services:
         decorates: 'api_platform.serializer.context_builder'
         arguments:
             $decorated: '@App\Serializer\TennisMatchContextBuilder.inner'
+    App\Service\StripeCheckoutService:
+        arguments:
+            $stripeSecretKey: '%env(STRIPE_SECRET_KEY)%'
+            $frontendBaseUrl: '%frontend_base_url%'

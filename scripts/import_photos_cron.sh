@@ -1,0 +1,11 @@
+#!/bin/bash
+# Lancé automatiquement chaque jour par cron (voir crontab -l) : va
+# chercher/rafraîchit les photos Wikipedia de tous les joueurs actuellement
+# dans la table `player`, y compris les nouveaux ajoutés entre-temps par
+# import_upcoming_matches.py (lui-même basé sur LiveTennisAPI, l'API
+# payante). Idempotent, ne touche que player.photo_url — voir
+# ml-service/import_player_photos_wikipedia.py.
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+cd /home/ubuntu/tennly
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T app bash -lc "cd ml-service && python3 import_player_photos_wikipedia.py"
