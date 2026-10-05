@@ -178,6 +178,25 @@ async function fetchSnapshot(playerId) {
   }
 }
 
+// "Historique du modèle" (demande CEO du 05/10/2026, relayée par Meshach) :
+// parmi tous les pronostics passés ayant reçu une probabilité dans la MÊME
+// tranche que celle de ce match précis, quelle proportion du favori désigné
+// a effectivement gagné — voir backend/src/State/PredictionCalibrationProvider.php
+// (même calcul de tranches que la page /fiabilite, restreint à celle qui
+// concerne ce match). Masqué (sampleSize === 0) tant qu'aucun match terminé
+// ne tombe encore dans cette tranche, plutôt qu'afficher un taux inventé.
+const calibration = ref(null)
+
+async function fetchCalibration(predictionId) {
+  try {
+    return await api.get(`/api/predictions/${predictionId}/calibration`)
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 401 || e.status === 403)) return null
+    console.error(e)
+    return null
+  }
+}
+
 function pctRow(label, statsA, statsB, key, { higher = true } = {}) {
   const rawA = statsA?.[key]
   const rawB = statsB?.[key]
@@ -323,18 +342,20 @@ async function loadMatch() {
     if (match.value.prediction) {
       prediction.value = await api.get(`/api/predictions/${match.value.prediction.id}`)
 
-      const [statsA, statsB, h2h, snapA, snapB] = await Promise.all([
+      const [statsA, statsB, h2h, snapA, snapB, calib] = await Promise.all([
         fetchCareerStats(match.value.playerA.id),
         fetchCareerStats(match.value.playerB.id),
         fetchHeadToHead(match.value.playerA.id, match.value.playerB.id),
         fetchSnapshot(match.value.playerA.id),
         fetchSnapshot(match.value.playerB.id),
+        fetchCalibration(match.value.prediction.id),
       ])
       careerStatsA.value = statsA
       careerStatsB.value = statsB
       headToHead.value = h2h
       snapshotA.value = snapA
       snapshotB.value = snapB
+      calibration.value = calib
     }
   } catch (e) {
     if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
@@ -450,7 +471,10 @@ onMounted(async () => {
            au-dessus n'a pas cette contrainte. -->
       <!-- Repli (19/09/2026) : masque le round quand il est vide ou vaut
            "?" (voir même correctif sur MatchCard.vue). -->
-      <p class="match-meta">{{ match.tournamentName }}{{ match.round && match.round !== '?' ? ' · ' + match.round : '' }}</p>
+      <p class="match-meta">
+        <RouterLink :to="{ name: 'tournament-detail', params: { name: match.tournamentName } }" class="tournament-link">{{ match.tournamentName }}</RouterLink>
+        {{ match.round && match.round !== '?' ? ' · ' + match.round : '' }}
+      </p>
 
       <!-- Face-off (11/09/2026) : masqué une fois le match terminé, sur
            demande explicite — "enlève ce qui est en bleu en haut quand le
@@ -482,7 +506,7 @@ onMounted(async () => {
             />
           </div>
           <div class="name">
-            {{ match.playerA.fullName }}
+            <RouterLink :to="{ name: 'player-profile', params: { id: match.playerA.id } }" class="player-name-link">{{ match.playerA.fullName }}</RouterLink>
             <svg v-if="match.winner?.id === match.playerA.id" class="winner-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">
               <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
               <path d="M7 12.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
@@ -537,7 +561,7 @@ onMounted(async () => {
             />
           </div>
           <div class="name">
-            {{ match.playerB.fullName }}
+            <RouterLink :to="{ name: 'player-profile', params: { id: match.playerB.id } }" class="player-name-link">{{ match.playerB.fullName }}</RouterLink>
             <svg v-if="match.winner?.id === match.playerB.id" class="winner-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">
               <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
               <path d="M7 12.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
@@ -614,8 +638,12 @@ onMounted(async () => {
               <span class="result-eyebrow">{{ match.status === 'walkover' ? 'Victoire par forfait' : 'Match terminé' }}</span>
               <span v-if="resultPronostic" class="result-pronostic" :class="resultPronostic.tone">{{ resultPronostic.label }}</span>
             </div>
-            <h2 class="result-winner">{{ match.winner.fullName }}</h2>
-            <p v-if="matchLoser" class="result-sub">bat {{ matchLoser.fullName }}</p>
+            <h2 class="result-winner">
+              <RouterLink :to="{ name: 'player-profile', params: { id: match.winner.id } }" class="player-name-link">{{ match.winner.fullName }}</RouterLink>
+            </h2>
+            <p v-if="matchLoser" class="result-sub">
+              bat <RouterLink :to="{ name: 'player-profile', params: { id: matchLoser.id } }" class="player-name-link">{{ matchLoser.fullName }}</RouterLink>
+            </p>
 
             <div v-if="resultSets.length" class="result-sets-wrap">
               <span class="result-sets-label">Sets</span>
@@ -630,7 +658,10 @@ onMounted(async () => {
             </div>
             <p v-else-if="match.scoreText" class="result-sub">{{ match.scoreText }}</p>
 
-            <div class="result-meta">{{ match.tournamentName }}{{ match.round && match.round !== '?' ? ' · ' + match.round : '' }} · {{ surfaceLabel(match.surface) }}</div>
+            <div class="result-meta">
+              <RouterLink :to="{ name: 'tournament-detail', params: { name: match.tournamentName } }" class="tournament-link">{{ match.tournamentName }}</RouterLink>
+              {{ match.round && match.round !== '?' ? ' · ' + match.round : '' }} · {{ surfaceLabel(match.surface) }}
+            </div>
           </div>
         </div>
 
@@ -746,6 +777,18 @@ onMounted(async () => {
             </li>
           </ul>
         </div>
+
+        <!-- "Historique du modèle" (05/10/2026, demande CEO) : voir
+             calibration/fetchCalibration dans le script. Masquée tant que
+             l'échantillon est nul (sampleSize === 0), jamais un taux
+             inventé pour une tranche de probabilité sans historique. -->
+        <div v-if="calibration && calibration.sampleSize > 0" class="card calibration-card">
+          <h3>Historique du modèle</h3>
+          <p class="calibration-sentence">
+            Sur <b>{{ calibration.sampleSize }}</b> match{{ calibration.sampleSize > 1 ? 's' : '' }} ayant reçu une probabilité de
+            <b>{{ calibration.rangeLabel }}</b>, le joueur désigné favori a gagné <b>{{ calibration.actualWinRate }}%</b> des fois.
+          </p>
+        </div>
       </template>
       </template>
     </template>
@@ -777,6 +820,31 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* Noms de joueur / tournoi rendus cliquables (05/10/2026, demande CEO
+   relayée par Meshach : "chaque tournois"/"chaque joueur" cliquable) — on
+   garde l'apparence exacte du texte existant (couleur héritée, pas de
+   soulignement par défaut) et on ajoute juste l'affordance au survol, pour
+   ne rien changer visuellement par défaut sur ces cartes déjà en place. */
+.player-name-link,
+.tournament-link {
+  color: inherit;
+  text-decoration: none;
+}
+.player-name-link:hover,
+.tournament-link:hover {
+  text-decoration: underline;
+}
+
+.calibration-sentence {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--grey);
+  margin: 0;
+}
+.calibration-sentence b {
+  color: var(--ink);
+}
+
 .detail {
   padding: 24px 0 60px;
 }

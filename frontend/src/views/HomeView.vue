@@ -565,11 +565,21 @@ function toggleFaq(i) {
          place, un bandeau de "blasons" texte, un par Grand Chelem réel,
          avec la couleur signature de chaque tournoi — même esprit visuel
          qu'un bandeau de logos, sans utiliser de vraie image protégée. -->
+    <!-- Badges cliquables (05/10/2026, demande CEO relayée par Meshach :
+         "bouton clicable pour chaque tournois") — RouterLink plutôt qu'une
+         simple balise span, mêmes classes donc même rendu (les couleurs
+         par :nth-child plus bas s'appliquent toujours, indépendamment de
+         la balise utilisée).
+         Chaque lien pointe sur /tournois/<nom>, qui retrouve les vrais
+         matchs de ce Grand Chelem par correspondance tolérante (accents/
+         casse/tirets ignorés, voir TournamentDetailProvider côté backend) —
+         et affiche un état "pas encore de données" plutôt qu'une erreur
+         tant qu'aucun match de l'édition en cours n'est encore importé. -->
     <div class="comp-row" v-reveal="280">
-      <span class="comp-badge ao"><b>AO</b>Australian Open</span>
-      <span class="comp-badge rg"><b>RG</b>Roland-Garros</span>
-      <span class="comp-badge wm"><b>W</b>Wimbledon</span>
-      <span class="comp-badge us"><b>US</b>US Open</span>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Australian Open' } }" class="comp-badge ao"><b>AO</b>Australian Open</RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Roland-Garros' } }" class="comp-badge rg"><b>RG</b>Roland-Garros</RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Wimbledon' } }" class="comp-badge wm"><b>W</b>Wimbledon</RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'US Open' } }" class="comp-badge us"><b>US</b>US Open</RouterLink>
     </div>
   </div>
 

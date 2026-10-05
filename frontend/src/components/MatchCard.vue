@@ -64,7 +64,11 @@ function isWinner(player) {
              (ex. tours de Coupe Davis) arrivent sans round exploitable côté
              import — ça affichait un "· ?" moche sur toutes ces cartes.
              On masque simplement le round quand il est vide ou vaut "?". -->
-        {{ match.tournamentName }}{{ match.round && match.round !== '?' ? ' · ' + match.round : '' }}
+        <RouterLink
+          :to="{ name: 'tournament-detail', params: { name: match.tournamentName } }"
+          class="mc-tournament-link"
+          @click.stop
+        >{{ match.tournamentName }}</RouterLink>{{ match.round && match.round !== '?' ? ' · ' + match.round : '' }}
       </span>
       <span class="mc-surface">{{ surfaceLabel(match.surface) }}</span>
       <!-- Badge "En direct" dédié (10/09/2026) : distinct de .mc-status pour
@@ -100,7 +104,7 @@ function isWinner(player) {
         </div>
         <div>
           <div class="mc-name">
-            {{ match.playerA.fullName }}
+            <RouterLink :to="{ name: 'player-profile', params: { id: match.playerA.id } }" class="mc-name-link" @click.stop>{{ match.playerA.fullName }}</RouterLink>
             <svg v-if="isWinner(match.playerA)" class="mc-winner-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">
               <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
               <path d="M7 12.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
@@ -121,7 +125,7 @@ function isWinner(player) {
               <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
               <path d="M7 12.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            {{ match.playerB.fullName }}
+            <RouterLink :to="{ name: 'player-profile', params: { id: match.playerB.id } }" class="mc-name-link" @click.stop>{{ match.playerB.fullName }}</RouterLink>
           </div>
           <div class="mc-rank">{{ match.playerB.atpWtaRank ? `N°${match.playerB.atpWtaRank} mondial` : 'Non classé' }}</div>
         </div>
@@ -168,6 +172,20 @@ function isWinner(player) {
 </template>
 
 <style scoped>
+/* Nom de joueur / tournoi cliquables (05/10/2026, demande CEO) — @click.stop
+   dans le template évite que le clic remonte à .match-card (qui ouvre déjà
+   le match au clic, voir emit('open', match) plus haut) ; ici on garde
+   juste l'apparence du texte existant, soulignée au survol seulement. */
+.mc-tournament-link,
+.mc-name-link {
+  color: inherit;
+  text-decoration: none;
+}
+.mc-tournament-link:hover,
+.mc-name-link:hover {
+  text-decoration: underline;
+}
+
 .match-card {
   position: relative;
   overflow: hidden;
