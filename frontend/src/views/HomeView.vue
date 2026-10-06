@@ -96,7 +96,7 @@ const SHOWCASE_FALLBACK = [
     img: 'https://images.pexels.com/photos/29893721/pexels-photo-29893721.jpeg?auto=compress&cs=tinysrgb&w=1920',
   },
 ]
-const slides = ref(SHOWCASE_FALLBACK.map((s) => ({ ...s, player: null })))
+const slides = ref(SHOWCASE_FALLBACK.map((s) => ({ ...s, hasRealTournament: false })))
 const activeSlide = ref(0)
 let slideTimer = null
 
@@ -142,6 +142,35 @@ async function loadShowcaseFavorites() {
   )
 }
 
+// Légendes cliquables (06/10/2026, demande explicite "comme pour les autres
+// tournois") : volontairement une fonction SÉPARÉE de loadShowcaseFavorites()
+// ci-dessus plutôt qu'une réactivation de celle-ci. loadShowcaseFavorites()
+// reste désactivée pour la raison documentée dans onMounted (remplacer la
+// photo de fond par un portrait de joueur rend mal en plein écran) — cette
+// fonction-ci ne touche JAMAIS `img`, uniquement `place` (donc la légende
+// affichée) et `hasRealTournament` (donc si cette légende devient un lien).
+// Pas besoin non plus de chercher un joueur précis avec photo : seul le nom
+// du tournoi du match le plus proche sur cette surface nous intéresse ici.
+async function loadShowcaseTournaments() {
+  await Promise.all(
+    SHOWCASE_FALLBACK.map(async (s, i) => {
+      try {
+        const data = await api.get(
+          `/api/tennis_matches?surface=${s.apiSurface}&status[]=scheduled&status[]=live&order[scheduledAt]=asc&itemsPerPage=1`,
+        )
+        const matches = data['hydra:member'] ?? data['member'] ?? data
+        const tournamentName = matches[0]?.tournamentName
+        if (tournamentName) {
+          slides.value[i] = { ...slides.value[i], place: tournamentName, hasRealTournament: true }
+        }
+      } catch {
+        // Silencieux : cette surface garde sa légende de secours (texte
+        // simple, jamais cliquable — voir activeTournamentLink plus bas).
+      }
+    }),
+  )
+}
+
 function scheduleNextSlide() {
   clearInterval(slideTimer)
   slideTimer = setInterval(() => {
@@ -156,15 +185,14 @@ function goToSlide(i) {
 
 // Carrousel cliquable (06/10/2026, demande explicite "comme pour les autres
 // tournois") : un slide ne pointe vers une fiche tournoi QUE s'il a été
-// hydraté par un vrai match (slide.player non-nul, voir
-// loadShowcaseFavorites() plus haut — c'est précisément ce qui distingue un
-// slide avec de vraies données d'un slide resté sur sa photo de secours
-// Pexels/Unsplash). Un slide de secours garde donc sa légende en simple
-// texte, jamais un lien mort vers un tournoi qui n'existe pas forcément
-// sous ce nom exact ("Court en terre battue" n'est pas un vrai tournoi).
+// hydraté par un vrai match en ce moment sur cette surface (hasRealTournament,
+// voir loadShowcaseTournaments() plus haut). Un slide resté sur sa légende de
+// secours garde donc un texte simple, jamais un lien mort vers un tournoi qui
+// n'existe pas forcément sous ce nom exact ("Court en terre battue" n'est pas
+// un vrai tournoi).
 const activeTournamentLink = computed(() => {
   const s = slides.value[activeSlide.value]
-  if (!s?.player) return null
+  if (!s?.hasRealTournament) return null
   return { name: 'tournament-detail', params: { name: s.place } }
 })
 
@@ -299,6 +327,10 @@ onMounted(async () => {
   // inchangée, au cas où on voudrait un jour la réactiver avec un affichage
   // adapté (ex: vignette à côté du texte plutôt qu'en fond plein écran).
   // loadShowcaseFavorites()
+  // Légendes cliquables (06/10/2026) : voir loadShowcaseTournaments()
+  // ci-dessus — celle-ci ne touche jamais `img`, donc aucun conflit avec la
+  // désactivation ci-dessus.
+  loadShowcaseTournaments()
   scheduleNextSlide()
   setTimeout(() => {
     introDone.value = true
@@ -1671,6 +1703,13 @@ h3 {
   color: var(--grey);
   font-weight: 600;
   border: 1px solid var(--line);
+  /* Curseur main explicite (06/10/2026, demande explicite) : ce sont déjà
+     des RouterLink donc le navigateur affiche déjà la main par défaut, mais
+     on le déclare en dur pour rester cohérent avec .hero-nav-caption.is-link
+     plus haut dans ce fichier, et ne jamais dépendre d'un éventuel futur
+     reset CSS global sur les liens. */
+  cursor: pointer;
+  text-decoration: none;
   /* "Flottement" demandé explicitement : chaque badge lévite doucement, à
      son propre rythme (durée/décalage différents par badge ci-dessous) pour
      ne jamais bouger en même temps que ses voisins — plus organique qu'un
