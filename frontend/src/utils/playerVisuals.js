@@ -173,3 +173,45 @@ export function surfaceCardVars(surface) {
     '--surface-tint': hexToRgba(accent, 0.18),
   }
 }
+
+// Identité "premium" pour l'entête d'une fiche tournoi (TournamentDetailView,
+// demande CEO du 06/10/2026 relayée par Sulayman : "fond très premium type
+// Roland-Garros/Grand Chelem, design épuré"). Les 4 Grand Chelems reprennent
+// EXACTEMENT la couleur signature déjà utilisée pour leurs badges sur la
+// page d'accueil (.comp-badge ao/rg/wm/us b, voir HomeView.vue) plutôt
+// qu'une nouvelle palette inventée ici — pour qu'un même tournoi garde la
+// même identité visuelle partout sur le site. Clés en minuscules : le nom
+// vient tel quel de TournamentDetailProvider côté backend (voir
+// TournamentDetailView.vue), comparaison insensible à la casse uniquement
+// (les 4 noms sont toujours orthographiés pareil partout dans ce projet,
+// voir les liens vers tournament-detail dans HomeView.vue/MatchCard.vue —
+// pas besoin de la tolérance accents/tirets du backend ici).
+const GRAND_SLAMS = {
+  'australian open': { mono: 'AO', from: '#0f4fa8', to: '#1976d2' },
+  'roland-garros': { mono: 'RG', from: '#6e3618', to: '#b25a2e' },
+  wimbledon: { mono: 'W', from: '#1f6b3a', to: '#2e7d32' },
+  'us open': { mono: 'US', from: '#123a6b', to: '#1d4e89' },
+}
+
+// Tout tournoi qui n'est pas l'un des 4 Grand Chelems retombe sur le dégradé
+// de SA surface (SURFACE_GRADIENTS plus haut), déjà utilisé par les cartes
+// de match — jamais un fond blanc plat par défaut : chaque fiche tournoi a
+// désormais une identité, Grand Chelem ou pas.
+export function tournamentHero(tournament) {
+  const key = (tournament?.name ?? '').trim().toLowerCase()
+  const slam = GRAND_SLAMS[key]
+  if (slam) {
+    return {
+      isGrandSlam: true,
+      mono: slam.mono,
+      vars: {
+        '--surface-from': slam.from,
+        '--surface-to': slam.to,
+        '--surface-glow': hexToRgba(slam.to, 0.4),
+        '--surface-shadow': hexToRgba(slam.to, 0.4),
+        '--surface-tint': hexToRgba(slam.to, 0.2),
+      },
+    }
+  }
+  return { isGrandSlam: false, mono: null, vars: surfaceCardVars(tournament?.surfaces?.[0]) }
+}

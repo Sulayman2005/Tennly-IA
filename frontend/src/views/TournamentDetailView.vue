@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { api, ApiError } from '@/api/client'
-import { initials, avatarGradient, flagUrl, surfaceLabel } from '@/utils/playerVisuals'
+import { initials, avatarGradient, flagUrl, surfaceLabel, tournamentHero } from '@/utils/playerVisuals'
 
 // Fiche tournoi (demande CEO du 05/10/2026, relayée par Meshach : "chaque
 // tournois, détaillé — date de tournois, joueur qui s'y participe").
@@ -54,6 +54,18 @@ const dateRangeLabel = computed(() => {
   const end = formatDate(t.dateEnd)
   return start === end ? start : `${start} – ${end}`
 })
+
+// Entête "premium" (demande explicite du 06/10/2026) : couleur signature du
+// Grand Chelem si c'en est un, sinon dégradé de la surface du tournoi — voir
+// tournamentHero() dans playerVisuals.js, qui centralise ce choix pour
+// rester cohérent avec le reste du site (cartes de match, badges Grand
+// Chelem de la page d'accueil).
+const hero = computed(() => tournamentHero(tournament.value))
+const heroEyebrow = computed(() => {
+  if (hero.value.isGrandSlam) return 'Grand Chelem'
+  const s = tournament.value?.surfaces?.[0]
+  return s ? surfaceLabel(s) : 'Tournoi'
+})
 </script>
 
 <template>
@@ -62,12 +74,26 @@ const dateRangeLabel = computed(() => {
     <div v-else-if="loadError" class="state error">Impossible de charger ce tournoi.</div>
 
     <template v-else-if="tournament">
-      <div class="header card">
-        <h1>{{ tournament.name }}</h1>
-        <div v-if="hasData" class="meta">
-          <span v-if="dateRangeLabel">{{ dateRangeLabel }}</span>
-          <span v-for="s in tournament.surfaces" :key="s" class="surface-chip">{{ surfaceLabel(s) }}</span>
-          <span class="match-count">{{ tournament.matchCount }} match{{ tournament.matchCount > 1 ? 's' : '' }} suivi{{ tournament.matchCount > 1 ? 's' : '' }}</span>
+      <!-- Entête premium (06/10/2026, demande explicite "fond très premium,
+           Roland-Garros/Grand Chelem, design épuré") : remplace l'ancienne
+           carte blanche plate par un bandeau plein cadre coloré à l'identité
+           du tournoi (voir hero ci-dessus) — même langage visuel que les
+           cartes de match (halo radial + texture "lignes de court" très
+           discrète, voir .match-card dans MatchCard.vue) plutôt qu'une
+           nouvelle esthétique inventée ici. -->
+      <div class="tournament-hero" :style="hero.vars">
+        <div class="th-content">
+          <div class="th-eyebrow">
+            <span v-if="hero.isGrandSlam" class="th-seal">{{ hero.mono }}</span>
+            <i v-else></i>
+            {{ heroEyebrow }}
+          </div>
+          <h1>{{ tournament.name }}</h1>
+          <div v-if="hasData" class="th-meta">
+            <span v-if="dateRangeLabel" class="th-chip">{{ dateRangeLabel }}</span>
+            <span v-for="s in tournament.surfaces" :key="s" class="th-chip">{{ surfaceLabel(s) }}</span>
+            <span class="th-chip th-chip-accent">{{ tournament.matchCount }} match{{ tournament.matchCount > 1 ? 's' : '' }} suivi{{ tournament.matchCount > 1 ? 's' : '' }}</span>
+          </div>
         </div>
       </div>
 
@@ -143,24 +169,102 @@ const dateRangeLabel = computed(() => {
   margin: 0 0 14px;
   font-size: 15px;
 }
-.header h1 {
-  margin: 0 0 8px;
-  font-size: 26px;
+/* Entête premium — voir commentaire dans le template. Même recette que
+   .match-card (MatchCard.vue) : dégradé propre au tournoi + halo radial +
+   texture "lignes de court" à 7% d'opacité, jamais un aplat de couleur plat. */
+.tournament-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-card);
+  padding: 52px 40px 36px;
+  color: #fff;
+  background:
+    radial-gradient(130% 160% at 105% -10%, var(--surface-glow) 0%, transparent 55%),
+    linear-gradient(135deg, var(--surface-from), var(--surface-to));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
 }
-.meta {
+.tournament-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.07;
+  background-image: repeating-linear-gradient(115deg, #fff 0 1.5px, transparent 1.5px 26px);
+  pointer-events: none;
+}
+.th-content {
+  position: relative;
+  z-index: 1;
+}
+.th-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  margin-bottom: 16px;
+}
+.th-eyebrow i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  flex: none;
+}
+/* Écusson "GC" façon médaille — même recette que .comp-badge b sur la page
+   d'accueil (double anneau blanc puis teinté) pour rester cohérent avec les
+   badges Grand Chelem déjà cliquables là-bas. */
+.th-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(255, 255, 255, 0.35);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.tournament-hero h1 {
+  margin: 0 0 20px;
+  font-size: clamp(28px, 4.2vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.th-meta {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
   align-items: center;
-  color: var(--grey);
-  font-size: 13.5px;
 }
-.surface-chip,
-.match-count {
-  background: #fff;
+.th-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
   border-radius: var(--radius-pill);
-  padding: 3px 10px;
-  font-size: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  font-weight: 600;
+}
+.th-chip-accent {
+  background: rgba(255, 255, 255, 0.24);
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .tournament-hero {
+    padding: 36px 22px 26px;
+  }
 }
 
 .empty-state p {

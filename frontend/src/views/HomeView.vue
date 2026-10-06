@@ -154,6 +154,20 @@ function goToSlide(i) {
   scheduleNextSlide()
 }
 
+// Carrousel cliquable (06/10/2026, demande explicite "comme pour les autres
+// tournois") : un slide ne pointe vers une fiche tournoi QUE s'il a été
+// hydraté par un vrai match (slide.player non-nul, voir
+// loadShowcaseFavorites() plus haut — c'est précisément ce qui distingue un
+// slide avec de vraies données d'un slide resté sur sa photo de secours
+// Pexels/Unsplash). Un slide de secours garde donc sa légende en simple
+// texte, jamais un lien mort vers un tournoi qui n'existe pas forcément
+// sous ce nom exact ("Court en terre battue" n'est pas un vrai tournoi).
+const activeTournamentLink = computed(() => {
+  const s = slides.value[activeSlide.value]
+  if (!s?.player) return null
+  return { name: 'tournament-detail', params: { name: s.place } }
+})
+
 // "Effet wow" d'entrée : le tout premier slide (index 0) reçoit une classe
 // .intro-slide le temps d'une entrée en fondu/zoom marquée (voir
 // @keyframes heroSlideIntro dans le <style>) — ensuite retirée pour de bon,
@@ -424,11 +438,24 @@ function toggleFaq(i) {
       slide, ce qui relance son animation d'entrée (même technique que les
       fondus déjà utilisés dans cette page). -->
     <div class="hero-nav">
-      <p class="hero-nav-caption" :key="activeSlide">
+      <!-- Cliquable uniquement quand le slide actif pointe vers un vrai
+           tournoi (voir activeTournamentLink ci-dessus) — <component :is>
+           bascule entre RouterLink (vrai lien) et un simple <p> (texte,
+           jamais de lien mort) selon ce cas. -->
+      <component
+        :is="activeTournamentLink ? RouterLink : 'p'"
+        :to="activeTournamentLink ?? undefined"
+        class="hero-nav-caption"
+        :class="{ 'is-link': activeTournamentLink }"
+        :key="activeSlide"
+      >
         <span class="hero-nav-caption-name">{{ slides[activeSlide]?.label }}</span>
         <span class="hero-nav-caption-sep" aria-hidden="true"></span>
         <span class="hero-nav-caption-place">{{ slides[activeSlide]?.place }}</span>
-      </p>
+        <svg v-if="activeTournamentLink" class="hero-nav-caption-arrow" width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </component>
       <div class="hero-dots" role="tablist" aria-label="Choisir une surface">
         <button
           v-for="(slide, i) in slides"
@@ -1255,6 +1282,26 @@ h3 {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
   flex: none;
+}
+/* Légende cliquable (06/10/2026) : seule la place (le nom du tournoi) se
+   souligne au survol — le libellé de surface ("Terre battue") reste du
+   texte simple, pour que le soulignement pointe clairement vers CE qui est
+   cliquable plutôt que toute la ligne. */
+.hero-nav-caption.is-link {
+  cursor: pointer;
+  text-decoration: none;
+}
+.hero-nav-caption.is-link:hover .hero-nav-caption-place {
+  text-decoration: underline;
+}
+.hero-nav-caption-arrow {
+  flex: none;
+  opacity: 0.75;
+  transition: transform 0.25s ease;
+}
+.hero-nav-caption.is-link:hover .hero-nav-caption-arrow {
+  transform: translateX(2px);
+  opacity: 1;
 }
 @keyframes heroCaptionIn {
   from {
