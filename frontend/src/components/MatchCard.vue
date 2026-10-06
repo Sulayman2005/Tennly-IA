@@ -102,7 +102,7 @@ function isWinner(player) {
             @error="$event.target.style.display = 'none'"
           />
         </div>
-        <div>
+        <div class="mc-info">
           <div class="mc-name">
             <RouterLink :to="{ name: 'player-profile', params: { id: match.playerA.id } }" class="mc-name-link" @click.stop>{{ match.playerA.fullName }}</RouterLink>
             <svg v-if="isWinner(match.playerA)" class="mc-winner-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">
@@ -119,7 +119,7 @@ function isWinner(player) {
       </div>
       <div class="mc-vs">VS</div>
       <div class="mc-player mc-player-right">
-        <div>
+        <div class="mc-info">
           <div class="mc-name">
             <svg v-if="isWinner(match.playerB)" class="mc-winner-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">
               <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
@@ -386,15 +386,27 @@ function isWinner(player) {
   left: -2px;
 }
 
+/* mc-info (05/10/2026, fix overflow mobile) : enfant flex imbriqué dans
+   .mc-player (lui-même flex) — sans min-width: 0 explicite, un enfant flex
+   refuse de rétrécir sous la largeur de son contenu non coupé ("Naomi
+   Osaka" / "N°17 mondial" en une seule ligne), ce qui poussait le bloc
+   joueur droit hors de .match-card et le faisait couper net par son
+   overflow: hidden plutôt que de passer à la ligne proprement comme le
+   bloc gauche. */
+.mc-info {
+  min-width: 0;
+}
 .mc-name {
   font-weight: 700;
   font-size: 15px;
   letter-spacing: -0.01em;
+  overflow-wrap: break-word;
 }
 .mc-rank {
   font-size: 11px;
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
 }
 .mc-vs {
   flex: none;
