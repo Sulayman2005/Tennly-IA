@@ -1286,17 +1286,40 @@ onMounted(async () => {
   }
 }
 
+/* Centrage en flex colonne (06/10/2026, correctif explicite "le résultat
+   pas aligné au milieu") plutôt qu'un simple text-align:center : ça ne
+   centrait que le texte, jamais un bloc de largeur fixe comme .gauge
+   (ProbabilityGauge.vue) — visible une fois .face-off repassé en une seule
+   colonne en mobile (grid-template-columns: 1fr), où .mid s'étire sur toute
+   la largeur de la carte et le rond de probabilité restait collé à gauche.
+   align-items: center règle ça pour de bon, quel que soit l'enfant. */
 .mid {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
 }
 .vslabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 12px;
   color: rgba(255, 255, 255, 0.7);
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+}
+.vslabel::before,
+.vslabel::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lime);
+  flex: none;
 }
 .vs-plain {
   font-size: 15px;

@@ -186,17 +186,50 @@ export function surfaceCardVars(surface) {
 // (les 4 noms sont toujours orthographiés pareil partout dans ce projet,
 // voir les liens vers tournament-detail dans HomeView.vue/MatchCard.vue —
 // pas besoin de la tolérance accents/tirets du backend ici).
+// `img` ajoutée le 06/10/2026 (demande explicite "un fond complet, une
+// image, comme sur une vraie photo du stade") : on réutilise TEL QUEL les
+// photos d'ambiance déjà choisies (après plusieurs allers-retours avec le
+// CEO) pour le carrousel d'accueil (SHOWCASE_FALLBACK, voir HomeView.vue) —
+// jamais une nouvelle photo sourcée ici. Mêmes raisons qu'ailleurs dans ce
+// fichier/HomeView.vue : licence libre Pexels/Unsplash, pas de logo officiel
+// ni de photo de presse protégée, et ça garde une seule et même image par
+// Grand Chelem sur tout le site (hero d'accueil ET fiche tournoi) plutôt que
+// deux photos différentes du même tournoi.
 const GRAND_SLAMS = {
-  'australian open': { mono: 'AO', from: '#0f4fa8', to: '#1976d2' },
-  'roland-garros': { mono: 'RG', from: '#6e3618', to: '#b25a2e' },
-  wimbledon: { mono: 'W', from: '#1f6b3a', to: '#2e7d32' },
-  'us open': { mono: 'US', from: '#123a6b', to: '#1d4e89' },
+  'australian open': {
+    mono: 'AO',
+    from: '#0f4fa8',
+    to: '#1976d2',
+    img: 'https://images.pexels.com/photos/29893721/pexels-photo-29893721.jpeg?auto=compress&cs=tinysrgb&w=1920',
+  },
+  'roland-garros': {
+    mono: 'RG',
+    from: '#6e3618',
+    to: '#b25a2e',
+    img: 'https://images.pexels.com/photos/26841963/pexels-photo-26841963.jpeg?auto=compress&cs=tinysrgb&w=1920',
+  },
+  wimbledon: {
+    mono: 'W',
+    from: '#1f6b3a',
+    to: '#2e7d32',
+    img: 'https://images.unsplash.com/photo-1717869835053-bc3f150e105f?w=1920&fm=jpg&q=80&auto=format&fit=crop',
+  },
+  'us open': {
+    mono: 'US',
+    from: '#123a6b',
+    to: '#1d4e89',
+    img: 'https://images.pexels.com/photos/171568/pexels-photo-171568.jpeg?auto=compress&cs=tinysrgb&w=1920',
+  },
 }
 
 // Tout tournoi qui n'est pas l'un des 4 Grand Chelems retombe sur le dégradé
 // de SA surface (SURFACE_GRADIENTS plus haut), déjà utilisé par les cartes
 // de match — jamais un fond blanc plat par défaut : chaque fiche tournoi a
-// désormais une identité, Grand Chelem ou pas.
+// désormais une identité, Grand Chelem ou pas. Pas de photo pour ces
+// tournois "non-Grand Chelem" : on n'a pas de photo vérifiée/sous licence
+// libre pour chacun d'eux (contrairement aux 4 majeurs ci-dessus), donc
+// `img` reste `null` et .tournament-hero retombe sur son dégradé uni — voir
+// le template de TournamentDetailView.vue.
 export function tournamentHero(tournament) {
   const key = (tournament?.name ?? '').trim().toLowerCase()
   const slam = GRAND_SLAMS[key]
@@ -204,14 +237,16 @@ export function tournamentHero(tournament) {
     return {
       isGrandSlam: true,
       mono: slam.mono,
+      img: slam.img,
       vars: {
         '--surface-from': slam.from,
         '--surface-to': slam.to,
         '--surface-glow': hexToRgba(slam.to, 0.4),
         '--surface-shadow': hexToRgba(slam.to, 0.4),
         '--surface-tint': hexToRgba(slam.to, 0.2),
+        '--hero-img': `url(${slam.img})`,
       },
     }
   }
-  return { isGrandSlam: false, mono: null, vars: surfaceCardVars(tournament?.surfaces?.[0]) }
+  return { isGrandSlam: false, mono: null, img: null, vars: surfaceCardVars(tournament?.surfaces?.[0]) }
 }

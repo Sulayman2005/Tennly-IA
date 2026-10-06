@@ -81,7 +81,7 @@ const heroEyebrow = computed(() => {
            cartes de match (halo radial + texture "lignes de court" très
            discrète, voir .match-card dans MatchCard.vue) plutôt qu'une
            nouvelle esthétique inventée ici. -->
-      <div class="tournament-hero" :style="hero.vars">
+      <div class="tournament-hero" :class="{ 'has-photo': hero.img }" :style="hero.vars">
         <div class="th-content">
           <div class="th-eyebrow">
             <span v-if="hero.isGrandSlam" class="th-seal">{{ hero.mono }}</span>
@@ -193,9 +193,59 @@ const heroEyebrow = computed(() => {
   background-image: repeating-linear-gradient(115deg, #fff 0 1.5px, transparent 1.5px 26px);
   pointer-events: none;
 }
+/* Fond photo plein cadre — "sur toute la page" (06/10/2026, demande
+   explicite après une 1ère version en carte arrondie confinée à 860px,
+   jugée pas assez forte) : même technique de "breakout" que .hero-carousel
+   sur la page d'accueil (100vw + marges négatives calées sur le centre de
+   la fenêtre, voir HomeView.vue) — la photo déborde du conteneur 860px de
+   .tournament-page et occupe toute la largeur de l'écran, pas juste une
+   carte arrondie. margin-top négatif = annule le padding-top de
+   .tournament-page pour que la photo parte du tout haut de la page, collée
+   au bandeau de nav. Le dégradé sombre se poursuit jusqu'au blanc de la
+   page (var(--bg)) : la photo s'estompe en douceur dans le reste du
+   contenu plutôt qu'une coupure nette — d'où le padding-bottom généreux,
+   pour que le texte reste dans la zone encore assez sombre avant ce
+   fondu. Le dégradé uni (.tournament-hero de base, ci-dessus) reste le
+   fallback pour tout tournoi qui n'est pas un Grand Chelem (pas de photo
+   vérifiée disponible) — cette règle ne s'applique qu'avec .has-photo. */
+.tournament-hero.has-photo {
+  position: relative;
+  width: 100vw;
+  left: 50%;
+  right: 50%;
+  margin-left: -50vw;
+  margin-right: -50vw;
+  margin-top: -40px;
+  border-radius: 0;
+  min-height: 460px;
+  justify-content: flex-end;
+  display: flex;
+  flex-direction: column;
+  padding: 120px 0 72px;
+  box-shadow: none;
+  background-image:
+    linear-gradient(180deg, rgba(8, 14, 14, 0.08) 0%, rgba(6, 10, 10, 0.58) 62%, var(--bg, #fff) 100%),
+    radial-gradient(130% 160% at 105% -10%, var(--surface-glow) 0%, transparent 55%),
+    var(--hero-img);
+  background-size:
+    cover,
+    auto,
+    cover;
+  background-position:
+    center,
+    center,
+    center 35%;
+  background-repeat: no-repeat;
+}
 .th-content {
   position: relative;
   z-index: 1;
+}
+.tournament-hero.has-photo .th-content {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0 20px;
+  width: 100%;
 }
 .th-eyebrow {
   display: inline-flex;
@@ -264,6 +314,10 @@ const heroEyebrow = computed(() => {
 @media (max-width: 560px) {
   .tournament-hero {
     padding: 36px 22px 26px;
+  }
+  .tournament-hero.has-photo {
+    min-height: 360px;
+    padding: 72px 0 48px;
   }
 }
 
