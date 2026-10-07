@@ -375,37 +375,46 @@ onUnmounted(() => {
   clearInterval(slideTimer)
 })
 
-// "Vidéo" de présentation par surface (07/10/2026, demande explicite : "des
+// Vidéo de présentation par surface (07/10/2026, demande explicite : "des
 // images cliquables, un truc genre une vidéo de présentation de la
-// compétition, grave premium"). Pas de vraie vidéo de match ni de clip de
-// stock non vérifié : impossible d'inspecter un fichier vidéo image par
-// image avant publication, donc impossible de garantir qu'aucun joueur
-// identifiable ou logo protégé n'y apparaît — même exigence que pour les
-// photos ailleurs sur le site (voir le commentaire sur SHOWCASE_FALLBACK
-// plus haut). À la place : un effet "cinéma" (zoom/travelling lent en plein
-// écran, voir showcaseKenBurns plus bas) sur exactement les mêmes photos
-// déjà validées et utilisées sur .surface-card ci-dessous — ça bouge comme
-// une vidéo, sans contenu non vérifié.
+// compétition, grave premium"). Clips envoyés directement par le CEO et
+// vérifiés image par image avant intégration (aucun joueur identifiable,
+// aucun logo de sponsor/tournoi officiel, pas de scoreboard ni de
+// signalétique de stade) — même exigence que pour les photos ailleurs sur
+// le site. `img` reste défini pour chaque surface comme poster vidéo et
+// comme repli (prefers-reduced-motion, .surface-card) ; `video` déclenche
+// le rendu <video> dans le template — sinon l'effet "cinéma" photo
+// (showcaseKenBurns plus bas) reste utilisé.
 const SURFACE_SHOWCASE = {
   dur: {
     label: 'Dur',
     desc: 'Australian Open, US Open.',
     img: 'https://images.pexels.com/photos/171568/pexels-photo-171568.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    video: '/videos/surface-dur.mp4',
     accent: '#4f8fd1',
   },
   terre: {
     label: 'Terre battue',
     desc: 'Roland-Garros, Monte-Carlo, Rome.',
     img: 'https://images.pexels.com/photos/26841963/pexels-photo-26841963.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    video: '/videos/surface-terre.mp4',
     accent: 'var(--clay)',
   },
   gazon: {
     label: 'Gazon',
     desc: 'Wimbledon.',
     img: 'https://images.unsplash.com/photo-1717869835053-bc3f150e105f?w=1920&fm=jpg&q=80&auto=format&fit=crop',
+    video: '/videos/surface-gazon.mp4',
     accent: '#6fd17e',
   },
 }
+// Respecte prefers-reduced-motion pour la vidéo plein écran (statique en
+// CSS déjà via la règle globale, mais un <video autoplay> ignore le CSS :
+// il faut couper l'autoplay nous-mêmes).
+const reduceMotion =
+  typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false
 const activeShowcaseKey = ref(null)
 const activeShowcase = computed(() => (activeShowcaseKey.value ? SURFACE_SHOWCASE[activeShowcaseKey.value] : null))
 function openShowcase(key) {
@@ -999,7 +1008,17 @@ function toggleFaq(i) {
        touche Échap (onShowcaseKeydown). -->
   <Transition name="showcase-fade">
     <div v-if="activeShowcase" class="showcase-overlay" @click.self="closeShowcase">
-      <div class="showcase-bg" :style="{ backgroundImage: `url('${activeShowcase.img}')` }"></div>
+      <video
+        v-if="activeShowcase.video && !reduceMotion"
+        class="showcase-bg showcase-bg--video"
+        :src="activeShowcase.video"
+        :poster="activeShowcase.img"
+        autoplay
+        muted
+        loop
+        playsinline
+      ></video>
+      <div v-else class="showcase-bg" :style="{ backgroundImage: `url('${activeShowcase.img}')` }"></div>
       <div class="showcase-veil"></div>
       <button type="button" class="showcase-close" @click="closeShowcase">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -2709,6 +2728,13 @@ h3 {
   background-size: cover;
   background-position: center;
   animation: showcaseKenBurns 16s ease-in-out infinite alternate;
+}
+.showcase-bg--video {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: none;
 }
 @keyframes showcaseKenBurns {
   from {
