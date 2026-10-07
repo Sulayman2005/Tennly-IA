@@ -375,6 +375,55 @@ onUnmounted(() => {
   clearInterval(slideTimer)
 })
 
+// "Vidéo" de présentation par surface (07/10/2026, demande explicite : "des
+// images cliquables, un truc genre une vidéo de présentation de la
+// compétition, grave premium"). Pas de vraie vidéo de match ni de clip de
+// stock non vérifié : impossible d'inspecter un fichier vidéo image par
+// image avant publication, donc impossible de garantir qu'aucun joueur
+// identifiable ou logo protégé n'y apparaît — même exigence que pour les
+// photos ailleurs sur le site (voir le commentaire sur SHOWCASE_FALLBACK
+// plus haut). À la place : un effet "cinéma" (zoom/travelling lent en plein
+// écran, voir showcaseKenBurns plus bas) sur exactement les mêmes photos
+// déjà validées et utilisées sur .surface-card ci-dessous — ça bouge comme
+// une vidéo, sans contenu non vérifié.
+const SURFACE_SHOWCASE = {
+  dur: {
+    label: 'Dur',
+    desc: 'Australian Open, US Open.',
+    img: 'https://images.pexels.com/photos/171568/pexels-photo-171568.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    accent: '#4f8fd1',
+  },
+  terre: {
+    label: 'Terre battue',
+    desc: 'Roland-Garros, Monte-Carlo, Rome.',
+    img: 'https://images.pexels.com/photos/26841963/pexels-photo-26841963.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    accent: 'var(--clay)',
+  },
+  gazon: {
+    label: 'Gazon',
+    desc: 'Wimbledon.',
+    img: 'https://images.unsplash.com/photo-1717869835053-bc3f150e105f?w=1920&fm=jpg&q=80&auto=format&fit=crop',
+    accent: '#6fd17e',
+  },
+}
+const activeShowcaseKey = ref(null)
+const activeShowcase = computed(() => (activeShowcaseKey.value ? SURFACE_SHOWCASE[activeShowcaseKey.value] : null))
+function openShowcase(key) {
+  activeShowcaseKey.value = key
+}
+// Toujours au moins un moyen visible de revenir à l'accueil (demande
+// explicite) : bouton "Retour à l'accueil" toujours affiché dans l'overlay,
+// + clic sur le fond sombre, + touche Échap ci-dessous — jamais un seul
+// chemin de sortie.
+function closeShowcase() {
+  activeShowcaseKey.value = null
+}
+function onShowcaseKeydown(e) {
+  if (e.key === 'Escape') closeShowcase()
+}
+onMounted(() => window.addEventListener('keydown', onShowcaseKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onShowcaseKeydown))
+
 // Animation de clic sur le bouton principal (16/09/2026, sur demande
 // explicite) : au lieu de naviguer instantanément vers /matchs, le bouton
 // joue un bref effet de "lancement" (voir .cta-main.launching / @keyframes
@@ -600,18 +649,50 @@ function toggleFaq(i) {
       <div class="eyebrow" style="justify-content: center"><i></i>TOUS LES TERRAINS</div>
       <h2>Toutes les surfaces, tous les grands tournois</h2>
     </div>
+    <!-- Cartes cliquables (07/10/2026, demande explicite) : ouvrent la
+         présentation "cinéma" plein écran de la surface (voir
+         SURFACE_SHOWCASE/openShowcase dans le <script>) — tabindex + rôle
+         bouton + Entrée/Espace pour rester utilisable au clavier, pas
+         seulement à la souris. -->
     <div class="surface-row">
-      <div class="surface-card dur" v-reveal="0">
+      <div
+        class="surface-card dur"
+        v-reveal="0"
+        tabindex="0"
+        role="button"
+        aria-label="Voir la présentation de la surface Dur"
+        @click="openShowcase('dur')"
+        @keydown.enter="openShowcase('dur')"
+        @keydown.space.prevent="openShowcase('dur')"
+      >
         <div class="dot"></div>
         <div class="name">Dur</div>
         <div class="desc">Australian Open, US Open.</div>
       </div>
-      <div class="surface-card terre" v-reveal="110">
+      <div
+        class="surface-card terre"
+        v-reveal="110"
+        tabindex="0"
+        role="button"
+        aria-label="Voir la présentation de la surface Terre battue"
+        @click="openShowcase('terre')"
+        @keydown.enter="openShowcase('terre')"
+        @keydown.space.prevent="openShowcase('terre')"
+      >
         <div class="dot"></div>
         <div class="name">Terre battue</div>
         <div class="desc">Roland-Garros, Monte-Carlo, Rome.</div>
       </div>
-      <div class="surface-card gazon" v-reveal="220">
+      <div
+        class="surface-card gazon"
+        v-reveal="220"
+        tabindex="0"
+        role="button"
+        aria-label="Voir la présentation de la surface Gazon"
+        @click="openShowcase('gazon')"
+        @keydown.enter="openShowcase('gazon')"
+        @keydown.space.prevent="openShowcase('gazon')"
+      >
         <div class="dot"></div>
         <div class="name">Gazon</div>
         <div class="desc">Wimbledon.</div>
@@ -910,6 +991,32 @@ function toggleFaq(i) {
       <RouterLink :to="{ name: 'privacy' }">Confidentialité</RouterLink>
     </div>
   </div>
+
+  <!-- Présentation "cinéma" d'une surface (07/10/2026) : voir le commentaire
+       sur SURFACE_SHOWCASE dans le <script> pour pourquoi ce n'est pas une
+       vraie vidéo. Trois façons de revenir à l'accueil, toujours visibles :
+       le bouton en haut, le clic sur le fond sombre (@click.self), la
+       touche Échap (onShowcaseKeydown). -->
+  <Transition name="showcase-fade">
+    <div v-if="activeShowcase" class="showcase-overlay" @click.self="closeShowcase">
+      <div class="showcase-bg" :style="{ backgroundImage: `url('${activeShowcase.img}')` }"></div>
+      <div class="showcase-veil"></div>
+      <button type="button" class="showcase-close" @click="closeShowcase">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+        </svg>
+        Retour à l'accueil
+      </button>
+      <div class="showcase-content">
+        <div class="showcase-eyebrow"><i :style="{ background: activeShowcase.accent }"></i>TENNLY · COUVERTURE</div>
+        <h2>{{ activeShowcase.label }}</h2>
+        <p>{{ activeShowcase.desc }}</p>
+        <button type="button" class="showcase-cta" @click="closeShowcase">
+          Retour à l'accueil <span class="arrow">→</span>
+        </button>
+      </div>
+    </div>
+  </Transition>
 </template>
 
 <style scoped>
@@ -1639,6 +1746,15 @@ h3 {
   justify-content: flex-end;
   background-size: cover;
   background-position: center;
+  /* Cliquable (07/10/2026, demande explicite) : curseur main déclaré en dur
+     plutôt que de dépendre d'un éventuel futur reset CSS global, même
+     principe que .comp-badge/.hero-nav-caption.is-link ailleurs dans ce
+     fichier. */
+  cursor: pointer;
+}
+.surface-card:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 .surface-card::before {
   content: '';
@@ -2567,6 +2683,148 @@ h3 {
   }
   .final-cta h3 {
     font-size: 23px;
+  }
+}
+
+/* -- Présentation "cinéma" d'une surface (07/10/2026) --
+   Voir le commentaire sur SURFACE_SHOWCASE dans le <script> : pas de vraie
+   vidéo, un zoom/travelling lent (showcaseKenBurns, même recette que
+   heroKenBurns plus haut dans ce fichier) sur la photo déjà utilisée sur
+   .surface-card. prefers-reduced-motion est déjà couvert globalement (voir
+   tout en haut de ce <style>, la règle qui ramène toute animation/transition
+   à 0.001ms). */
+.showcase-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #060a0a;
+}
+.showcase-bg {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  animation: showcaseKenBurns 16s ease-in-out infinite alternate;
+}
+@keyframes showcaseKenBurns {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.14) translate(-1.5%, -1%);
+  }
+}
+.showcase-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 10, 10, 0.4) 0%, rgba(6, 10, 10, 0.8) 100%);
+}
+.showcase-close {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px 10px 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease;
+}
+.showcase-close:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+.showcase-content {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  padding: 0 24px;
+  text-align: center;
+  color: #fff;
+}
+.showcase-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  margin-bottom: 18px;
+}
+.showcase-eyebrow i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.showcase-content h2 {
+  margin: 0 0 14px;
+  font-size: clamp(34px, 6vw, 58px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.showcase-content p {
+  margin: 0 0 32px;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.82);
+}
+.showcase-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 24px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+.showcase-cta:hover {
+  background: rgba(255, 255, 255, 0.26);
+  transform: translateY(-1px);
+}
+.showcase-fade-enter-active,
+.showcase-fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+.showcase-fade-enter-from,
+.showcase-fade-leave-to {
+  opacity: 0;
+}
+@media (max-width: 560px) {
+  .showcase-close {
+    top: 16px;
+    right: 16px;
+    padding: 9px 14px 9px 12px;
+    font-size: 12px;
+  }
+  .showcase-content p {
+    font-size: 14px;
+    margin-bottom: 26px;
   }
 }
 </style>
