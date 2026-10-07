@@ -84,17 +84,34 @@ final class TournamentDetailProvider implements ProviderInterface
         // disponible si matchCount > 0.
         $displayName = $matches !== [] ? $matches[0]->getTournamentName() : $requestedName;
 
+        // Tri par classement (07/10/2026, refonte "plus premium" de la fiche
+        // tournoi) : les joueurs les mieux classés d'abord plutôt que l'ordre
+        // d'apparition dans les matchs (qui ne voulait rien dire). Un joueur
+        // sans classement connu (atpWtaRank null) passe en dernier, jamais
+        // mélangé au hasard parmi des classements réels.
+        $players = array_values($playersById);
+        usort(
+            $players,
+            static fn (array $a, array $b): int => ($a['atpWtaRank'] ?? \PHP_INT_MAX) <=> ($b['atpWtaRank'] ?? \PHP_INT_MAX),
+        );
+
         return new TournamentDetail(
             name: $displayName,
             dateStart: $matches !== [] ? $matches[0]->getScheduledAt()->format(\DATE_ATOM) : null,
             dateEnd: $matches !== [] ? $matches[count($matches) - 1]->getScheduledAt()->format(\DATE_ATOM) : null,
             surfaces: $surfaces,
             matchCount: count($matches),
-            players: array_values($playersById),
+            players: $players,
             matches: $matchRows,
         );
     }
 
+    // atpWtaRank/tour ajoutés (07/10/2026, refonte "plus premium") : la fiche
+    // tournoi n'affichait jusqu'ici que nom/pays/photo pour chaque joueur
+    // présent, alors que ces deux données existent déjà en base et sont
+    // déjà publiques ailleurs (GET /api/players) — aucune donnée nouvelle
+    // inventée, juste exposée ici aussi pour permettre un tri par
+    // classement et un badge ATP/WTA sur chaque vignette joueur.
     private static function playerSummary(Player $player): array
     {
         return [
@@ -102,6 +119,8 @@ final class TournamentDetailProvider implements ProviderInterface
             'fullName' => $player->getFullName(),
             'countryCode' => $player->getCountryCode(),
             'photoUrl' => $player->getPhotoUrl(),
+            'atpWtaRank' => $player->getAtpWtaRank(),
+            'tour' => $player->getTour(),
         ];
     }
 

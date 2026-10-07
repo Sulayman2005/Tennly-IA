@@ -66,6 +66,36 @@ const heroEyebrow = computed(() => {
   const s = tournament.value?.surfaces?.[0]
   return s ? surfaceLabel(s) : 'Tournoi'
 })
+
+// Regroupement par tour (07/10/2026, refonte "plus premium") : la liste de
+// matchs était une pile plate, peu lisible dès qu'un tournoi a plusieurs
+// tours. Regroupée ici par round réel (m.round, donnée déjà présente —
+// aucune invention), dans l'ordre d'arrivée (déjà trié par date croissante
+// côté backend) plutôt qu'un ordre de tournoi reconstitué qu'on ne connaît
+// pas toujours avec certitude. Les matchs sans round connu ("?"/vide)
+// tombent dans un groupe "Autres matchs" plutôt que d'être mélangés à un
+// faux intitulé.
+const matchesByRound = computed(() => {
+  const matches = tournament.value?.matches ?? []
+  const groups = []
+  const indexByLabel = new Map()
+  for (const m of matches) {
+    const label = m.round && m.round !== '?' ? m.round : 'Autres matchs'
+    if (!indexByLabel.has(label)) {
+      indexByLabel.set(label, groups.length)
+      groups.push({ label, matches: [] })
+    }
+    groups[indexByLabel.get(label)].matches.push(m)
+  }
+  return groups
+})
+
+const statusLabel = {
+  live: 'En cours',
+  scheduled: 'À venir',
+  finished: 'Terminé',
+  walkover: 'Forfait',
+}
 </script>
 
 <template>
@@ -116,6 +146,7 @@ const heroEyebrow = computed(() => {
                 <span v-else>{{ initials(p.fullName) }}</span>
               </div>
               <span class="chip-name">{{ p.fullName }}</span>
+              <span v-if="p.atpWtaRank" class="chip-rank">N°{{ p.atpWtaRank }}</span>
               <img v-if="flagUrl(p.countryCode)" :src="flagUrl(p.countryCode)" class="chip-flag" alt="" loading="lazy" />
             </RouterLink>
           </div>
@@ -123,19 +154,23 @@ const heroEyebrow = computed(() => {
 
         <div class="card">
           <h3>Matchs</h3>
-          <ul class="matches-list">
-            <li v-for="m in tournament.matches" :key="m.id">
-              <RouterLink :to="{ name: 'match-detail', params: { id: m.id } }" class="match-row">
-                <span class="match-round">{{ m.round && m.round !== '?' ? m.round : '—' }}</span>
-                <span class="match-players">
-                  <span :class="{ win: m.winnerId === m.playerA.id }">{{ m.playerA.fullName }}</span>
-                  <span class="vs">vs</span>
-                  <span :class="{ win: m.winnerId === m.playerB.id }">{{ m.playerB.fullName }}</span>
-                </span>
-                <span class="match-date">{{ formatDate(m.scheduledAt) }}</span>
-              </RouterLink>
-            </li>
-          </ul>
+          <div v-for="group in matchesByRound" :key="group.label" class="round-group">
+            <div class="round-head">{{ group.label }}</div>
+            <ul class="matches-list">
+              <li v-for="m in group.matches" :key="m.id">
+                <RouterLink :to="{ name: 'match-detail', params: { id: m.id } }" class="match-row">
+                  <span class="match-status" :class="'st-' + m.status">{{ statusLabel[m.status] ?? m.status }}</span>
+                  <span class="match-players">
+                    <span :class="{ win: m.winnerId === m.playerA.id }">{{ m.playerA.fullName }}</span>
+                    <span class="vs">vs</span>
+                    <span :class="{ win: m.winnerId === m.playerB.id }">{{ m.playerB.fullName }}</span>
+                  </span>
+                  <span v-if="m.scoreText" class="match-score">{{ m.scoreText }}</span>
+                  <span class="match-date">{{ formatDate(m.scheduledAt) }}</span>
+                </RouterLink>
+              </li>
+            </ul>
+          </div>
         </div>
       </template>
     </template>
@@ -369,6 +404,30 @@ const heroEyebrow = computed(() => {
   border-radius: 50%;
   flex: none;
 }
+/* Classement (07/10/2026) : donnée déjà publique (GET /api/players),
+   affichée ici pour donner un repère immédiat sur chaque vignette plutôt
+   qu'un simple nom — mêmes couleurs discrètes que .meta sur la fiche
+   joueur. */
+.chip-rank {
+  font-size: 11px;
+  color: var(--grey);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Regroupement par tour (07/10/2026) : un en-tête discret par round plutôt
+   qu'une pile plate de matchs sans repère — même esprit que les en-têtes de
+   section du reste du site (eyebrow). */
+.round-group + .round-group {
+  margin-top: 18px;
+}
+.round-head {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--grey);
+  margin-bottom: 8px;
+}
 
 .matches-list {
   list-style: none;
@@ -391,11 +450,19 @@ const heroEyebrow = computed(() => {
 .match-row:last-child {
   border-bottom: none;
 }
-.match-round {
+/* Statut du match (07/10/2026) : remplace l'ancienne colonne "round" fixe
+   (désormais portée par l'en-tête de groupe ci-dessus) — un badge compact
+   plutôt qu'un texte plat, codé par couleur comme le reste du site
+   (vert = en cours/live, même esprit que .result-chip.win). */
+.match-status {
   flex: none;
-  width: 90px;
+  width: 72px;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--grey);
-  font-size: 12px;
+}
+.match-status.st-live {
+  color: var(--green);
 }
 .match-players {
   flex: 1;
@@ -411,6 +478,13 @@ const heroEyebrow = computed(() => {
 }
 .match-players .win {
   font-weight: 700;
+}
+.match-score {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .match-date {
   flex: none;

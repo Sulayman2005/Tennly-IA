@@ -1315,13 +1315,35 @@ h3 {
   background: rgba(255, 255, 255, 0.55);
   flex: none;
 }
-/* Légende cliquable (06/10/2026) : seule la place (le nom du tournoi) se
-   souligne au survol — le libellé de surface ("Terre battue") reste du
-   texte simple, pour que le soulignement pointe clairement vers CE qui est
-   cliquable plutôt que toute la ligne. */
+/* Affordance "bouton" explicite (07/10/2026, suite au retour "le carrousel
+   n'est toujours pas cliquable") : la seule différence visuelle entre une
+   légende cliquable et une légende simple texte tenait jusqu'ici à une
+   petite flèche discrète + un soulignement au survol — trop subtil pour
+   être repéré pendant la rotation automatique du carrousel (l'utilisateur
+   tente de cliquer pendant un slide sans lien, légitimement, et conclut que
+   "ça ne marche pas"). Une légende cliquable est maintenant un vrai petit
+   bouton pilule (fond translucide, halo au survol) ; une légende non
+   cliquable reste un texte plat, plus discret qu'avant (opacité réduite),
+   pour que la différence se voie même sans survoler. */
+.hero-nav-caption:not(.is-link) {
+  opacity: 0.68;
+}
 .hero-nav-caption.is-link {
   cursor: pointer;
   text-decoration: none;
+  padding: 7px 16px 7px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+.hero-nav-caption.is-link:hover {
+  background: rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
 }
 .hero-nav-caption.is-link:hover .hero-nav-caption-place {
   text-decoration: underline;

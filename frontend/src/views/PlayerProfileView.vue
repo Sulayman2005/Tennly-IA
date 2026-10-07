@@ -104,6 +104,100 @@ const careerRecord = computed(() => {
   return { wins: c.wins, losses: c.losses, pct: Math.round((c.wins / total) * 1000) / 10 }
 })
 
+// Palmarès par surface (07/10/2026, refonte "plus premium") : wins_*/losses_*
+// par surface existent déjà dans player_career_stats (voir
+// PlayerCareerStatsController) mais n'étaient affichés nulle part — trois
+// barres victoires/défaites plutôt que le seul total global ci-dessus.
+// Carpet exclu (surface quasi disparue du circuit actuel, jamais montrée
+// ailleurs sur le site — voir surfaceLabel()) pour ne pas gonfler la carte
+// d'une ligne qui ne parlera à personne.
+const careerSurfaces = computed(() => {
+  const c = career.value
+  if (!c) return []
+  const rows = [
+    { key: 'hard', label: 'Dur', wins: c.wins_hard, losses: c.losses_hard },
+    { key: 'clay', label: 'Terre', wins: c.wins_clay, losses: c.losses_clay },
+    { key: 'grass', label: 'Gazon', wins: c.wins_grass, losses: c.losses_grass },
+  ]
+  return rows
+    .filter((r) => r.wins != null && r.losses != null && r.wins + r.losses > 0)
+    .map((r) => ({ ...r, total: r.wins + r.losses, pct: Math.round((r.wins / (r.wins + r.losses)) * 100) }))
+})
+
+// Statistiques de service carrière (07/10/2026) : first_in_pct/first_won_pct/
+// second_won_pct/bp_saved_pct existent déjà côté API, jamais affichés avant
+// cette refonte — à ne pas confondre avec le "Profil de jeu" plus haut
+// (serve_score/return_score de player_snapshot, une comparaison relative) :
+// ici, de vrais pourcentages de carrière.
+const careerServe = computed(() => {
+  const c = career.value
+  if (!c) return null
+  const stats = [
+    { key: 'first_in_pct', label: '1res balles passées' },
+    { key: 'first_won_pct', label: 'Points gagnés sur 1re balle' },
+    { key: 'second_won_pct', label: 'Points gagnés sur 2e balle' },
+    { key: 'bp_saved_pct', label: 'Balles de break sauvées' },
+  ]
+    .filter((s) => c[s.key] != null)
+    .map((s) => ({ ...s, value: c[s.key] }))
+  return stats.length ? stats : null
+})
+
+const careerSpanLabel = computed(() => {
+  const c = career.value
+  if (!c?.span_first || !c?.span_last) return null
+  return c.span_first === c.span_last ? `Depuis ${c.span_first}` : `${c.span_first} – ${c.span_last}`
+})
+
+// Forme du moment (07/10/2026, refonte "plus premium") : player_snapshot
+// alimente déjà le radar comparatif et le modèle de prédiction en interne
+// (voir le docstring de PlayerSnapshotController côté backend) mais aucun
+// de ces vrais chiffres n'était jusqu'ici affiché sur la fiche joueur,
+// hormis serve_score/return_score déjà utilisés ci-dessus pour
+// strengthsWeaknesses. Unités exactes (voir
+// ml-service/import_upcoming_matches.py) : momentum = variation de points
+// Elo sur les 8 derniers matchs (N_MOMENTUM_MATCHES) ; recent_form/
+// upset_rate/winrate_vs_* = taux de victoire (0–1) ; days_rest = jours ;
+// fatigue_minutes = minutes jouées sur les 10 derniers jours
+// (FATIGUE_WINDOW_DAYS). upset_rate/winrate_vs_* peuvent être absents (calcul
+// qui exige au moins 3 matchs du type concerné, voir le script Python) —
+// jamais remplacés par une estimation.
+const momentumLabel = computed(() => {
+  const m = snapshot.value?.momentum
+  if (m == null) return null
+  const rounded = Math.round(m)
+  return { value: rounded, positive: rounded >= 0, text: `${rounded >= 0 ? '+' : ''}${rounded} pts Elo sur ses 8 derniers matchs` }
+})
+const recentFormPct = computed(() => {
+  const f = snapshot.value?.recent_form
+  return f == null ? null : Math.round(f * 100)
+})
+const daysRestLabel = computed(() => {
+  const d = snapshot.value?.days_rest
+  if (d == null) return null
+  return d <= 1 ? "Entré en jeu aujourd'hui/hier" : `${Math.round(d)} jours de repos`
+})
+const fatigueLabel = computed(() => {
+  const m = snapshot.value?.fatigue_minutes
+  return m == null ? null : `${Math.round(m)} min jouées (10 derniers jours)`
+})
+const upsetRatePct = computed(() => {
+  const u = snapshot.value?.upset_rate
+  return u == null ? null : Math.round(u * 100)
+})
+const handMatchups = computed(() => {
+  const s = snapshot.value
+  if (!s) return []
+  const rows = [
+    { key: 'winrate_vs_left', label: 'Face aux gauchers', value: s.winrate_vs_left },
+    { key: 'winrate_vs_right', label: 'Face aux droitiers', value: s.winrate_vs_right },
+  ]
+  return rows.filter((r) => r.value != null).map((r) => ({ ...r, pct: Math.round(r.value * 100) }))
+})
+const hasFormCard = computed(
+  () => Boolean(momentumLabel.value || recentFormPct.value != null || daysRestLabel.value || fatigueLabel.value || upsetRatePct.value != null || handMatchups.value.length),
+)
+
 function formatDate(iso) {
   return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
@@ -191,6 +285,43 @@ function formatDate(iso) {
         </div>
       </div>
 
+      <!-- Forme du moment (07/10/2026, refonte "plus premium") : mêmes
+           données que le radar comparatif interne, affichées ici pour la
+           première fois sous forme de petites tuiles chiffrées. Chaque
+           tuile est indépendamment optionnelle (upset_rate/winrate_vs_*
+           peuvent manquer, voir script) pour ne jamais afficher une case
+           vide. -->
+      <div v-if="hasFormCard" class="card">
+        <h3>Forme du moment</h3>
+        <p class="profile-sub">Dynamique récente, calculée sur les vrais matchs déjà joués.</p>
+        <div class="form-tiles">
+          <div v-if="momentumLabel" class="form-tile">
+            <span class="form-tile-value" :class="momentumLabel.positive ? 'up' : 'down'">{{ momentumLabel.value >= 0 ? '+' : '' }}{{ momentumLabel.value }}</span>
+            <span class="form-tile-label">Points Elo sur ses 8 derniers matchs</span>
+          </div>
+          <div v-if="recentFormPct != null" class="form-tile">
+            <span class="form-tile-value">{{ recentFormPct }}%</span>
+            <span class="form-tile-label">Victoires sur ses matchs récents</span>
+          </div>
+          <div v-if="daysRestLabel" class="form-tile">
+            <span class="form-tile-value">{{ Math.round(snapshot.days_rest) }}<small>j</small></span>
+            <span class="form-tile-label">Repos depuis son dernier match</span>
+          </div>
+          <div v-if="fatigueLabel" class="form-tile">
+            <span class="form-tile-value">{{ Math.round(snapshot.fatigue_minutes) }}<small>min</small></span>
+            <span class="form-tile-label">Jouées sur les 10 derniers jours</span>
+          </div>
+          <div v-if="upsetRatePct != null" class="form-tile">
+            <span class="form-tile-value">{{ upsetRatePct }}%</span>
+            <span class="form-tile-label">Victoires contre un adversaire mieux classé</span>
+          </div>
+          <div v-for="h in handMatchups" :key="h.key" class="form-tile">
+            <span class="form-tile-value">{{ h.pct }}%</span>
+            <span class="form-tile-label">{{ h.label }}</span>
+          </div>
+        </div>
+      </div>
+
       <div v-if="careerRecord" class="card">
         <h3>Palmarès carrière</h3>
         <div class="career-row">
@@ -209,6 +340,33 @@ function formatDate(iso) {
             <span class="career-label">Aces par match</span>
           </div>
         </div>
+
+        <!-- Par surface (07/10/2026) : wins_*/losses_* par surface, jamais
+             montrés avant cette refonte — trois barres victoires sur le
+             même langage visuel que .profile-bars plus haut. -->
+        <div v-if="careerSurfaces.length" class="career-surfaces">
+          <div v-for="s in careerSurfaces" :key="s.key" class="profile-bar-row">
+            <div class="pb-label">
+              <span>{{ s.label }}</span>
+              <b>{{ s.wins }}V · {{ s.losses }}D</b>
+            </div>
+            <div class="pb-track">
+              <div class="pb-fill accent" :style="{ width: s.pct + '%' }"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Statistiques de service (07/10/2026) : first_in_pct/
+             first_won_pct/second_won_pct/bp_saved_pct, jamais montrés
+             avant cette refonte. -->
+        <div v-if="careerServe" class="career-serve">
+          <div v-for="s in careerServe" :key="s.key" class="serve-stat">
+            <span class="serve-stat-value">{{ s.value }}%</span>
+            <span class="serve-stat-label">{{ s.label }}</span>
+          </div>
+        </div>
+
+        <div v-if="careerSpanLabel" class="career-span">{{ careerSpanLabel }}</div>
       </div>
 
       <div v-else class="card unlock-card">
@@ -459,12 +617,87 @@ function formatDate(iso) {
   color: var(--ink);
 }
 
+/* -- Forme du moment -- */
+.form-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+}
+.form-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+}
+.form-tile-value {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.form-tile-value small {
+  font-size: 13px;
+  font-weight: 700;
+  margin-left: 1px;
+}
+.form-tile-value.up {
+  color: var(--green);
+}
+.form-tile-value.down {
+  color: var(--red);
+}
+.form-tile-label {
+  font-size: 11.5px;
+  color: var(--grey);
+  line-height: 1.35;
+}
+
 /* -- Palmarès carrière -- */
 .career-row {
   display: flex;
   align-items: center;
   gap: 24px;
   flex-wrap: wrap;
+}
+.career-surfaces {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.career-serve {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.serve-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.serve-stat-value {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.serve-stat-label {
+  font-size: 11px;
+  color: var(--grey);
+  line-height: 1.3;
+}
+.career-span {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--grey);
 }
 .career-stat {
   display: flex;
