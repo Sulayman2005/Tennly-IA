@@ -1,5 +1,4 @@
 <script setup>
-// Test de synchro PC portable -> GitHub -> VPS (12/10/2026, aucun impact visuel)
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
