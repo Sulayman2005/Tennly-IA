@@ -152,20 +152,35 @@ async function loadShowcaseFavorites() {
 // Pas besoin non plus de chercher un joueur précis avec photo : seul le nom
 // du tournoi du match le plus proche sur cette surface nous intéresse ici.
 async function loadShowcaseTournaments() {
+  // Perf (13/10/2026) : avant, cette fonction lançait UN appel API par
+  // entrée de SHOWCASE_FALLBACK (5), alors que "terre_battue" et "dur" y
+  // apparaissent chacune deux fois (2 photos, même apiSurface, voir le
+  // commentaire en tête de SHOWCASE_FALLBACK) — 2 appels identiques (même
+  // URL, même réponse) lancés en double pour rien à chaque visite de
+  // l'accueil. On ne garde qu'UN appel par surface distincte (3 au lieu de
+  // 5), puis son résultat est appliqué à toutes les entrées qui partagent
+  // cette surface — comportement final identique, juste moins d'appels
+  // réseau.
+  const uniqueSurfaces = [...new Set(SHOWCASE_FALLBACK.map((s) => s.apiSurface))]
   await Promise.all(
-    SHOWCASE_FALLBACK.map(async (s, i) => {
+    uniqueSurfaces.map(async (surface) => {
       try {
         const data = await api.get(
-          `/api/tennis_matches?surface=${s.apiSurface}&status[]=scheduled&status[]=live&order[scheduledAt]=asc&itemsPerPage=1`,
+          `/api/tennis_matches?surface=${surface}&status[]=scheduled&status[]=live&order[scheduledAt]=asc&itemsPerPage=1`,
         )
         const matches = data['hydra:member'] ?? data['member'] ?? data
         const tournamentName = matches[0]?.tournamentName
         if (tournamentName) {
-          slides.value[i] = { ...slides.value[i], place: tournamentName, hasRealTournament: true }
+          SHOWCASE_FALLBACK.forEach((s, i) => {
+            if (s.apiSurface === surface) {
+              slides.value[i] = { ...slides.value[i], place: tournamentName, hasRealTournament: true }
+            }
+          })
         }
       } catch {
-        // Silencieux : cette surface garde sa légende de secours (texte
-        // simple, jamais cliquable — voir activeTournamentLink plus bas).
+        // Silencieux : les slides de cette surface gardent leur légende de
+        // secours (texte simple, jamais cliquable — voir
+        // activeTournamentLink plus bas).
       }
     }),
   )
