@@ -251,7 +251,7 @@ nav {
 main {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 var(--page-gutter);
 }
 
 /* -- Menu mobile (hamburger) -- */
@@ -357,17 +357,11 @@ main {
     background: var(--btn);
     color: #fff;
   }
-  main {
-    padding: 0 20px;
-  }
 }
 
 @media (max-width: 480px) {
   .logo {
     font-size: 17px;
-  }
-  main {
-    padding: 0 16px;
   }
 }
 

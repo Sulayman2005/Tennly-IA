@@ -1250,7 +1250,7 @@ h3 {
   z-index: 3;
   text-align: center;
   max-width: 720px;
-  padding: 100px 32px 56px;
+  padding: 100px var(--page-gutter) 56px;
 }
 .hero-content .eyebrow {
   justify-content: center;
@@ -2567,7 +2567,7 @@ h3 {
     font-size: 46px;
   }
   .hero-content {
-    padding: 80px 32px 48px;
+    padding: 80px var(--page-gutter) 48px;
   }
 }
 
@@ -2597,7 +2597,7 @@ h3 {
     /* Remonté un peu (19/09/2026, sur demande explicite) : moins d'espace
        vide au-dessus du titre sur mobile, pour que le texte ne parte pas
        trop bas sur la photo. */
-    padding: 60px 20px 0;
+    padding: 60px var(--page-gutter) 0;
   }
   /* Ancienne version (avant le 29/09/2026) : chaque pastille portait son nom
      + son lieu en toutes lettres, ce qui obligeait à gérer ici un retour à
@@ -2662,7 +2662,7 @@ h3 {
   }
   .hero-content {
     /* Remonté un peu (19/09/2026), même raison qu'au-dessus (820px). */
-    padding: 48px 18px 0;
+    padding: 48px var(--page-gutter) 0;
   }
   .hero-stats {
     gap: 16px 22px;
