@@ -10,6 +10,8 @@ use App\Entity\Prediction;
 use App\Entity\TennisMatch;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * Calcule GET /api/stats. Reprend volontairement le même calcul de "taux de
@@ -21,23 +23,40 @@ use Doctrine\ORM\EntityManagerInterface;
  * modifiant pour ce nouveau. Seule différence ici : ce chiffre est limité aux
  * 90 derniers jours (label "réussite sur 90 jours" de la page d'accueil).
  *
- * @implements ProviderInterface<HomeStatsSummary>
+ * Perf (13/10/2026) : cet endpoint est appelé à CHAQUE visite de la page
+ * d'accueil (la page la plus vue du site), et computeBrierScore() ci-dessous
+ * recharge et recalcule en PHP l'historique COMPLET des matchs terminés
+ * depuis le début du projet, sans aucune limite — son coût grandit avec le
+ * volume total de matchs analysés, et il grandissait donc un peu plus à
+ * chaque import ml-service. Mis en cache 10 minutes (cache.app, le pool par
+ * défaut de Symfony — fichiers locaux, persiste entre deploys) : ces chiffres
+ * sont des stats globales qui n'ont aucune raison d'être recalculées à la
+ * milliseconde près pour chaque visiteur. Les valeurs renvoyées sont
+ * strictement les mêmes qu'avant, juste recalculées moins souvent.
  */
 final class HomeStatsProvider implements ProviderInterface
 {
-    public function __construct(private readonly EntityManagerInterface $entityManager)
-    {
+    private const CACHE_TTL_SECONDS = 600;
+
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly CacheInterface $cache,
+    ) {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): HomeStatsSummary
     {
-        return new HomeStatsSummary(
-            successRateLast90Days: $this->computeSuccessRateLast90Days(),
-            analyzedMatchesCount: $this->countAnalyzedMatches(),
-            averageValueEdgePercent: $this->computeAverageValueEdgePercent(),
-            brierScore: $this->computeBrierScore(),
-            yearsOfHistory: $this->computeYearsOfHistory(),
-        );
+        return $this->cache->get('home_stats_summary_v1', function (ItemInterface $item): HomeStatsSummary {
+            $item->expiresAfter(self::CACHE_TTL_SECONDS);
+
+            return new HomeStatsSummary(
+                successRateLast90Days: $this->computeSuccessRateLast90Days(),
+                analyzedMatchesCount: $this->countAnalyzedMatches(),
+                averageValueEdgePercent: $this->computeAverageValueEdgePercent(),
+                brierScore: $this->computeBrierScore(),
+                yearsOfHistory: $this->computeYearsOfHistory(),
+            );
+        });
     }
 
     private function computeSuccessRateLast90Days(): ?float
