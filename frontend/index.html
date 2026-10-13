@@ -3,7 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tennly</title>
+    <title>Tennly — Analyse et pronostics tennis par IA</title>
+    <!-- SEO (13/10/2026, avant lancement) : description + Open Graph/Twitter
+         Card par défaut, repris dans chaque page via useHead() (voir
+         frontend/src/composables/useSeo.js et le hook dans router/index.js)
+         — ces balises ici servent de valeurs par défaut pour la page
+         d'accueil et comme filet de sécurité pour toute page qui n'en
+         définit pas encore. Rappel : le site est une SPA (Vue, rendu côté
+         navigateur) — Googlebot exécute le JS et voit donc ces balises mises
+         à jour par page, mais un aperçu de lien qui ne charge pas de JS
+         (certains réseaux sociaux, messageries) ne verra que CE contenu
+         statique-ci, jamais le contenu dynamique d'une page précise. -->
+    <meta name="description" content="Tennly analyse chaque match ATP/WTA avec des données réelles : probabilités, facteurs clés et fiabilité du modèle, pour comprendre un pronostic plutôt que le subir." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tennly" />
+    <meta property="og:title" content="Tennly — Analyse et pronostics tennis par IA" />
+    <meta property="og:description" content="Probabilités détaillées, comparatif des facteurs et analyse IA complète pour chaque match ATP/WTA." />
+    <meta property="og:image" content="https://tennly.fr/logo-mark.png" />
+    <meta property="og:url" content="https://tennly.fr/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Tennly — Analyse et pronostics tennis par IA" />
+    <meta name="twitter:description" content="Probabilités détaillées, comparatif des facteurs et analyse IA complète pour chaque match ATP/WTA." />
+    <meta name="twitter:image" content="https://tennly.fr/logo-mark.png" />
+    <link rel="canonical" href="https://tennly.fr/" />
     <!-- Logo (17/09/2026) : icône balle de tennis fournie par le CEO,
          remplace l'ancien mark "trajectoire" partout (en-tête public,
          back-office, et ici comme favicon / icône d'accueil iOS). -->

@@ -25,20 +25,20 @@ import PrivacyView from '@/views/legal/PrivacyView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'home', component: HomeView },
-    { path: '/matchs', name: 'matches', component: MatchesView },
-    { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true },
+    { path: '/', name: 'home', component: HomeView, meta: { title: 'Tennly — Analyse et pronostics tennis par IA', description: 'Probabilités détaillées, comparatif des facteurs et analyse IA complète pour chaque match ATP/WTA.' } },
+    { path: '/matchs', name: 'matches', component: MatchesView, meta: { title: 'Matchs en cours et à venir | Tennly', description: 'Tous les matchs ATP/WTA en cours et à venir, avec aperçu gratuit des pronostics.' } },
+    { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true, meta: { title: 'Analyse de match | Tennly', description: 'Probabilités, facteurs clés et pronostic détaillé pour ce match.' } },
     // ?plan=classique|vip|vip-annuel : voir connexion.html et section 3.9.
-    { path: '/connexion', name: 'connexion', component: ConnexionView },
-    { path: '/mot-de-passe-oublie', name: 'forgot-password', component: ForgotPasswordView },
-    { path: '/reinitialiser-mot-de-passe', name: 'reset-password', component: ResetPasswordView },
-    { path: '/fiabilite', name: 'model-reliability', component: ModelReliabilityView },
+    { path: '/connexion', name: 'connexion', component: ConnexionView, meta: { title: 'Connexion | Tennly', description: 'Connecte-toi à ton compte Tennly pour accéder à tes analyses.' } },
+    { path: '/mot-de-passe-oublie', name: 'forgot-password', component: ForgotPasswordView, meta: { title: 'Mot de passe oublié | Tennly', description: 'Réinitialise ton mot de passe Tennly.' } },
+    { path: '/reinitialiser-mot-de-passe', name: 'reset-password', component: ResetPasswordView, meta: { title: 'Réinitialiser le mot de passe | Tennly', description: 'Choisis un nouveau mot de passe pour ton compte Tennly.' } },
+    { path: '/fiabilite', name: 'model-reliability', component: ModelReliabilityView, meta: { title: 'Fiabilité du modèle | Tennly', description: 'Statistiques de fiabilité et méthodologie du modèle de prédiction Tennly.' } },
     // Comparateur de joueurs : compare deux joueurs (classement, Elo global
     // + par surface, main dominante) hors contexte d'un match précis, et
     // propose une analyse complète à la demande — voir ComparateurView.vue.
     // Réservé à l'admin + aux abonnés (même règle que l'analyse complète
     // d'un match, voir le garde ci-dessous et Prediction.php côté backend).
-    { path: '/comparateur', name: 'comparateur', component: ComparateurView, meta: { requiresSubscriptionOrAdmin: true } },
+    { path: '/comparateur', name: 'comparateur', component: ComparateurView, meta: { requiresSubscriptionOrAdmin: true, title: 'Comparateur de joueurs | Tennly', description: 'Compare deux joueurs ATP/WTA : classement, Elo global et par surface.' } },
     // Fiche joueur + liste cliquable (05/10/2026, demande CEO relayée par
     // Meshach) : volontairement publiques, sans meta requiresSubscription*
     // — mêmes données de base que celles déjà libres sur /matchs (identité,
@@ -46,28 +46,28 @@ const router = createRouter({
     // l'intérieur de PlayerProfileView.vue restent gated côté backend
     // (PlayerSnapshotController/PlayerCareerStatsController), comme sur la
     // fiche match.
-    { path: '/joueurs', name: 'player-list', component: PlayerListView },
-    { path: '/joueurs/:id', name: 'player-profile', component: PlayerProfileView, props: true },
+    { path: '/joueurs', name: 'player-list', component: PlayerListView, meta: { title: 'Joueurs ATP et WTA | Tennly', description: 'Classement, Elo et profil de tous les joueurs suivis par Tennly.' } },
+    { path: '/joueurs/:id', name: 'player-profile', component: PlayerProfileView, props: true, meta: { title: 'Profil joueur | Tennly', description: 'Classement, Elo, forme du moment et palmarès de ce joueur.' } },
     // Fiche tournoi (même demande CEO) : {name} peut contenir espaces/tirets
     // (ex. "Roland-Garros"), vue-router encode/décode ce segment de route
     // automatiquement — voir TournamentDetailView.vue pour l'appel API
     // correspondant (encodeURIComponent explicite côté fetch).
-    { path: '/tournois/:name', name: 'tournament-detail', component: TournamentDetailView, props: true },
-    { path: '/inscription', name: 'inscription', component: ConnexionView },
+    { path: '/tournois/:name', name: 'tournament-detail', component: TournamentDetailView, props: true, meta: { title: 'Tournoi | Tennly', description: 'Matchs, joueurs et dates de ce tournoi sur Tennly.' } },
+    { path: '/inscription', name: 'inscription', component: ConnexionView, meta: { title: 'Inscription | Tennly', description: 'Crée ton compte Tennly et choisis ta formule.' } },
     // "Mon compte" (profil, abonnement, mot de passe) — jusqu'ici cette route
     // existait mais pointait vers ConnexionView, la page n'était pas encore
     // développée (voir le commentaire historique dans ConnexionView.vue).
-    { path: '/profil', name: 'profil', component: AccountView, meta: { requiresAuth: true } },
+    { path: '/profil', name: 'profil', component: AccountView, meta: { requiresAuth: true, title: 'Mon compte | Tennly', description: 'Gère ton profil et ton abonnement Tennly.' } },
 
     // Pages légales (CGV, CGU, mentions légales, politique de confidentialité) :
     // les fichiers existaient déjà dans src/views/legal/ mais n'étaient
     // enregistrés sur aucune route — /cgv, /cgu, etc. renvoyaient une page
     // totalement blanche (aucune route ne matchait), et le lien "voir les
     // CGV" de PaywallModal.vue pointait donc dans le vide. Corrigé ici.
-    { path: '/cgv', name: 'cgv', component: CgvView },
-    { path: '/cgu', name: 'cgu', component: CguView },
-    { path: '/mentions-legales', name: 'legal-notice', component: LegalNoticeView },
-    { path: '/confidentialite', name: 'privacy', component: PrivacyView },
+    { path: '/cgv', name: 'cgv', component: CgvView, meta: { title: 'Conditions générales de vente | Tennly', description: 'Conditions générales de vente de Tennly.' } },
+    { path: '/cgu', name: 'cgu', component: CguView, meta: { title: 'Conditions générales d\'utilisation | Tennly', description: 'Conditions générales d\'utilisation de Tennly.' } },
+    { path: '/mentions-legales', name: 'legal-notice', component: LegalNoticeView, meta: { title: 'Mentions légales | Tennly', description: 'Mentions légales de Tennly.' } },
+    { path: '/confidentialite', name: 'privacy', component: PrivacyView, meta: { title: 'Politique de confidentialité | Tennly', description: 'Politique de confidentialité et protection des données de Tennly.' } },
 
     // Back-office (section 3.7) — réservé ROLE_ADMIN, voir le garde ci-dessous.
     // Les noms de route (admin-dashboard / admin-matches / admin-match-analysis /
@@ -77,26 +77,26 @@ const router = createRouter({
       path: '/admin',
       name: 'admin-dashboard',
       component: AdminDashboardView,
-      meta: { requiresAdmin: true },
+      meta: { requiresAdmin: true, title: 'Tableau de bord admin | Tennly' },
     },
     {
       path: '/admin/matchs',
       name: 'admin-matches',
       component: AdminMatchesView,
-      meta: { requiresAdmin: true },
+      meta: { requiresAdmin: true, title: 'Matchs (admin) | Tennly' },
     },
     {
       path: '/admin/matchs/:id',
       name: 'admin-match-analysis',
       component: AdminMatchAnalysisView,
       props: true,
-      meta: { requiresAdmin: true },
+      meta: { requiresAdmin: true, title: 'Analyse d\'un match (admin) | Tennly' },
     },
     {
       path: '/admin/abonnes',
       name: 'admin-subscribers',
       component: AdminSubscribersView,
-      meta: { requiresAdmin: true },
+      meta: { requiresAdmin: true, title: 'Abonnés (admin) | Tennly' },
     },
   ],
 })
@@ -136,6 +136,28 @@ router.beforeEach(async (to) => {
   }
 
   return true
+})
+
+// SEO (13/10/2026, avant lancement) : applique le title/description défini
+// sur chaque route (voir meta ci-dessus) au <title> et à la balise
+// <meta name="description"> du document. afterEach (pas beforeEach) : on
+// attend que la navigation soit résolue, pour ne jamais laisser le titre
+// d'une page précédente sur une navigation annulée (ex. garde requiresAuth
+// qui redirige vers /connexion).
+router.afterEach((to) => {
+  const defaultTitle = 'Tennly'
+  const defaultDescription =
+    'Tennly analyse chaque match ATP/WTA avec des données réelles : probabilités, facteurs clés et fiabilité du modèle.'
+
+  document.title = to.meta.title || defaultTitle
+
+  let descriptionTag = document.querySelector('meta[name="description"]')
+  if (!descriptionTag) {
+    descriptionTag = document.createElement('meta')
+    descriptionTag.setAttribute('name', 'description')
+    document.head.appendChild(descriptionTag)
+  }
+  descriptionTag.setAttribute('content', to.meta.description || defaultDescription)
 })
 
 export default router

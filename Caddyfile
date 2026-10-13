@@ -1,6 +1,19 @@
 tennly.fr, www.tennly.fr {
 encode gzip
 
+# Sécurité (13/10/2026, avant lancement) : en-têtes HTTP de base, aucun
+# risque de casser le site (contrairement à une Content-Security-Policy
+# stricte, volontairement pas ajoutée ici tant qu'on n'a pas vérifié tous
+# les scripts/styles externes chargés par le frontend — à traiter à part).
+header {
+Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+X-Content-Type-Options "nosniff"
+X-Frame-Options "DENY"
+Referrer-Policy "strict-origin-when-cross-origin"
+Permissions-Policy "geolocation=(), microphone=(), camera=()"
+-Server
+}
+
 handle /api/* {
 reverse_proxy app:80
 }

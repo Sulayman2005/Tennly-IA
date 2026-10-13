@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /profil
+Disallow: /api/
+
+Sitemap: https://tennly.fr/sitemap.xml
