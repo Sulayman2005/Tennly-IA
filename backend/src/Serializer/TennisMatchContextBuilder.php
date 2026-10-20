@@ -2,7 +2,7 @@
 
 namespace App\Serializer;
 
-use ApiPlatform\Serializer\SerializerContextBuilderInterface;
+use ApiPlatform\State\SerializerContextBuilderInterface;
 use App\Entity\TennisMatch;
 use App\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;

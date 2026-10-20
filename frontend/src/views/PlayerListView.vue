@@ -29,7 +29,7 @@ async function fetchAllPages(query) {
   while (path) {
     const data = await api.get(path)
     all.push(...(data['hydra:member'] ?? data['member'] ?? data))
-    path = data['hydra:view']?.['hydra:next'] ?? null
+    path = data['hydra:view']?.['hydra:next'] ?? data['view']?.['next'] ?? null
   }
   return all
 }
