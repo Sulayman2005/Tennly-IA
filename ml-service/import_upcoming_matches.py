@@ -96,6 +96,7 @@ AUTOMATISATION.md à côté de ce script pour la marche à suivre complète
 
 import json
 import re
+import time
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -131,6 +132,12 @@ LOG_DIR = SCRIPT_DIR / "logs"
 
 LIVETENNISAPI_BASE = "https://api.livetennisapi.com/api/public/v1"
 LOOKAHEAD_DAYS = 14  # fenêtre du calendrier : matchs entre maintenant et +14 jours
+
+# Délai entre deux appels à /h2h lors de la génération des pronostics
+# (20/10/2026, voir fetch_real_h2h ci-dessous) — même marge que
+# enrich_head_to_head_livetennisapi.py sous la limite de débit du palier
+# Basic LiveTennisAPI.
+DELAY_BETWEEN_H2H_CALLS_SECONDS = 1.0
 
 # Élo : à quelle clé du dict elo{overall,hard,clay,grass} correspond chaque
 # valeur de surface renvoyée par LiveTennisAPI (toujours en minuscules) —
@@ -251,6 +258,20 @@ def load_existing_match_refs(conn):
     with conn.cursor() as cur:
         cur.execute("SELECT external_ref FROM tennis_match WHERE external_ref IS NOT NULL")
         return {row[0] for row in cur.fetchall()}
+
+
+def load_career_stats(conn):
+    """Vraies statistiques de carrière (service/retour), alimentées par
+    import_career_stats_livetennisapi.py — utilisées UNIQUEMENT comme facteur
+    d'explication affiché (voir plus bas), jamais comme feature du modèle :
+    ce sont des agrégats sur toute la carrière, pas des valeurs "à la date du
+    match" comme serve_running/return_running, donc pas substituables dans le
+    vecteur de features de train_model.py sans ré-entraîner sur un historique
+    équivalent qui n'existe pas (20/10/2026)."""
+    with conn.cursor(pymysql.cursors.DictCursor) as cur:
+        cur.execute("SELECT player_id, first_won_pct, aces_per_match FROM player_career_stats")
+        rows = cur.fetchall()
+    return {r["player_id"]: r for r in rows}
 
 
 # ---------------------------------------------------------------------------
@@ -403,6 +424,35 @@ def head_to_head(matches_by_player, pid_a, pid_b, before_date):
                 wins_a += 1
             else:
                 wins_b += 1
+    return wins_a, wins_b
+
+
+def fetch_real_h2h(api_key, name_a, name_b):
+    """Confrontations réelles via LiveTennisAPI (même endpoint /h2h que
+    enrich_head_to_head_livetennisapi.py), interrogé ICI directement au
+    moment du pronostic plutôt que de relire player_head_to_head en base
+    (qui peut être en retard d'un jour sur un match tout juste programmé).
+    Renvoie (wins_a, wins_b), ou None si l'appel échoue ou si l'API ne
+    renvoie rien d'exploitable — l'appelant retombe alors sur le h2h
+    calculé depuis le jeu de données historique gratuit (20/10/2026)."""
+    if not name_a or not name_b:
+        return None
+    params = {"p1": name_a, "p2": name_b}
+    url = f"{LIVETENNISAPI_BASE}/h2h?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={
+        "Authorization": f"Bearer {api_key}",
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (compatible; TennlyIA/1.0)",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.HTTPError, urllib.error.URLError, ValueError):
+        return None
+    totals = payload.get("totals") or {}
+    wins_a, wins_b = totals.get("p1_wins"), totals.get("p2_wins")
+    if wins_a is None or wins_b is None:
+        return None
     return wins_a, wins_b
 
 
@@ -760,6 +810,7 @@ def resolve_player(tour, prefix, api_player, tour_state, existing_by_name_key,
 
 def process_tour_upcoming(tour, api_key, date_from, date_to, now_utc, tour_state,
                            existing_by_name_key, existing_by_external_ref, existing_match_refs,
+                           career_stats_by_player_id,
                            next_player_id, next_match_id, next_prediction_id):
     """Traite le calendrier des matchs à venir d'UN circuit : fetch
     LiveTennisAPI, filtre/dédoublonne, résout les joueurs, calcule
@@ -839,7 +890,12 @@ def process_tour_upcoming(tour, api_key, date_from, date_to, now_utc, tour_state
         form_b = recent_form(matches_by_player, tour_b, today_str) if tour_b else None
         rest_a = days_rest(matches_by_player, tour_a, today_str) if tour_a else None
         rest_b = days_rest(matches_by_player, tour_b, today_str) if tour_b else None
-        h2h_a, h2h_b = head_to_head(matches_by_player, tour_a, tour_b, today_str) if (tour_a and tour_b) else (0, 0)
+        real_h2h = fetch_real_h2h(api_key, p1.get("name"), p2.get("name"))
+        time.sleep(DELAY_BETWEEN_H2H_CALLS_SECONDS)
+        if real_h2h is not None:
+            h2h_a, h2h_b = real_h2h
+        else:
+            h2h_a, h2h_b = head_to_head(matches_by_player, tour_a, tour_b, today_str) if (tour_a and tour_b) else (0, 0)
         momentum_a = momentum_for(elo_history, tour_a) if tour_a else None
         momentum_b = momentum_for(elo_history, tour_b) if tour_b else None
 
@@ -925,6 +981,21 @@ def process_tour_upcoming(tour, api_key, date_from, date_to, now_utc, tour_state
                              "favors": "A" if is_a_fav == (upset_fav >= upset_dog) else "B",
                              "impactPoints": round((upset_fav - upset_dog) * 10, 1),
                              "tone": "ok" if upset_fav >= upset_dog else "warn"})
+        # Facteur d'explication affiché uniquement (jamais une feature du
+        # modèle — agrégat carrière, pas point-in-time, voir load_career_stats
+        # ci-dessus) : écart de pourcentage de points gagnés sur 1re balle,
+        # sur les vraies stats de carrière LiveTennisAPI (20/10/2026).
+        career_a = career_stats_by_player_id.get(id_a)
+        career_b = career_stats_by_player_id.get(id_b)
+        if career_a and career_b and career_a.get("first_won_pct") is not None \
+                and career_b.get("first_won_pct") is not None:
+            fwp_a, fwp_b = career_a["first_won_pct"], career_b["first_won_pct"]
+            fwp_fav, fwp_dog = (fwp_a, fwp_b) if is_a_fav else (fwp_b, fwp_a)
+            if abs(fwp_fav - fwp_dog) >= 0.03:
+                factors.append({"label": "Solidité au service (vraies stats de carrière, 1re balle)",
+                                 "favors": "A" if is_a_fav == (fwp_fav >= fwp_dog) else "B",
+                                 "impactPoints": round((fwp_fav - fwp_dog) * 100, 1),
+                                 "tone": "ok" if fwp_fav >= fwp_dog else "warn"})
         if not factors:
             factors.append({"label": "Estimation Elo (historique insuffisant pour affiner)",
                              "favors": "A" if is_a_fav else "B",
@@ -984,9 +1055,12 @@ def main():
         max_match_id = load_max_id(conn, "tennis_match")
         max_prediction_id = load_max_id(conn, "prediction")
         existing_match_refs = load_existing_match_refs(conn)
+        career_stats_by_player_id = load_career_stats(conn)
         print(f"  {len(existing_by_name_key)} joueurs déjà en base, {len(existing_match_refs)} matchs à venir "
               f"déjà importés précédemment (id max joueur={max_player_id}, match={max_match_id}, "
               f"analyse={max_prediction_id})")
+        print(f"  {len(career_stats_by_player_id)} joueur(s)/joueuse(s) avec de vraies stats de carrière "
+              f"LiveTennisAPI (facteur d'explication affiché uniquement).")
 
         this_year = datetime.now().year
         today_str = datetime.now().strftime("%Y%m%d")
@@ -1036,6 +1110,7 @@ def main():
              next_player_id, next_match_id, next_prediction_id, stats) = process_tour_upcoming(
                 tour, api_key, date_from, date_to, now_utc, tour_states[tour],
                 existing_by_name_key, existing_by_external_ref, existing_match_refs,
+                career_stats_by_player_id,
                 next_player_id, next_match_id, next_prediction_id,
             )
             print(f"  {tour.upper()} : {stats['raw']} matchs renvoyés par l'API, "
