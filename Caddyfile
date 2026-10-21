@@ -22,7 +22,11 @@ reverse_proxy app:80
 # depuis notre propre domaine (voir ml-service/import_player_photos_wikipedia.py)
 # plutôt qu'en lien direct vers Wikipedia — sert statiquement, sans passer
 # par le backend PHP (21/10/2026).
-handle /uploads/* {
+# handle_path (pas handle) : retire le préfixe /uploads de l'URL avant de
+# chercher le fichier, donc /uploads/players/1.jpg -> /srv/uploads/players/1.jpg
+# (et non /srv/uploads/uploads/players/1.jpg) — 404 constaté en prod avec
+# `handle` simple, corrigé le 21/10/2026.
+handle_path /uploads/* {
 root * /srv/uploads
 file_server
 }
