@@ -5,6 +5,13 @@
 /config/jwt/*.pem
 /public/bundles/
 
+# Photos de joueurs téléchargées depuis Wikipedia (voir
+# ml-service/import_player_photos_wikipedia.py et Caddyfile) — générées
+# automatiquement, jamais commitées (régénérables à tout moment en relançant
+# le script, persistées sur le VPS via le volume Docker, voir
+# docker-compose.prod.yml).
+/public/uploads/
+
 ###> symfony/framework-bundle ###
 /.env.local
 /.env.local.php

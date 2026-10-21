@@ -8,6 +8,16 @@ toute image d'infobox d'une personne vivante, donc une image trouvée ici est
 utilisable légalement, contrairement à une photo de presse quelconque
 récupérée au hasard sur le web).
 
+IMPORTANT (21/10/2026) : contrairement à avant, la photo n'est plus liée en
+direct vers Wikipedia — elle est TÉLÉCHARGÉE une fois ici et servie depuis
+notre propre domaine (backend/public/uploads/players/<id>.<ext>, exposé par
+Caddy en /uploads/..., voir Caddyfile). Pourquoi : le navigateur n'a alors
+plus aucune requête tierce vers Wikipedia (et ses cookies "GeoIP",
+"NetworkProbeLimit", "WMF-Uniq"), et le site n'est plus dépendant d'une URL
+Wikimedia qui peut un jour être renommée/supprimée (c'était déjà un risque
+documenté, voir onPhotoError côté frontend). photo_url contient maintenant un
+chemin LOCAL ("/uploads/players/123.jpg"), plus une URL Wikimedia.
+
 Démarche pour chaque joueur, en deux temps :
   1. Recherche Wikipedia (action=query&list=search) sur "<nom> tennis" pour
      retrouver le bon titre de page, y compris quand le nom seul est ambigu
@@ -56,6 +66,19 @@ except ImportError:
     )
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+
+# backend/public/uploads/players/ — voir Caddyfile (handle /uploads/*) qui
+# expose ce même dossier (monté en lecture seule côté conteneur Caddy) sous
+# https://tennly.fr/uploads/... Rien côté Symfony : Caddy sert ces fichiers
+# statiquement, sans passer par le backend PHP.
+UPLOADS_DIR = SCRIPT_DIR.parent / "backend" / "public" / "uploads" / "players"
+
+# Garde-fou : les miniatures Wikimedia renvoyées par l'API summary font
+# normalement quelques dizaines à quelques centaines de Ko — au-delà de 5 Mo,
+# quelque chose ne va pas (mauvaise réponse ?), on abandonne plutôt que de
+# remplir le disque du VPS sans limite.
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
 WIKI_API = "https://en.wikipedia.org/w/api.php"
 WIKI_REST_SUMMARY = "https://en.wikipedia.org/api/rest_v1/page/summary"
 DELAY_BETWEEN_CALLS_SECONDS = 0.6
@@ -123,12 +146,11 @@ def fetch_summary(title):
     return http_get_json(url)
 
 
-# player.photo_url est VARCHAR(500) (voir migration Version20260909140000,
-# initialement 255 — trop court, incident réel en prod sur "Ben Shelton").
-# Marge de sécurité malgré l'élargissement de colonne et le nettoyage des
-# paramètres de tracking ci-dessous (clean_thumbnail_url) : coupe plutôt que
-# de laisser l'UPDATE échouer une deuxième fois pour un nom encore plus long.
-PHOTO_URL_MAX_LENGTH = 500
+# player.photo_url est VARCHAR(500) (voir migration Version20260909140000) —
+# les chemins locaux ("/uploads/players/123.jpg") en sont très loin, cette
+# contrainte ne joue donc plus ici (elle jouait pour les anciennes URLs
+# Wikimedia complètes, parfois >255 caractères, voir l'incident "Ben
+# Shelton" du 09/09/2026).
 
 
 def clean_thumbnail_url(source):
@@ -142,12 +164,47 @@ def clean_thumbnail_url(source):
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
 
-def fetch_player_photo(name):
+# Extensions reconnues depuis l'URL Wikimedia d'origine — tout le reste
+# (rare pour une miniature de portrait) retombe sur .jpg par défaut.
+KNOWN_PHOTO_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+
+
+def download_and_save_photo(source_url, player_id):
+    """Télécharge la miniature Wikimedia et l'enregistre dans UPLOADS_DIR en
+    local (<player_id>.<ext>, un seul fichier par joueur — un ancien fichier
+    avec une autre extension est supprimé pour ne jamais en laisser deux en
+    même temps). Renvoie le chemin LOCAL à stocker dans player.photo_url
+    ("/uploads/players/<player_id>.<ext>"), ou None si le téléchargement
+    échoue (réseau, taille excessive...) — l'appelant garde alors simplement
+    l'ancienne valeur de photo_url plutôt que de l'écraser par une erreur."""
+    path = urllib.parse.urlsplit(source_url).path.lower()
+    ext = next((e for e in KNOWN_PHOTO_EXTENSIONS if path.endswith(e)), ".jpg")
+
+    req = urllib.request.Request(source_url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = resp.read(MAX_PHOTO_BYTES + 1)
+    except (urllib.error.HTTPError, urllib.error.URLError):
+        return None
+    if len(data) > MAX_PHOTO_BYTES or not data:
+        return None
+
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    for other_ext in KNOWN_PHOTO_EXTENSIONS:
+        if other_ext != ext:
+            (UPLOADS_DIR / f"{player_id}{other_ext}").unlink(missing_ok=True)
+    (UPLOADS_DIR / f"{player_id}{ext}").write_bytes(data)
+
+    return f"/uploads/players/{player_id}{ext}"
+
+
+def fetch_player_photo(name, player_id):
     """
     Retourne (photo_url, raison_echec). photo_url est None si rien de fiable
-    n'a été trouvé — jamais une exception pour ce cas normal (joueur sans
-    page Wikipedia, ou page sans photo), seules les vraies pannes réseau/API
-    remontent une exception à l'appelant.
+    n'a été trouvé OU si le téléchargement local a échoué — jamais une
+    exception pour ces cas normaux (joueur sans page Wikipedia, page sans
+    photo, miniature introuvable sur le réseau), seules les vraies pannes
+    réseau/API côté recherche Wikipedia remontent une exception à l'appelant.
     """
     title = find_wikipedia_title(name)
     if not title:
@@ -169,10 +226,12 @@ def fetch_player_photo(name):
         return None, f"page trouvée ({title}) mais sans photo"
 
     source = clean_thumbnail_url(source)
-    if len(source) > PHOTO_URL_MAX_LENGTH:
-        return None, f"page trouvée ({title}) mais URL de photo trop longue ({len(source)} caractères)"
 
-    return source, None
+    local_url = download_and_save_photo(source, player_id)
+    if not local_url:
+        return None, f"page trouvée ({title}) mais échec du téléchargement de la photo ({source})"
+
+    return local_url, None
 
 
 def update_photo_url(conn, player_id, photo_url):
@@ -194,7 +253,7 @@ def main():
         for i, p in enumerate(players, start=1):
             print(f"[{i}/{len(players)}] {p['full_name']}", end=" ")
             try:
-                photo_url, reason = fetch_player_photo(p["full_name"])
+                photo_url, reason = fetch_player_photo(p["full_name"], p["id"])
                 if photo_url:
                     update_photo_url(conn, p["id"], photo_url)
                     print(f"OK : {photo_url}")

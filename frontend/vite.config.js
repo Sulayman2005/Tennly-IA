@@ -22,6 +22,14 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
+      // Photos de joueurs téléchargées par
+      // ml-service/import_player_photos_wikipedia.py dans backend/public/uploads/
+      // — servies directement par le serveur de dev Symfony (webroot public/),
+      // même cible que /api (21/10/2026, voir aussi Caddyfile côté prod).
+      '/uploads': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
     },
   },
   test: {
