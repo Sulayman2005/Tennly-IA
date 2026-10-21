@@ -147,7 +147,7 @@ def fetch_market_odds(api_key, lt_match_id):
     champs "price" dans import_upcoming_matches.py."""
     if not lt_match_id:
         return None
-    url = f"{LIVETENNISAPI_BASE}/markets/{lt_match_id}/prices?limit=1"
+    url = f"{LIVETENNISAPI_BASE}/markets/{lt_match_id}/prices?limit=10"
     req = urllib.request.Request(url, headers={
         "Authorization": f"Bearer {api_key}",
         "Accept": "application/json",
@@ -164,7 +164,6 @@ def fetch_market_odds(api_key, lt_match_id):
     ticks = payload.get("prices") or []
     if not ticks:
         return None
-    latest = ticks[0]
 
     sample_path = LOG_DIR / "odds_raw_sample.json"
     if not sample_path.exists():
@@ -172,24 +171,38 @@ def fetch_market_odds(api_key, lt_match_id):
         sample_path.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    return _extract_side_probabilities(latest)
+    return _extract_side_probabilities(ticks)
 
 
-def _extract_side_probabilities(tick):
-    if not isinstance(tick, dict):
+def _extract_side_probabilities(ticks):
+    """CONFIRMÉ le 21/10/2026 sur un vrai match (European Open,
+    LiveTennisAPI #206064) : chaque tick de la liste "prices" ne porte
+    qu'UN SEUL côté à la fois (clé "side": 1 ou 2, jamais les deux
+    ensemble dans le même tick), avec les clés
+    "mid"/"bid"/"ask"/"spread"/"price_source"/"timestamp". ticks est déjà
+    trié du plus récent au plus ancien (voir fetch_market_odds) : on garde
+    le "mid" (point milieu bid/ask, la meilleure estimation de probabilité
+    implicite) le plus récent pour chaque côté. side=1 correspond à p1,
+    side=2 à p2 — même ordre que /matches (donc p1<->id_a, p2<->id_b)."""
+    if not isinstance(ticks, list):
         return None
-    p1_keys = ("p1", "p1_price", "price_p1", "player1", "prob_p1", "probability_p1")
-    p2_keys = ("p2", "p2_price", "price_p2", "player2", "prob_p2", "probability_p2")
-    p1 = next((tick[k] for k in p1_keys if isinstance(tick.get(k), (int, float))), None)
-    p2 = next((tick[k] for k in p2_keys if isinstance(tick.get(k), (int, float))), None)
+    p1 = p2 = None
+    for tick in ticks:
+        if not isinstance(tick, dict):
+            continue
+        mid = tick.get("mid")
+        if not isinstance(mid, (int, float)):
+            continue
+        side = tick.get("side")
+        if side == 1 and p1 is None:
+            p1 = float(mid)
+        elif side == 2 and p2 is None:
+            p2 = float(mid)
+        if p1 is not None and p2 is not None:
+            break
     if p1 is None or p2 is None:
-        nested = tick.get("prices") if isinstance(tick.get("prices"), dict) else None
-        if nested:
-            p1 = nested.get("1") if isinstance(nested.get("1"), (int, float)) else nested.get("p1")
-            p2 = nested.get("2") if isinstance(nested.get("2"), (int, float)) else nested.get("p2")
-    if not isinstance(p1, (int, float)) or not isinstance(p2, (int, float)):
         return None
-    return float(p1), float(p2)
+    return p1, p2
 
 
 def update_prediction_odds(conn, prediction_id, market_odds_favorite, value_edge):
