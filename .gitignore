@@ -8,3 +8,4 @@ ml-service/logs/
 tennly_*.sql
 backups/
 logs/
+ml-service/model/_previous/

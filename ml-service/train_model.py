@@ -494,7 +494,7 @@ def main():
     print(f"\n{'=> Le modèle XGBoost est MEILLEUR que la formule Elo actuelle sur ce test.' if better else '=> Le modèle XGBoost n_EST PAS meilleur que la formule Elo actuelle ici — ne pas le brancher en production tel quel, revoir les features/hyperparamètres.'}")
 
     MODEL_DIR.mkdir(exist_ok=True)
-    model.save_model(str(MODEL_DIR / "tennis_model.json"))
+    model.get_booster().save_model(str(MODEL_DIR / "tennis_model.json"))
     (MODEL_DIR / "feature_columns.json").write_text(
         json.dumps(FEATURE_COLUMNS, indent=2), encoding="utf-8"
     )

@@ -1,19 +1,19 @@
 {
   "model_version": "xgboost-v1-2026.08",
-  "trained_at": "2026-08-31T21:17:23.638907",
+  "trained_at": "2026-10-21T10:06:49.587422",
   "hist_years_back": 8,
-  "n_train": 74718,
-  "n_test": 13186,
+  "n_train": 75413,
+  "n_test": 13309,
   "metrics": {
     "model": {
-      "accuracy": 0.650614287881086,
-      "log_loss": 0.6211522516519675,
-      "brier_score": 0.21617821689029598
+      "accuracy": 0.6549703208355249,
+      "log_loss": 0.6168676192707635,
+      "brier_score": 0.21448957242788136
     },
     "elo_baseline": {
-      "accuracy": 0.6285454269679963,
-      "log_loss": 0.6422207393701117,
-      "brier_score": 0.2254990970562908
+      "accuracy": 0.6306258922533624,
+      "log_loss": 0.638671640749642,
+      "brier_score": 0.22400395503809048
     }
   },
   "better_than_baseline": true
