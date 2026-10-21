@@ -502,6 +502,16 @@ def fetch_market_odds(api_key, lt_match_id):
     except (urllib.error.URLError, ValueError):
         return None
 
+    if payload.get("status") != "active":
+        # "closed"/"resolved" (ou absent) : le match est déjà terminé côté
+        # LiveTennisAPI (constaté le 21/10/2026 sur le match #205064,
+        # "closed" alors que notre base le montrait encore "scheduled" —
+        # notre tennis_match.status n'avait simplement pas encore été mis à
+        # jour par update_match_results.py). Une cote figée à 0/1 sur un
+        # marché clos n'a aucun sens pour un pronostic affiché comme à venir,
+        # donc on l'ignore complètement plutôt que de la stocker.
+        return None
+
     ticks = payload.get("prices") or []
     if not ticks:
         return None
