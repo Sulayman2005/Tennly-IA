@@ -139,6 +139,10 @@ LOOKAHEAD_DAYS = 14  # fenêtre du calendrier : matchs entre maintenant et +14 j
 # Basic LiveTennisAPI.
 DELAY_BETWEEN_H2H_CALLS_SECONDS = 1.0
 
+# Même principe pour l'endpoint /markets/{matchId}/prices (palier Pro,
+# cotes du marché) — voir fetch_market_odds ci-dessous (21/10/2026).
+DELAY_BETWEEN_ODDS_CALLS_SECONDS = 1.0
+
 # Élo : à quelle clé du dict elo{overall,hard,clay,grass} correspond chaque
 # valeur de surface renvoyée par LiveTennisAPI (toujours en minuscules) —
 # voir la note sur le choix indoor/surface physique dans le docstring
@@ -454,6 +458,83 @@ def fetch_real_h2h(api_key, name_a, name_b):
     if wins_a is None or wins_b is None:
         return None
     return wins_a, wins_b
+
+
+def fetch_market_odds(api_key, lt_match_id):
+    """Cotes du marché (palier Pro LiveTennisAPI, endpoint
+    /markets/{matchId}/prices) pour le match LiveTennisAPI lt_match_id —
+    PAS l'id interne tennly (voir external_ref = "livetennisapi:<id>" sur
+    tennis_match). Renvoie (market_prob_p1, market_prob_p2) : la
+    documentation LiveTennisAPI indique que ces "quotes" sont directement
+    des probabilités implicites de victoire (pas des cotes décimales), p1
+    et p2 dans le MÊME ordre que /matches (donc p1<->id_a, p2<->id_b, voir
+    l'appel ci-dessous dans process_tour_upcoming) — ou None si aucun
+    marché n'est encore mappé pour ce match (fréquent longtemps avant le
+    match), si le palier Pro n'est pas encore actif (403), ou si la
+    réponse ne contient aucun tick exploitable.
+
+    ATTENTION (21/10/2026) : la documentation publique LiveTennisAPI ne
+    publie PAS le détail des champs de l'objet "price" (même
+    docs.livetennisapi.com/tennis-odds.html l'admet) — les noms de clé
+    essayés dans _extract_side_probabilities() ci-dessous sont une
+    meilleure estimation, PAS une certitude. Dès que le palier Pro est
+    actif, la toute première réponse reçue est automatiquement
+    sauvegardée dans logs/odds_raw_sample.json : relire ce fichier et
+    corriger _extract_side_probabilities() si besoin AVANT de faire
+    confiance aux valeurs stockées en base (colonnes prediction.
+    market_odds_favorite / value_edge)."""
+    if not lt_match_id:
+        return None
+    url = f"{LIVETENNISAPI_BASE}/markets/{lt_match_id}/prices?limit=1"
+    req = urllib.request.Request(url, headers={
+        "Authorization": f"Bearer {api_key}",
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (compatible; TennlyIA/1.0)",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError:
+        # 404 "no_market" = pas encore de marché mappé (normal, pas une
+        # erreur) ; 403 = palier Pro pas encore actif (normal tant que
+        # l'abonnement n'a pas été mis à niveau).
+        return None
+    except (urllib.error.URLError, ValueError):
+        return None
+
+    ticks = payload.get("prices") or []
+    if not ticks:
+        return None
+    latest = ticks[0]  # "newest first" selon la documentation
+
+    sample_path = LOG_DIR / "odds_raw_sample.json"
+    if not sample_path.exists():
+        LOG_DIR.mkdir(exist_ok=True)
+        sample_path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    return _extract_side_probabilities(latest)
+
+
+def _extract_side_probabilities(tick):
+    """Isolée de fetch_market_odds() pour être facile à corriger d'un
+    coup une fois le vrai format de réponse connu (voir l'avertissement
+    ci-dessus) — essaie plusieurs noms de clé plausibles pour la
+    probabilité côté p1 et côté p2 d'un même tick."""
+    if not isinstance(tick, dict):
+        return None
+    p1_keys = ("p1", "p1_price", "price_p1", "player1", "prob_p1", "probability_p1")
+    p2_keys = ("p2", "p2_price", "price_p2", "player2", "prob_p2", "probability_p2")
+    p1 = next((tick[k] for k in p1_keys if isinstance(tick.get(k), (int, float))), None)
+    p2 = next((tick[k] for k in p2_keys if isinstance(tick.get(k), (int, float))), None)
+    if p1 is None or p2 is None:
+        nested = tick.get("prices") if isinstance(tick.get("prices"), dict) else None
+        if nested:
+            p1 = nested.get("1") if isinstance(nested.get("1"), (int, float)) else nested.get("p1")
+            p2 = nested.get("2") if isinstance(nested.get("2"), (int, float)) else nested.get("p2")
+    if not isinstance(p1, (int, float)) or not isinstance(p2, (int, float)):
+        return None
+    return float(p1), float(p2)
 
 
 def hand_matchup_rate(matches_by_player, pid, opponent_hand, before_date):
@@ -896,6 +977,8 @@ def process_tour_upcoming(tour, api_key, date_from, date_to, now_utc, tour_state
             h2h_a, h2h_b = real_h2h
         else:
             h2h_a, h2h_b = head_to_head(matches_by_player, tour_a, tour_b, today_str) if (tour_a and tour_b) else (0, 0)
+        market_odds = fetch_market_odds(api_key, m.get("id"))
+        time.sleep(DELAY_BETWEEN_ODDS_CALLS_SECONDS)
         momentum_a = momentum_for(elo_history, tour_a) if tour_a else None
         momentum_b = momentum_for(elo_history, tour_b) if tour_b else None
 
@@ -932,6 +1015,14 @@ def process_tour_upcoming(tour, api_key, date_from, date_to, now_utc, tour_state
         fav_id = id_a if is_a_fav else id_b
         proba = proba_a_wins if is_a_fav else 1 - proba_a_wins
         confidence = hist.confidence_from_probability(proba)
+
+        if market_odds is not None:
+            market_prob_a, market_prob_b = market_odds
+            market_prob_favorite = market_prob_a if is_a_fav else market_prob_b
+            market_odds_favorite = round(market_prob_favorite, 4)
+            value_edge = round(proba - market_prob_favorite, 4)
+        else:
+            market_odds_favorite = value_edge = None
 
         elo_fav, elo_dog = (elo_val_a, elo_val_b) if is_a_fav else (elo_val_b, elo_val_a)
         rank_fav, rank_dog = (rank_a, rank_b) if is_a_fav else (rank_b, rank_a)
@@ -1033,6 +1124,7 @@ def process_tour_upcoming(tour, api_key, date_from, date_to, now_utc, tour_state
             "id": next_prediction_id, "match_id": match_id, "favorite_player_id": fav_id,
             "probability_favorite": round(proba, 4), "confidence_level": confidence,
             "factors": factors, "radar": radar, "model_version": model_version_used,
+            "market_odds_favorite": market_odds_favorite, "value_edge": value_edge,
         })
 
     return (new_players, updated_players, new_matches, new_predictions,
@@ -1176,10 +1268,11 @@ def apply_to_database(conn, new_players, updated_players, new_matches, new_predi
             cur.execute(
                 "INSERT INTO prediction (id, match_id, favorite_player_id, probability_favorite, "
                 "confidence_level, model_version, computed_at, explanation_factors, radar_profile, "
-                "market_odds_favorite, value_edge) VALUES (%s, %s, %s, %s, %s, %s, NOW(), %s, %s, NULL, NULL)",
+                "market_odds_favorite, value_edge) VALUES (%s, %s, %s, %s, %s, %s, NOW(), %s, %s, %s, %s)",
                 (p["id"], p["match_id"], p["favorite_player_id"], p["probability_favorite"],
                  p["confidence_level"], p["model_version"],
-                 json.dumps(p["factors"], ensure_ascii=False), json.dumps(p["radar"], ensure_ascii=False)),
+                 json.dumps(p["factors"], ensure_ascii=False), json.dumps(p["radar"], ensure_ascii=False),
+                 p["market_odds_favorite"], p["value_edge"]),
             )
 
 
@@ -1237,7 +1330,9 @@ def write_log(new_players, updated_players, new_matches, new_predictions):
             f"confidence_level, model_version, computed_at, explanation_factors, radar_profile, "
             f"market_odds_favorite, value_edge) VALUES ({p['id']}, {p['match_id']}, {p['favorite_player_id']}, "
             f"{p['probability_favorite']}, {hist.sql_str(p['confidence_level'])}, {hist.sql_str(p['model_version'])}, "
-            f"NOW(), {hist.sql_json(p['factors'])}, {hist.sql_json(p['radar'])}, NULL, NULL);\n"
+            f"NOW(), {hist.sql_json(p['factors'])}, {hist.sql_json(p['radar'])}, "
+            f"{p['market_odds_favorite'] if p['market_odds_favorite'] is not None else 'NULL'}, "
+            f"{p['value_edge'] if p['value_edge'] is not None else 'NULL'});\n"
             for p in new_predictions
         )
 
