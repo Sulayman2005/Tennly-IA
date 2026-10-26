@@ -103,7 +103,7 @@ def fetch_resolved_predictions(conn):
         cur.execute(
             "SELECT p.id AS prediction_id, p.match_id, p.favorite_player_id, "
             "p.probability_favorite, p.market_odds_favorite, p.value_edge, "
-            "p.created_at, m.winner_id, m.status, m.scheduled_at "
+            "p.computed_at, m.winner_id, m.status, m.scheduled_at "
             "FROM prediction p "
             "JOIN tennis_match m ON m.id = p.match_id "
             "WHERE p.market_odds_favorite IS NOT NULL "
