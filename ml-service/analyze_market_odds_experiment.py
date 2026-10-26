@@ -162,6 +162,14 @@ def main():
 
     n = len(rows)
     print(f"{n} pronostic(s) avec cote de marché connue AVANT le match ET résultat final connu.\n")
+    print(
+        "ATTENTION : avant le correctif anti-fuite du 26/10/2026 dans "
+        "enrich_market_odds_livetennisapi.py (filtre m.scheduled_at > NOW()), certaines "
+        "cotes de ce lot ont pu être rafraîchies APRÈS le début du match (le statut "
+        "'scheduled' pouvait rester jusqu'à ~24h après le coup d'envoi) — ce qui gonflerait "
+        "artificiellement la précision du marché ci-dessous. Ne tirer de conclusion ferme "
+        "qu'avec des données collectées depuis ce correctif.\n"
+    )
 
     if n == 0:
         print("Aucune donnée exploitable pour l'instant — revenir dans quelques jours.")

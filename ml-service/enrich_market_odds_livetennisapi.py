@@ -109,18 +109,34 @@ def parse_database_url(database_url):
 
 
 def fetch_scheduled_predictions(conn):
-    """Un pronostic par match actuellement programmé, avec de quoi calculer
+    """Un pronostic par match PAS ENCORE COMMENCÉ, avec de quoi calculer
     market_odds_favorite/value_edge : quel joueur est le favori selon NOTRE
     modèle (favorite_player_id), avec quelle probabilité
     (probability_favorite), et l'id du match côté LiveTennisAPI
-    (external_ref = "livetennisapi:<id>", voir import_upcoming_matches.py)."""
+    (external_ref = "livetennisapi:<id>", voir import_upcoming_matches.py).
+
+    IMPORTANT (26/10/2026) : le filtre `m.scheduled_at > NOW()` est une
+    protection anti-fuite de données, en plus de `status = 'scheduled'` —
+    un match déjà commencé (ou terminé) peut rester au statut 'scheduled'
+    pendant jusqu'à ~24h (update_results_cron.sh ne tourne qu'une fois par
+    jour), et pendant ce temps ce script tournait quand même toutes les
+    heures : il pouvait donc écraser market_odds_favorite avec une cote
+    EN DIRECT (qui reflète déjà le déroulement du match, voire son issue),
+    ce qui rendrait la cote artificiellement quasi parfaite pour prédire
+    un résultat... qu'elle a en partie observé. Avec ce filtre, dès que
+    l'heure prévue du match est passée, on arrête purement et simplement
+    de toucher à sa ligne : la dernière valeur stockée reste celle capturée
+    strictement AVANT le coup d'envoi, quoi qu'il arrive ensuite côté
+    statut. Voir ml-service/analyze_market_odds_experiment.py : relancer
+    l'analyse seulement sur des données collectées APRÈS ce correctif."""
     with conn.cursor(pymysql.cursors.DictCursor) as cur:
         cur.execute(
             "SELECT p.id AS prediction_id, p.favorite_player_id, p.probability_favorite, "
             "m.id AS match_id, m.external_ref, m.player_a_id, m.player_b_id "
             "FROM tennis_match m "
             "JOIN prediction p ON p.match_id = m.id "
-            "WHERE m.status = 'scheduled'"
+            "WHERE m.status = 'scheduled' "
+            "AND m.scheduled_at > NOW()"
         )
         return cur.fetchall()
 
