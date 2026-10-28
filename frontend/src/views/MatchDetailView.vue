@@ -476,6 +476,16 @@ onMounted(async () => {
         {{ match.round && match.round !== '?' ? ' · ' + match.round : '' }}
       </p>
 
+      <!-- Essai gratuit (28/10/2026) : ce match précis (le même pour tous
+           les visiteurs, voir TennisMatch::$isFreeSample côté backend) est
+           accessible en analyse complète sans compte ni abonnement — ce
+           bandeau explique pourquoi, pour qu'un visiteur ne pense pas à un
+           bug ou à une faille, puis l'incite vers les formules. -->
+      <div v-if="match.isFreeSample" class="free-sample-banner">
+        <span class="fsb-tag">Analyse gratuite</span>
+        <span class="fsb-text">On t'offre l'analyse complète de ce match pour que tu juges par toi-même — les autres matchs restent réservés aux abonnés.</span>
+      </div>
+
       <!-- Face-off (11/09/2026) : masqué une fois le match terminé, sur
            demande explicite — "enlève ce qui est en bleu en haut quand le
            match est terminé, garde juste l'image du joueur qui a gagné".
@@ -1118,6 +1128,38 @@ onMounted(async () => {
   max-width: 880px;
   margin: 0 auto 14px;
   text-align: center;
+  font-size: 13px;
+  color: var(--grey);
+}
+
+/* Bandeau "essai gratuit" (28/10/2026) : même citron vert que le badge
+   .mc-free de MatchCard.vue (couleur réservée au positif sur le site),
+   jamais le bleu/gris des autres encarts informatifs — pour que le lien
+   visuel avec le badge de la liste soit immédiat. */
+.free-sample-banner {
+  max-width: 880px;
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: rgba(199, 255, 60, 0.1);
+  border: 1px solid rgba(199, 255, 60, 0.35);
+}
+.fsb-tag {
+  flex-shrink: 0;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 11px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(199, 255, 60, 0.22);
+  color: var(--lime);
+}
+.fsb-text {
   font-size: 13px;
   color: var(--grey);
 }

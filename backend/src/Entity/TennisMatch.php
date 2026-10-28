@@ -150,6 +150,20 @@ class TennisMatch
     #[ORM\Column(length: 60, nullable: true, unique: true)]
     private ?string $externalRef = null;
 
+    /**
+     * Essai gratuit (28/10/2026) : un seul match, désigné par un admin
+     * (voir SetFreeSampleMatchController), reste le MÊME pour tous les
+     * visiteurs — jamais un tirage différent par utilisateur, pour que
+     * l'essai soit comparable d'une personne à l'autre. Dans 'match:read'
+     * (donc toujours visible, y compris pour un visiteur non connecté) :
+     * sert au frontend à afficher un badge "Gratuit" sur ce match. La vraie
+     * levée du paywall se fait sur Prediction::class (voir sa sécurité),
+     * pas ici — ce champ n'est qu'un signal d'affichage.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    #[Groups(['match:read'])]
+    private bool $isFreeSample = false;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -276,6 +290,18 @@ class TennisMatch
     public function setExternalRef(?string $externalRef): static
     {
         $this->externalRef = $externalRef;
+
+        return $this;
+    }
+
+    public function isFreeSample(): bool
+    {
+        return $this->isFreeSample;
+    }
+
+    public function setIsFreeSample(bool $isFreeSample): static
+    {
+        $this->isFreeSample = $isFreeSample;
 
         return $this;
     }

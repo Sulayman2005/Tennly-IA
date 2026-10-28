@@ -75,6 +75,12 @@ function isWinner(player) {
            qu'un match en cours ressorte visuellement (pastille rouge
            pulsante, convention universelle du direct) plutôt que de se
            fondre dans le même texte discret que "Terminé"/"À venir". -->
+      <!-- Essai gratuit (28/10/2026) : le match désigné par un admin
+           (TennisMatch::$isFreeSample, voir SetFreeSampleMatchController)
+           reste accessible en analyse complète à tout visiteur — ce badge
+           le signale directement dans la liste, avant même d'ouvrir la
+           fiche, pour qu'un visiteur non connecté sache lequel essayer. -->
+      <span v-if="match.isFreeSample" class="mc-free">Analyse gratuite</span>
       <span v-if="match.status === 'live'" class="mc-live"><i></i>EN DIRECT</span>
       <span class="mc-time">
         {{ new Date(match.scheduledAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) }}
@@ -276,6 +282,23 @@ function isWinner(player) {
    partout ailleurs sur cette carte) ni le citron vert (réservé au positif —
    favori, confiance, victoire) — le rouge est la convention universelle du
    direct, personne ne doit avoir à deviner ce que ça veut dire. */
+/* Badge "essai gratuit" (28/10/2026) : citron vert, la couleur réservée au
+   positif sur cette carte (favori, confiance, victoire) — jamais le rouge
+   du direct ni le gris neutre des autres badges, pour que ce match se
+   distingue clairement comme "à essayer en premier". */
+.mc-free {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(199, 255, 60, 0.18);
+  color: var(--lime);
+  border: 1px solid rgba(199, 255, 60, 0.45);
+}
 .mc-live {
   display: inline-flex;
   align-items: center;

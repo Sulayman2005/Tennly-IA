@@ -43,7 +43,13 @@ use Symfony\Component\Serializer\Annotation\Groups;
 #[ApiResource(
     operations: [
         new Get(
-            security: "is_granted('ROLE_ADMIN') or (is_granted('ROLE_USER') and user.hasActiveSubscription())",
+            // "object.getMatch().isFreeSample()" (28/10/2026) : essai gratuit
+            // — un seul match, désigné par un admin (voir
+            // SetFreeSampleMatchController, TennisMatch::$isFreeSample), dont
+            // l'analyse complète reste accessible à TOUT visiteur, abonné ou
+            // non, pour qu'il puisse juger la qualité de l'app avant de payer
+            // (même match pour tout le monde, jamais un tirage par visiteur).
+            security: "is_granted('ROLE_ADMIN') or (is_granted('ROLE_USER') and user.hasActiveSubscription()) or object.getMatch().isFreeSample()",
             securityMessage: "Analyse complète réservée aux abonnés — voir la popup paywall (section 3.2.1).",
             normalizationContext: ['groups' => ['match:read', 'match:read:prediction', 'prediction:read:detail']],
         ),

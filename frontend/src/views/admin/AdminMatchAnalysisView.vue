@@ -44,6 +44,33 @@ onMounted(async () => {
 
 const isFinished = computed(() => match.value?.status === 'finished' && Boolean(match.value?.winner))
 
+// Essai gratuit (28/10/2026) : un admin désigne depuis cette page LE match
+// dont l'analyse complète reste accessible à tout visiteur, abonné ou non
+// (même match pour tout le monde, voir SetFreeSampleMatchController côté
+// backend) — un seul à la fois dans toute l'app, donc "activer" ici
+// retire automatiquement le drapeau du match qui le portait avant.
+const settingFreeSample = ref(false)
+const freeSampleError = ref(null)
+
+async function toggleFreeSample() {
+  if (!match.value || settingFreeSample.value) return
+  settingFreeSample.value = true
+  freeSampleError.value = null
+  try {
+    if (match.value.isFreeSample) {
+      await api.post('/api/admin/matches/clear-free-sample')
+      match.value.isFreeSample = false
+    } else {
+      await api.post(`/api/admin/matches/${match.value.id}/set-free-sample`)
+      match.value.isFreeSample = true
+    }
+  } catch (e) {
+    freeSampleError.value = "Impossible de mettre à jour l'essai gratuit, réessaie."
+  } finally {
+    settingFreeSample.value = false
+  }
+}
+
 const factorScale = computed(() => {
   if (!prediction.value?.explanationFactors?.length) return 1
   return Math.max(...prediction.value.explanationFactors.map((f) => Math.abs(f.impactPoints)), 1)
@@ -79,6 +106,22 @@ function scheduledLabel(iso) {
           </div>
         </div>
         <div v-if="prediction" class="mh-badge">🎯 {{ CONFIDENCE_LABELS[prediction.confidenceLevel] ?? prediction.confidenceLevel }}</div>
+      </div>
+
+      <!-- Essai gratuit (28/10/2026) : un seul match à la fois dans toute
+           l'app peut porter ce drapeau — voir toggleFreeSample() ci-dessus. -->
+      <div v-if="prediction" class="free-sample-toggle">
+        <button
+          type="button"
+          class="fst-btn"
+          :class="{ active: match.isFreeSample }"
+          :disabled="settingFreeSample"
+          @click="toggleFreeSample"
+        >
+          {{ match.isFreeSample ? '✓ Match de l\'essai gratuit — cliquer pour retirer' : "Désigner comme match de l'essai gratuit" }}
+        </button>
+        <span class="fst-hint">Accessible en analyse complète à tout visiteur, abonné ou non.</span>
+        <p v-if="freeSampleError" class="err">{{ freeSampleError }}</p>
       </div>
 
       <div v-if="isFinished" class="tabswitch">
@@ -267,6 +310,37 @@ function scheduledLabel(iso) {
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.free-sample-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 10px 0 18px;
+}
+.fst-btn {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: var(--adm-radius-sm);
+  border: 1px solid var(--line);
+  background: var(--admin-bg);
+  color: inherit;
+  cursor: pointer;
+}
+.fst-btn.active {
+  background: rgba(199, 255, 60, 0.18);
+  border-color: rgba(199, 255, 60, 0.5);
+  color: var(--lime);
+}
+.fst-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.fst-hint {
+  font-size: 12px;
+  opacity: 0.65;
 }
 
 .tabswitch {
