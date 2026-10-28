@@ -40,17 +40,17 @@ final class SetFreeSampleMatchController extends AbstractController
             return $this->json(['detail' => 'Match introuvable.'], Response::HTTP_NOT_FOUND);
         }
 
-        $previous = $this->tennisMatchRepository->findOneBy(['isFreeSample' => true]);
+        $previous = $this->tennisMatchRepository->findOneBy(['freeSample' => true]);
         if (null !== $previous && $previous->getId() !== $match->getId()) {
-            $previous->setIsFreeSample(false);
+            $previous->setFreeSample(false);
         }
 
-        $match->setIsFreeSample(true);
+        $match->setFreeSample(true);
         $this->entityManager->flush();
 
         return $this->json([
             'id' => $match->getId(),
-            'isFreeSample' => true,
+            'freeSample' => true,
             'previousFreeSampleMatchId' => $previous?->getId(),
         ]);
     }

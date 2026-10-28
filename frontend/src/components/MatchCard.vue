@@ -76,11 +76,11 @@ function isWinner(player) {
            pulsante, convention universelle du direct) plutôt que de se
            fondre dans le même texte discret que "Terminé"/"À venir". -->
       <!-- Essai gratuit (28/10/2026) : le match désigné par un admin
-           (TennisMatch::$isFreeSample, voir SetFreeSampleMatchController)
+           (TennisMatch::$freeSample, voir SetFreeSampleMatchController)
            reste accessible en analyse complète à tout visiteur — ce badge
            le signale directement dans la liste, avant même d'ouvrir la
            fiche, pour qu'un visiteur non connecté sache lequel essayer. -->
-      <span v-if="match.isFreeSample" class="mc-free">Analyse gratuite</span>
+      <span v-if="match.freeSample" class="mc-free">Analyse gratuite</span>
       <span v-if="match.status === 'live'" class="mc-live"><i></i>EN DIRECT</span>
       <span class="mc-time">
         {{ new Date(match.scheduledAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) }}

@@ -160,9 +160,9 @@ class TennisMatch
      * levée du paywall se fait sur Prediction::class (voir sa sécurité),
      * pas ici — ce champ n'est qu'un signal d'affichage.
      */
-    #[ORM\Column(options: ['default' => false])]
+    #[ORM\Column(name: 'is_free_sample', options: ['default' => false])]
     #[Groups(['match:read'])]
-    private bool $isFreeSample = false;
+    private bool $freeSample = false;
 
     public function getId(): ?int
     {
@@ -296,12 +296,12 @@ class TennisMatch
 
     public function isFreeSample(): bool
     {
-        return $this->isFreeSample;
+        return $this->freeSample;
     }
 
-    public function setIsFreeSample(bool $isFreeSample): static
+    public function setFreeSample(bool $freeSample): static
     {
-        $this->isFreeSample = $isFreeSample;
+        $this->freeSample = $freeSample;
 
         return $this;
     }

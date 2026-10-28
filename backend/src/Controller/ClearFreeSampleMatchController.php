@@ -28,9 +28,9 @@ final class ClearFreeSampleMatchController extends AbstractController
 
     public function __invoke(): JsonResponse
     {
-        $previous = $this->tennisMatchRepository->findOneBy(['isFreeSample' => true]);
+        $previous = $this->tennisMatchRepository->findOneBy(['freeSample' => true]);
         if (null !== $previous) {
-            $previous->setIsFreeSample(false);
+            $previous->setFreeSample(false);
             $this->entityManager->flush();
         }
 

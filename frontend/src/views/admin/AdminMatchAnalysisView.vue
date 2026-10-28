@@ -57,12 +57,12 @@ async function toggleFreeSample() {
   settingFreeSample.value = true
   freeSampleError.value = null
   try {
-    if (match.value.isFreeSample) {
+    if (match.value.freeSample) {
       await api.post('/api/admin/matches/clear-free-sample')
-      match.value.isFreeSample = false
+      match.value.freeSample = false
     } else {
       await api.post(`/api/admin/matches/${match.value.id}/set-free-sample`)
-      match.value.isFreeSample = true
+      match.value.freeSample = true
     }
   } catch (e) {
     freeSampleError.value = "Impossible de mettre à jour l'essai gratuit, réessaie."
@@ -114,11 +114,11 @@ function scheduledLabel(iso) {
         <button
           type="button"
           class="fst-btn"
-          :class="{ active: match.isFreeSample }"
+          :class="{ active: match.freeSample }"
           :disabled="settingFreeSample"
           @click="toggleFreeSample"
         >
-          {{ match.isFreeSample ? '✓ Match de l\'essai gratuit — cliquer pour retirer' : "Désigner comme match de l'essai gratuit" }}
+          {{ match.freeSample ? '✓ Match de l\'essai gratuit — cliquer pour retirer' : "Désigner comme match de l'essai gratuit" }}
         </button>
         <span class="fst-hint">Accessible en analyse complète à tout visiteur, abonné ou non.</span>
         <p v-if="freeSampleError" class="err">{{ freeSampleError }}</p>

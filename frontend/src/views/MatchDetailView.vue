@@ -477,11 +477,11 @@ onMounted(async () => {
       </p>
 
       <!-- Essai gratuit (28/10/2026) : ce match précis (le même pour tous
-           les visiteurs, voir TennisMatch::$isFreeSample côté backend) est
+           les visiteurs, voir TennisMatch::$freeSample côté backend) est
            accessible en analyse complète sans compte ni abonnement — ce
            bandeau explique pourquoi, pour qu'un visiteur ne pense pas à un
            bug ou à une faille, puis l'incite vers les formules. -->
-      <div v-if="match.isFreeSample" class="free-sample-banner">
+      <div v-if="match.freeSample" class="free-sample-banner">
         <span class="fsb-tag">Analyse gratuite</span>
         <span class="fsb-text">On t'offre l'analyse complète de ce match pour que tu juges par toi-même — les autres matchs restent réservés aux abonnés.</span>
       </div>
