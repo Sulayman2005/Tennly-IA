@@ -3,7 +3,6 @@ import { computed, reactive, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, ApiError } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
-import RadarChart from '@/components/RadarChart.vue'
 import PaywallModal from '@/components/PaywallModal.vue'
 import TourBadge from '@/components/TourBadge.vue'
 import ProbabilityGauge from '@/components/ProbabilityGauge.vue'
@@ -330,6 +329,71 @@ function winsB(row) {
   if (row.rawA == null || row.rawB == null) return false
   return row.higher ? row.rawB > row.rawA : row.rawB < row.rawA
 }
+
+// Texte long par joueur, en remplacement du radar (28/10/2026, demande
+// explicite : "la plupart des gens ne comprennent rien" au graphique en
+// toile d'araignée — remplacé ici par des phrases en clair, à partir des
+// MÊMES données déjà calculées (prediction.radarProfile, classement et Elo
+// surface déjà affichés ailleurs sur cette page) : aucune nouvelle donnée
+// nécessaire, juste une autre façon de les présenter. Le radar lui-même
+// (RadarChart.vue) reste utilisé ailleurs (back-office, comparateur) — on
+// ne touche qu'à cette page, pas au composant.
+const RADAR_DIMENSIONS = [
+  { key: 'eloSurface', label: 'Niveau Elo sur cette surface' },
+  { key: 'forme', label: 'Forme récente' },
+  { key: 'repos', label: 'Repos avant ce match' },
+  { key: 'service', label: 'Qualité de service' },
+  { key: 'retour', label: 'Qualité de retour' },
+  { key: 'h2h', label: 'Confrontations directes passées' },
+]
+
+function lastName(player) {
+  return player?.fullName?.split(' ').at(-1) ?? ''
+}
+
+function buildPlayerNarrative(playerIndex) {
+  if (!match.value || !prediction.value?.radarProfile) return ''
+  const player = playerIndex === 0 ? match.value.playerA : match.value.playerB
+  const opponent = playerIndex === 0 ? match.value.playerB : match.value.playerA
+  const sentences = []
+
+  const rank = player.atpWtaRank
+  const oppRank = opponent.atpWtaRank
+  if (rank != null && oppRank != null && rank !== oppRank) {
+    const better = rank < oppRank
+    sentences.push(
+      `${player.fullName} est ${better ? 'mieux classée' : 'moins bien classée'} que ${lastName(opponent)} au classement mondial (N°${rank} contre N°${oppRank}).`
+    )
+  } else if (rank != null) {
+    sentences.push(`${player.fullName} est classée N°${rank} mondial.`)
+  }
+
+  const elo = eloForSurface(player, match.value.surface)
+  if (elo != null) {
+    sentences.push(`Son indice Elo sur cette surface (${surfaceLabel(match.value.surface)}) est actuellement de ${Math.round(elo)}.`)
+  }
+
+  for (const dim of RADAR_DIMENSIONS) {
+    const pair = prediction.value.radarProfile[dim.key]
+    if (!Array.isArray(pair)) continue
+    const [a, b] = pair
+    const self = playerIndex === 0 ? a : b
+    const opp = playerIndex === 0 ? b : a
+    if (self == null || opp == null) continue
+    const diff = self - opp
+    let relation = 'à peu près à égalité avec'
+    if (diff >= 20) relation = 'nettement devant'
+    else if (diff >= 8) relation = 'légèrement devant'
+    else if (diff <= -20) relation = 'nettement derrière'
+    else if (diff <= -8) relation = 'légèrement derrière'
+    sentences.push(`${dim.label} : ${Math.round(self)}/100, ${relation} ${lastName(opponent)} (${Math.round(opp)}/100).`)
+  }
+
+  return sentences.join(' ')
+}
+
+const narrativeA = computed(() => buildPlayerNarrative(0))
+const narrativeB = computed(() => buildPlayerNarrative(1))
 
 const justPaid = ref(route.query.paiement === 'reussi')
 const activating = ref(false)
@@ -700,17 +764,19 @@ onMounted(async () => {
       </div>
 
       <template v-else-if="prediction">
-        <div class="card">
-          <h3>Profil comparatif</h3>
-          <div class="sub">6 dimensions clés, normalisées sur 100</div>
-          <RadarChart
-            :profile="prediction.radarProfile"
-            :label-a="match.playerA.fullName"
-            :label-b="match.playerB.fullName"
-            :favorite-index="match.prediction?.favoritePlayer ? (isFavorite(match.playerA) ? 0 : 1) : null"
-            :winner-index="match.winner ? (match.winner.id === match.playerA.id ? 0 : 1) : null"
-            :probability-favorite="match.prediction?.probabilityFavorite ?? null"
-          />
+        <div class="card stats-narrative-card">
+          <h3>L'analyse en détail, joueur par joueur</h3>
+          <div class="sub">Les mêmes données que celles utilisées par le modèle, expliquées en clair pour chacun des deux joueurs.</div>
+          <div class="stats-narrative">
+            <div class="stats-narrative-player">
+              <h4>{{ match.playerA.fullName }}</h4>
+              <p>{{ narrativeA }}</p>
+            </div>
+            <div class="stats-narrative-player">
+              <h4>{{ match.playerB.fullName }}</h4>
+              <p>{{ narrativeB }}</p>
+            </div>
+          </div>
         </div>
 
         <div v-if="snapshotRows.length" class="card">
@@ -2179,6 +2245,36 @@ h3 {
 .factors .tag.warn {
   background: #fff3cd;
   color: #8a6100;
+}
+
+/* -- Texte long par joueur (28/10/2026), en remplacement du radar sur
+   cette page — voir buildPlayerNarrative() dans le <script>. Deux colonnes
+   sur desktop (comme .stats-table th-a/th-b), empilées sur mobile (voir
+   media query plus bas) : même principe de lisibilité que le reste de la
+   page plutôt qu'un graphique à décoder. -- */
+.stats-narrative {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.stats-narrative-player h4 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.stats-narrative-player p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  .stats-narrative {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
 }
 
 @media (max-width: 640px) {
