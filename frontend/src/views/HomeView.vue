@@ -301,6 +301,15 @@ const heroAnalyzedMatches = computed(() => {
   return new Intl.NumberFormat('fr-FR').format(Math.round(animAnalyzedMatches.value))
 })
 
+// Essai gratuit (28/10/2026) : match désigné par un admin (voir
+// GetFreeSampleMatchController / TennisMatch::$freeSample), utilisé pour
+// pointer le bandeau final directement vers SA fiche plutôt que vers la
+// liste générale des matchs — reste `null` tant qu'aucun match n'est
+// désigné (état normal, voir le catch silencieux dans onMounted) : le
+// bandeau garde alors son comportement d'origine ("Lancer l'analyse" ->
+// liste des matchs).
+const freeSampleMatch = ref(null)
+
 // Halo qui suit le curseur dans le hero (09/09/2026, passe "rendu premium") :
 // pur détail d'ambiance, jamais activé au toucher (pas de souris → rien à
 // suivre) ni si les animations système sont réduites — voir spotlightEnabled
@@ -331,6 +340,13 @@ onMounted(async () => {
   } catch (e) {
     // Silencieux : le hero affiche "—" via les computed heroSuccessRate/
     // heroAnalyzedMatches tant que value reste null.
+  }
+
+  try {
+    freeSampleMatch.value = await api.get('/api/free-sample-match')
+  } catch (e) {
+    // Silencieux et attendu : pas d'erreur affichée, le bandeau final garde
+    // simplement son comportement d'origine (voir freeSampleMatch ci-dessus).
   }
   // Appel désactivé (29/09/2026, sur demande explicite) : une fois le
   // backend enfin joignable en prod, cette fonction s'est déclenchée pour la
@@ -469,6 +485,23 @@ function goToMatches() {
   launching.value = true
   setTimeout(() => {
     router.push('/matchs')
+  }, 420)
+}
+
+// Essai gratuit (28/10/2026) : même recette que goToMatches() (délai de
+// "lancement" + respect de prefers-reduced-motion) mais vers la fiche du
+// match désigné (freeSampleMatch) plutôt que vers la liste générale — voir
+// le bandeau final dans le <template>, seul endroit qui l'utilise.
+function goToFreeSample() {
+  if (launching.value || !freeSampleMatch.value) return
+  const target = `/matchs/${freeSampleMatch.value.id}`
+  if (prefersReducedMotion()) {
+    router.push(target)
+    return
+  }
+  launching.value = true
+  setTimeout(() => {
+    router.push(target)
   }, 420)
 }
 
@@ -1000,11 +1033,20 @@ function toggleFaq(i) {
   </div>
 
   <div class="final-cta" v-reveal>
-    <h3>Prêt à prédire ta première victoire ?</h3>
-    <p>C'est gratuit à découvrir, pas besoin de carte bancaire.</p>
-    <button class="cta-main" :class="{ launching }" @click="goToMatches">
-      Lancer l'analyse <span class="arrow">→</span>
-    </button>
+    <template v-if="freeSampleMatch">
+      <h3>Essaie une vraie analyse, gratuitement</h3>
+      <p>{{ freeSampleMatch.playerA }} vs {{ freeSampleMatch.playerB }} ({{ freeSampleMatch.tournamentName }}) — l'analyse complète, en accès libre, pas besoin de compte ni de carte bancaire.</p>
+      <button class="cta-main" :class="{ launching }" @click="goToFreeSample">
+        Voir l'analyse gratuite <span class="arrow">→</span>
+      </button>
+    </template>
+    <template v-else>
+      <h3>Prêt à prédire ta première victoire ?</h3>
+      <p>C'est gratuit à découvrir, pas besoin de carte bancaire.</p>
+      <button class="cta-main" :class="{ launching }" @click="goToMatches">
+        Lancer l'analyse <span class="arrow">→</span>
+      </button>
+    </template>
   </div>
 
   <div class="site-footer">
