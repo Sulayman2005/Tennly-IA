@@ -331,19 +331,17 @@ function winsB(row) {
 }
 
 // Tier list par critère, en remplacement du radar (28/10/2026) — d'abord
-// remplacé par un texte en prose (toujours sur demande explicite, le radar
-// n'étant pas compris), puis CE texte lui-même jugé pas assez visuel au
-// retour du CEO ("pas sous forme de texte... un meilleur design") : passage
-// à une vraie tier list (S/A/B/C/D, codes couleur) — même recette que les
-// classements par paliers vus dans le jeu vidéo/l'esport, sur les MÊMES
-// données que le texte précédent (prediction.radarProfile) : aucune
-// nouvelle donnée, juste une 3e présentation. Le classement/Elo réel du
-// joueur n'est volontairement PAS répété ici : déjà affiché juste au-dessus
-// dans le bandeau versus (.face-off) — cette tier list se concentre sur les
-// 6 critères propres au modèle, qui n'ont pas d'autre affichage sur cette
-// page. Le radar lui-même (RadarChart.vue) reste utilisé ailleurs
-// (back-office, comparateur) — on ne touche qu'à cette page, pas au
-// composant.
+// remplacée par un texte en prose (toujours sur demande explicite, le radar
+// n'étant pas compris), puis repassée en tier list S/A/B/C/D avec un code
+// couleur. Le code couleur lui-même jugé pas assez clair au retour suivant
+// ("à la place d'un code couleur, je veux des explications") : les badges
+// restent (lettre + score), mais en style NEUTRE (plus de couleur par
+// palier), et chaque critère gagne une phrase en clair qui dit concrètement
+// qui est devant et de combien — voir dimensionExplanation() ci-dessous.
+// Toujours les MÊMES données (prediction.radarProfile), 4e présentation.
+// Le classement/Elo réel du joueur n'est volontairement pas répété ici :
+// déjà affiché juste au-dessus dans le bandeau versus (.face-off). Le radar
+// (RadarChart.vue) reste utilisé ailleurs (back-office, comparateur).
 const RADAR_DIMENSIONS = [
   { key: 'eloSurface', label: 'Niveau sur cette surface' },
   { key: 'forme', label: 'Forme récente' },
@@ -370,8 +368,24 @@ function tierLetter(score) {
   return 'D'
 }
 
+// Une phrase par critère plutôt qu'une couleur à interpréter : dit qui est
+// devant, de combien, avec les noms des deux joueurs — jamais juste "C vs D"
+// sans contexte.
+function dimensionExplanation(nameA, nameB, scoreA, scoreB) {
+  const diff = scoreA - scoreB
+  if (Math.abs(diff) < 8) {
+    return `${nameA} et ${nameB} sont à peu près à égalité sur ce critère.`
+  }
+  const leader = diff > 0 ? nameA : nameB
+  const trailer = diff > 0 ? nameB : nameA
+  const magnitude = Math.abs(diff) >= 20 ? 'nettement' : 'légèrement'
+  return `${leader} est ${magnitude} devant ${trailer} sur ce critère.`
+}
+
 const tierRows = computed(() => {
-  if (!prediction.value?.radarProfile) return []
+  if (!match.value || !prediction.value?.radarProfile) return []
+  const nameA = lastName(match.value.playerA)
+  const nameB = lastName(match.value.playerB)
   return RADAR_DIMENSIONS.map((dim) => {
     const pair = prediction.value.radarProfile[dim.key]
     if (!Array.isArray(pair)) return null
@@ -383,6 +397,7 @@ const tierRows = computed(() => {
       scoreB,
       tierA: tierLetter(scoreA),
       tierB: tierLetter(scoreB),
+      explanation: dimensionExplanation(nameA, nameB, scoreA, scoreB),
     }
   }).filter(Boolean)
 })
@@ -758,34 +773,24 @@ onMounted(async () => {
       <template v-else-if="prediction">
         <div class="card tier-card">
           <h3>Comparatif par tier</h3>
-          <div class="sub">S = net avantage, D = net désavantage, sur chacun des critères utilisés par le modèle.</div>
-          <div class="tier-table-wrap">
-            <table class="tier-table">
-              <thead>
-                <tr>
-                  <th class="tier-th-label"></th>
-                  <th>{{ lastName(match.playerA) }}</th>
-                  <th>{{ lastName(match.playerB) }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in tierRows" :key="row.key">
-                  <td class="tier-row-label">{{ row.label }}</td>
-                  <td>
-                    <span class="tier-badge" :class="'tier-' + row.tierA">
-                      <b>{{ row.tierA }}</b>
-                      <small>{{ Math.round(row.scoreA) }}</small>
-                    </span>
-                  </td>
-                  <td>
-                    <span class="tier-badge" :class="'tier-' + row.tierB">
-                      <b>{{ row.tierB }}</b>
-                      <small>{{ Math.round(row.scoreB) }}</small>
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="sub">Les critères utilisés par le modèle, avec pour chacun une tier (S à D) et ce qu'elle veut dire pour ce match.</div>
+          <div class="tier-list">
+            <div v-for="row in tierRows" :key="row.key" class="tier-item">
+              <div class="tier-item-head">
+                <span class="tier-item-label">{{ row.label }}</span>
+                <div class="tier-item-badges">
+                  <span class="tier-badge">
+                    <b>{{ row.tierA }}</b>
+                    <small>{{ lastName(match.playerA) }} · {{ Math.round(row.scoreA) }}</small>
+                  </span>
+                  <span class="tier-badge">
+                    <b>{{ row.tierB }}</b>
+                    <small>{{ lastName(match.playerB) }} · {{ Math.round(row.scoreB) }}</small>
+                  </span>
+                </div>
+              </div>
+              <p class="tier-item-explain">{{ row.explanation }}</p>
+            </div>
           </div>
         </div>
 
@@ -2257,88 +2262,69 @@ h3 {
   color: #8a6100;
 }
 
-/* -- Tier list par critère (28/10/2026) en remplacement du radar sur
-   cette page — voir tierRows/tierLetter() dans le <script>. Même ossature
-   que .stats-table juste au-dessus (en-têtes colorés vert/bleu par joueur,
-   overflow-x pour le mobile) : le badge coloré remplace simplement le
-   chiffre/texte brut dans chaque cellule. -- */
-.tier-table-wrap {
-  overflow-x: auto;
+/* -- Tier list par critère (28/10/2026), sans code couleur (demande
+   explicite suivante : "à la place d'un code couleur, des explications") —
+   voir tierRows/dimensionExplanation() dans le <script>. Un bloc par
+   critère plutôt qu'un tableau : la phrase d'explication a besoin de place
+   pour respirer, ce qu'une cellule de tableau étroite ne permet pas. Les
+   badges restent neutres (fond .card, bordure .line) — le texte porte le
+   sens, plus la couleur. -- */
+.tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
-.tier-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.tier-table th {
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  padding-bottom: 10px;
-  text-align: center;
-}
-.tier-table th:nth-child(2) {
-  color: var(--green);
-}
-.tier-table th:nth-child(3) {
-  color: var(--blue);
-}
-.tier-table td {
-  padding: 10px 6px;
-  text-align: center;
+.tier-item {
+  padding: 16px 0;
   border-top: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
 }
-.tier-row-label {
-  text-align: left !important;
-  color: var(--grey);
-  font-size: 12.5px;
-  white-space: nowrap;
+.tier-item:first-child {
+  padding-top: 0;
+  border-top: none;
 }
-.tier-table tbody tr {
-  transition: background 0.2s ease;
+.tier-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
 }
-.tier-table tbody tr:hover {
-  background: rgba(15, 61, 62, 0.035);
+.tier-item-label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tier-item-badges {
+  display: flex;
+  gap: 8px;
 }
 .tier-badge {
   display: inline-flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 5px;
-  min-width: 48px;
-  padding: 5px 11px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
   border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
 }
 .tier-badge b {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1;
+  color: var(--ink);
 }
 .tier-badge small {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  opacity: 0.75;
+  color: var(--grey);
+  white-space: nowrap;
 }
-.tier-S {
-  background: var(--lime);
-  color: var(--green2);
-}
-.tier-A {
-  background: var(--green);
-  color: #fff;
-}
-.tier-B {
-  background: var(--blue);
-  color: #fff;
-}
-.tier-C {
-  background: var(--amber);
-  color: #3d2600;
-}
-.tier-D {
-  background: var(--red);
-  color: #fff;
+.tier-item-explain {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--grey);
 }
 
 @media (max-width: 640px) {
