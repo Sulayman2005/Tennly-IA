@@ -330,70 +330,62 @@ function winsB(row) {
   return row.higher ? row.rawB > row.rawA : row.rawB < row.rawA
 }
 
-// Texte long par joueur, en remplacement du radar (28/10/2026, demande
-// explicite : "la plupart des gens ne comprennent rien" au graphique en
-// toile d'araignée — remplacé ici par des phrases en clair, à partir des
-// MÊMES données déjà calculées (prediction.radarProfile, classement et Elo
-// surface déjà affichés ailleurs sur cette page) : aucune nouvelle donnée
-// nécessaire, juste une autre façon de les présenter. Le radar lui-même
-// (RadarChart.vue) reste utilisé ailleurs (back-office, comparateur) — on
-// ne touche qu'à cette page, pas au composant.
+// Tier list par critère, en remplacement du radar (28/10/2026) — d'abord
+// remplacé par un texte en prose (toujours sur demande explicite, le radar
+// n'étant pas compris), puis CE texte lui-même jugé pas assez visuel au
+// retour du CEO ("pas sous forme de texte... un meilleur design") : passage
+// à une vraie tier list (S/A/B/C/D, codes couleur) — même recette que les
+// classements par paliers vus dans le jeu vidéo/l'esport, sur les MÊMES
+// données que le texte précédent (prediction.radarProfile) : aucune
+// nouvelle donnée, juste une 3e présentation. Le classement/Elo réel du
+// joueur n'est volontairement PAS répété ici : déjà affiché juste au-dessus
+// dans le bandeau versus (.face-off) — cette tier list se concentre sur les
+// 6 critères propres au modèle, qui n'ont pas d'autre affichage sur cette
+// page. Le radar lui-même (RadarChart.vue) reste utilisé ailleurs
+// (back-office, comparateur) — on ne touche qu'à cette page, pas au
+// composant.
 const RADAR_DIMENSIONS = [
-  { key: 'eloSurface', label: 'Niveau Elo sur cette surface' },
+  { key: 'eloSurface', label: 'Niveau sur cette surface' },
   { key: 'forme', label: 'Forme récente' },
   { key: 'repos', label: 'Repos avant ce match' },
-  { key: 'service', label: 'Qualité de service' },
-  { key: 'retour', label: 'Qualité de retour' },
-  { key: 'h2h', label: 'Confrontations directes passées' },
+  { key: 'service', label: 'Service' },
+  { key: 'retour', label: 'Retour' },
+  { key: 'h2h', label: 'Confrontations directes' },
 ]
 
 function lastName(player) {
   return player?.fullName?.split(' ').at(-1) ?? ''
 }
 
-function buildPlayerNarrative(playerIndex) {
-  if (!match.value || !prediction.value?.radarProfile) return ''
-  const player = playerIndex === 0 ? match.value.playerA : match.value.playerB
-  const opponent = playerIndex === 0 ? match.value.playerB : match.value.playerA
-  const sentences = []
-
-  const rank = player.atpWtaRank
-  const oppRank = opponent.atpWtaRank
-  if (rank != null && oppRank != null && rank !== oppRank) {
-    const better = rank < oppRank
-    sentences.push(
-      `${player.fullName} est ${better ? 'mieux classée' : 'moins bien classée'} que ${lastName(opponent)} au classement mondial (N°${rank} contre N°${oppRank}).`
-    )
-  } else if (rank != null) {
-    sentences.push(`${player.fullName} est classée N°${rank} mondial.`)
-  }
-
-  const elo = eloForSurface(player, match.value.surface)
-  if (elo != null) {
-    sentences.push(`Son indice Elo sur cette surface (${surfaceLabel(match.value.surface)}) est actuellement de ${Math.round(elo)}.`)
-  }
-
-  for (const dim of RADAR_DIMENSIONS) {
-    const pair = prediction.value.radarProfile[dim.key]
-    if (!Array.isArray(pair)) continue
-    const [a, b] = pair
-    const self = playerIndex === 0 ? a : b
-    const opp = playerIndex === 0 ? b : a
-    if (self == null || opp == null) continue
-    const diff = self - opp
-    let relation = 'à peu près à égalité avec'
-    if (diff >= 20) relation = 'nettement devant'
-    else if (diff >= 8) relation = 'légèrement devant'
-    else if (diff <= -20) relation = 'nettement derrière'
-    else if (diff <= -8) relation = 'légèrement derrière'
-    sentences.push(`${dim.label} : ${Math.round(self)}/100, ${relation} ${lastName(opponent)} (${Math.round(opp)}/100).`)
-  }
-
-  return sentences.join(' ')
+// Paliers volontairement larges (5 lettres, pas 10) : une tier list reste
+// lisible d'un coup d'œil tant qu'elle n'a pas trop de paliers — le score
+// exact sur 100 reste affiché en petit dans le badge pour qui veut le
+// détail.
+function tierLetter(score) {
+  if (score == null) return null
+  if (score >= 80) return 'S'
+  if (score >= 60) return 'A'
+  if (score >= 40) return 'B'
+  if (score >= 20) return 'C'
+  return 'D'
 }
 
-const narrativeA = computed(() => buildPlayerNarrative(0))
-const narrativeB = computed(() => buildPlayerNarrative(1))
+const tierRows = computed(() => {
+  if (!prediction.value?.radarProfile) return []
+  return RADAR_DIMENSIONS.map((dim) => {
+    const pair = prediction.value.radarProfile[dim.key]
+    if (!Array.isArray(pair)) return null
+    const [scoreA, scoreB] = pair
+    return {
+      key: dim.key,
+      label: dim.label,
+      scoreA,
+      scoreB,
+      tierA: tierLetter(scoreA),
+      tierB: tierLetter(scoreB),
+    }
+  }).filter(Boolean)
+})
 
 const justPaid = ref(route.query.paiement === 'reussi')
 const activating = ref(false)
@@ -764,18 +756,36 @@ onMounted(async () => {
       </div>
 
       <template v-else-if="prediction">
-        <div class="card stats-narrative-card">
-          <h3>L'analyse en détail, joueur par joueur</h3>
-          <div class="sub">Les mêmes données que celles utilisées par le modèle, expliquées en clair pour chacun des deux joueurs.</div>
-          <div class="stats-narrative">
-            <div class="stats-narrative-player">
-              <h4>{{ match.playerA.fullName }}</h4>
-              <p>{{ narrativeA }}</p>
-            </div>
-            <div class="stats-narrative-player">
-              <h4>{{ match.playerB.fullName }}</h4>
-              <p>{{ narrativeB }}</p>
-            </div>
+        <div class="card tier-card">
+          <h3>Comparatif par tier</h3>
+          <div class="sub">S = net avantage, D = net désavantage, sur chacun des critères utilisés par le modèle.</div>
+          <div class="tier-table-wrap">
+            <table class="tier-table">
+              <thead>
+                <tr>
+                  <th class="tier-th-label"></th>
+                  <th>{{ lastName(match.playerA) }}</th>
+                  <th>{{ lastName(match.playerB) }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in tierRows" :key="row.key">
+                  <td class="tier-row-label">{{ row.label }}</td>
+                  <td>
+                    <span class="tier-badge" :class="'tier-' + row.tierA">
+                      <b>{{ row.tierA }}</b>
+                      <small>{{ Math.round(row.scoreA) }}</small>
+                    </span>
+                  </td>
+                  <td>
+                    <span class="tier-badge" :class="'tier-' + row.tierB">
+                      <b>{{ row.tierB }}</b>
+                      <small>{{ Math.round(row.scoreB) }}</small>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -2247,34 +2257,88 @@ h3 {
   color: #8a6100;
 }
 
-/* -- Texte long par joueur (28/10/2026), en remplacement du radar sur
-   cette page — voir buildPlayerNarrative() dans le <script>. Deux colonnes
-   sur desktop (comme .stats-table th-a/th-b), empilées sur mobile (voir
-   media query plus bas) : même principe de lisibilité que le reste de la
-   page plutôt qu'un graphique à décoder. -- */
-.stats-narrative {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
+/* -- Tier list par critère (28/10/2026) en remplacement du radar sur
+   cette page — voir tierRows/tierLetter() dans le <script>. Même ossature
+   que .stats-table juste au-dessus (en-têtes colorés vert/bleu par joueur,
+   overflow-x pour le mobile) : le badge coloré remplace simplement le
+   chiffre/texte brut dans chaque cellule. -- */
+.tier-table-wrap {
+  overflow-x: auto;
 }
-.stats-narrative-player h4 {
-  font-size: 15px;
-  font-weight: 700;
-  margin: 0 0 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.stats-narrative-player p {
-  margin: 0;
+.tier-table {
+  width: 100%;
+  border-collapse: collapse;
   font-size: 14px;
-  line-height: 1.65;
-  color: var(--ink);
 }
-@media (max-width: 640px) {
-  .stats-narrative {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
+.tier-table th {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding-bottom: 10px;
+  text-align: center;
+}
+.tier-table th:nth-child(2) {
+  color: var(--green);
+}
+.tier-table th:nth-child(3) {
+  color: var(--blue);
+}
+.tier-table td {
+  padding: 10px 6px;
+  text-align: center;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.tier-row-label {
+  text-align: left !important;
+  color: var(--grey);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.tier-table tbody tr {
+  transition: background 0.2s ease;
+}
+.tier-table tbody tr:hover {
+  background: rgba(15, 61, 62, 0.035);
+}
+.tier-badge {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  min-width: 48px;
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+.tier-badge b {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+.tier-badge small {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.tier-S {
+  background: var(--lime);
+  color: var(--green2);
+}
+.tier-A {
+  background: var(--green);
+  color: #fff;
+}
+.tier-B {
+  background: var(--blue);
+  color: #fff;
+}
+.tier-C {
+  background: var(--amber);
+  color: #3d2600;
+}
+.tier-D {
+  background: var(--red);
+  color: #fff;
 }
 
 @media (max-width: 640px) {
