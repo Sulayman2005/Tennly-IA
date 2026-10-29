@@ -126,6 +126,22 @@ class Prediction
     #[Groups(['prediction:read:detail'])]
     private ?float $valueEdge = null;
 
+    /**
+     * Horodatage de la DERNIÈRE capture de $marketOddsFavorite/$valueEdge
+     * par enrich_market_odds_livetennisapi.py (29/10/2026). Jamais exposé à
+     * l'API (pas de Groups ici) : usage interne/diagnostic uniquement, voir
+     * ml-service/analyze_market_odds_experiment.py. Ajouté après avoir
+     * constaté qu'on ne pouvait pas distinguer, dans un premier lot de
+     * cotes collectées, celles capturées proprement (avant le coup d'envoi)
+     * de celles potentiellement polluées par le bug corrigé le 26/10/2026
+     * (rafraîchissement possible après le début du match tant que
+     * tennis_match.status restait 'scheduled') — sans cet horodatage,
+     * impossible de filtrer rétroactivement les cotes fiables des cotes
+     * suspectes.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $oddsCapturedAt = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -247,6 +263,18 @@ class Prediction
     public function setValueEdge(?float $valueEdge): static
     {
         $this->valueEdge = $valueEdge;
+
+        return $this;
+    }
+
+    public function getOddsCapturedAt(): ?\DateTimeImmutable
+    {
+        return $this->oddsCapturedAt;
+    }
+
+    public function setOddsCapturedAt(?\DateTimeImmutable $oddsCapturedAt): static
+    {
+        $this->oddsCapturedAt = $oddsCapturedAt;
 
         return $this;
     }

@@ -103,7 +103,7 @@ def fetch_resolved_predictions(conn):
         cur.execute(
             "SELECT p.id AS prediction_id, p.match_id, p.favorite_player_id, "
             "p.probability_favorite, p.market_odds_favorite, p.value_edge, "
-            "p.computed_at, m.winner_id, m.status, m.scheduled_at "
+            "p.computed_at, p.odds_captured_at, m.winner_id, m.status, m.scheduled_at "
             "FROM prediction p "
             "JOIN tennis_match m ON m.id = p.match_id "
             "WHERE p.market_odds_favorite IS NOT NULL "
@@ -174,6 +174,32 @@ def main():
     if n == 0:
         print("Aucune donnée exploitable pour l'instant — revenir dans quelques jours.")
         return
+
+    # odds_captured_at (29/10/2026, voir Prediction::$oddsCapturedAt) :
+    # "propre" = capturée APRÈS l'ajout de cet horodatage ET strictement
+    # avant le coup d'envoi du match -- la SEULE façon de savoir qu'une
+    # cote n'a pas pu être polluée par le bug anti-fuite corrigé le
+    # 26/10/2026. Toute ligne sans odds_captured_at (capturée avant cet
+    # ajout) reste comptée comme "héritée" : ni fiable ni rejetée, juste
+    # pas vérifiable -- voir le message ATTENTION ci-dessus.
+    clean_rows = [
+        r for r in rows
+        if r["odds_captured_at"] is not None
+        and r["scheduled_at"] is not None
+        and r["odds_captured_at"] < r["scheduled_at"]
+    ]
+    print(f"Dont {len(clean_rows)}/{n} capturées proprement et vérifiables (odds_captured_at "
+          f"renseigné ET antérieur au coup d'envoi) -- les autres sont héritées d'avant cet "
+          f"horodatage, donc non vérifiables (ni fiables ni à rejeter, juste invérifiables).")
+    if len(clean_rows) < MIN_SAMPLE_FOR_VERDICT:
+        print(f"=> Pas encore assez de données VÉRIFIABLES ({len(clean_rows)} < "
+              f"{MIN_SAMPLE_FOR_VERDICT}) pour recalculer le tableau ci-dessous sur ce "
+              f"sous-ensemble propre uniquement -- le tableau qui suit reste sur "
+              f"l'échantillon complet (hérité inclus), À NE PAS encore utiliser pour décider.\n")
+    else:
+        print(f"=> Assez de données vérifiables : relance ce script en modifiant temporairement "
+              f"`rows = fetch_resolved_predictions(conn)` pour ne garder que les lignes propres "
+              f"avant de conclure.\n")
 
     y_true = [1 if r["favorite_player_id"] == r["winner_id"] else 0 for r in rows]
     model_proba = [float(r["probability_favorite"]) for r in rows]

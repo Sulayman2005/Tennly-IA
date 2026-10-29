@@ -54,6 +54,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 try:
@@ -232,10 +233,15 @@ def _extract_side_probabilities(ticks):
 
 
 def update_prediction_odds(conn, prediction_id, market_odds_favorite, value_edge):
+    # odds_captured_at (29/10/2026) : horodatage de CETTE capture précise --
+    # voir Prediction::$oddsCapturedAt et analyze_market_odds_experiment.py,
+    # c'est ce qui permettra enfin de filtrer les cotes capturées proprement
+    # (loin avant le coup d'envoi) de celles potentiellement suspectes.
+    captured_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     with conn.cursor() as cur:
         cur.execute(
-            "UPDATE prediction SET market_odds_favorite=%s, value_edge=%s WHERE id=%s",
-            (market_odds_favorite, value_edge, prediction_id),
+            "UPDATE prediction SET market_odds_favorite=%s, value_edge=%s, odds_captured_at=%s WHERE id=%s",
+            (market_odds_favorite, value_edge, captured_at, prediction_id),
         )
     conn.commit()
 
