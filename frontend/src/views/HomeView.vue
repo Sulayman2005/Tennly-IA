@@ -557,16 +557,22 @@ function toggleFaq(i) {
       <button class="cta-main" :class="{ launching }" @click="goToMatches">
         Lancer l'analyse <span class="arrow">→</span>
       </button>
-      <!-- Essai gratuit (31/10/2026) : déplacé du bandeau de fin de page
-           jusqu'ici, juste sous le bouton principal du hero, sur demande
-           explicite ("en haut pas tout en bas... une seule fois") — un seul
-           point d'entrée sur toute la page désormais, voir le bandeau final
-           plus bas qui a retrouvé son contenu d'origine, inconditionnel.
-           Même action (goToFreeSample) et même animation de "lancement" que
-           les autres CTA de la page (launching, partagé). -->
-      <button v-if="freeSampleMatch" class="cta-main cta-free-sample" :class="{ launching }" @click="goToFreeSample">
-        Essayer gratuitement — {{ freeSampleMatch.playerA }} vs {{ freeSampleMatch.playerB }} <span class="arrow">→</span>
-      </button>
+      <!-- Essai gratuit (31/10/2026, restylé le 29/10/2026) : déplacé du
+           bandeau de fin de page jusqu'ici, juste sous le bouton principal
+           du hero ("en haut pas tout en bas... une seule fois") — un seul
+           point d'entrée sur toute la page, voir le bandeau final plus bas
+           qui a retrouvé son contenu d'origine, inconditionnel.
+           Restylé sur demande explicite : plus un second gros bouton qui
+           fait concurrence au bouton principal, mais un lien discret, même
+           famille que ".unlock-modal-already" (MatchDetailView.vue), avec
+           le texte en vert ("--lime", la couleur "positive/gratuit" du
+           site) pour qu'il reste bien visible malgré sa discrétion.
+           Même action (goToFreeSample) ; le pulse de lancement partagé des
+           boutons (ctaLaunchPulse) ne convient plus visuellement à un lien,
+           remplacé par un simple effet d'opacité pendant la navigation. -->
+      <a v-if="freeSampleMatch" class="cta-free-sample-link" :class="{ launching }" @click="goToFreeSample">
+        Essayer un match gratuit — {{ freeSampleMatch.playerA }} vs {{ freeSampleMatch.playerB }} <span class="arrow">→</span>
+      </a>
       <div class="hero-stats">
         <div class="hs"><b>{{ heroSuccessRate }}</b> de pronostics justes ces 3 derniers mois</div>
         <div class="hs"><b>{{ heroAnalyzedMatches }}</b> matchs déjà étudiés</div>
@@ -1375,27 +1381,41 @@ h3 {
   animation-delay: 0.75s;
 }
 
-/* -- Essai gratuit, bouton secondaire du hero (31/10/2026) : réutilise la
-   structure de .cta-main (pulse de lancement, reflet au survol, flèche) via
-   la double classe dans le <template>, mais en version discrète — translucide
-   sur la photo, pas en lime plein comme le bouton principal juste au-dessus,
-   pour ne jamais lui faire concurrence visuellement. -- */
-.cta-free-sample {
+/* -- Essai gratuit, lien discret du hero (31/10/2026, restylé le
+   29/10/2026) : d'abord un second bouton plein façon .cta-main, jugé trop
+   présent ("gros bouton vert") à côté du bouton principal — remplacé par un
+   lien texte, même famille que ".unlock-modal-already" (MatchDetailView.vue
+   : petit texte souligné, discret), mais en vert ("--lime") plutôt qu'en
+   gris pour rester bien visible malgré sa discrétion, sur demande
+   explicite. -- */
+.cta-free-sample-link {
   display: inline-flex;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  padding: 11px 22px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
   font-size: 13.5px;
   font-weight: 600;
-  box-shadow: none;
-  margin-top: 14px;
+  color: var(--lime);
+  text-decoration: underline;
+  text-decoration-color: rgba(199, 255, 60, 0.45);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: text-decoration-color 0.2s, opacity 0.2s;
   animation: fadeUp 0.6s 0.95s ease both;
 }
-.cta-free-sample:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.8);
-  box-shadow: none;
+.cta-free-sample-link:hover {
+  text-decoration-color: var(--lime);
+}
+.cta-free-sample-link .arrow {
+  transition: transform 0.15s;
+}
+.cta-free-sample-link:hover .arrow {
+  transform: translateX(4px);
+}
+.cta-free-sample-link.launching {
+  opacity: 0.5;
+  pointer-events: none;
+  transition: opacity 0.42s var(--ease-premium);
 }
 /* "Animations sur les boutons" (09/09/2026) : un reflet qui balaie le
    bouton au survol, en plus du soulèvement déjà en place — même idée que
