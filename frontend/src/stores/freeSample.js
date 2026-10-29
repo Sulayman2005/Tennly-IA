@@ -52,4 +52,4 @@ export const useFreeSampleStore = defineStore('freeSample', () => {
   }
 
   return { match, loaded, fetchFreeSampleMatch }
-}
+})
