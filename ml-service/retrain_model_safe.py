@@ -40,6 +40,17 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 MODEL_DIR = SCRIPT_DIR / "model"
 BACKUP_DIR = MODEL_DIR / "_previous"
 FILES = ["tennis_model.json", "feature_columns.json", "metadata.json"]
+# calibration.json (30/10/2026, recalibration des probabilites, voir
+# train_model.py/model_inference.py) : OPTIONNEL, a la difference des
+# fichiers ci-dessus -- peut ne pas encore exister avant un premier
+# entrainement recalibre. Toujours suivi a part : s_il n_existait PAS
+# avant cette tentative (donc pas de sauvegarde), il faut le SUPPRIMER en
+# cas de rejet plutot que le laisser trainer, sinon model_inference.py
+# continue d_appliquer le mapping de calibration d_un entrainement REJETE
+# a l_ancien modele restaure (incident du 29/10/2026 : l_ancien modele
+# s_est retrouve servi a travers le mapping du nouveau modele, pourtant
+# rejete).
+OPTIONAL_FILES = ["calibration.json"]
 
 
 def load_metadata(path):
@@ -53,6 +64,15 @@ def restore_backup():
         backup = BACKUP_DIR / name
         if backup.exists():
             shutil.copy2(backup, MODEL_DIR / name)
+    for name in OPTIONAL_FILES:
+        backup = BACKUP_DIR / name
+        current = MODEL_DIR / name
+        if backup.exists():
+            shutil.copy2(backup, current)
+        elif current.exists():
+            # N'existait pas avant cette tentative -> ne pas le laisser
+            # trainer (voir le commentaire sur OPTIONAL_FILES plus haut).
+            current.unlink()
 
 
 def main():
@@ -60,10 +80,15 @@ def main():
 
     if old_metadata is not None:
         BACKUP_DIR.mkdir(exist_ok=True)
-        for name in FILES:
+        for name in FILES + OPTIONAL_FILES:
             src = MODEL_DIR / name
+            backup = BACKUP_DIR / name
             if src.exists():
-                shutil.copy2(src, BACKUP_DIR / name)
+                shutil.copy2(src, backup)
+            elif backup.exists():
+                # Garde la sauvegarde fidele a l'etat actuel meme pour un
+                # fichier optionnel qui n'existe plus (voir OPTIONAL_FILES).
+                backup.unlink()
         old_log_loss = old_metadata["metrics"]["model"]["log_loss"]
         print(f"Ancien modèle sauvegardé dans {BACKUP_DIR}/ (log loss actuel : {old_log_loss:.4f}).")
     else:

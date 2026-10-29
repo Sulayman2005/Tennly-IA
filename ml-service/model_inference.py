@@ -128,22 +128,32 @@ def _apply_calibration(raw_probability):
 
     xs = _calibration["x_thresholds"]
     ys = _calibration["y_thresholds"]
+    # clip_min/clip_max : voir CALIBRATION_CLIP_MIN/MAX dans train_model.py
+    # -- defauts de secours (0.03/0.97) pour un calibration.json genere
+    # avant leur ajout (incident du 29/10/2026 : sans cette borne, une
+    # tranche mappee a exactement 0.0/1.0 par IsotonicRegression peut faire
+    # exploser le log loss sur un seul pronostic qui se revele faux).
+    clip_min = _calibration.get("clip_min", 0.03)
+    clip_max = _calibration.get("clip_max", 0.97)
 
     if raw_probability <= xs[0]:
-        return ys[0]
-    if raw_probability >= xs[-1]:
-        return ys[-1]
+        calibrated = ys[0]
+    elif raw_probability >= xs[-1]:
+        calibrated = ys[-1]
+    else:
+        calibrated = raw_probability  # filet de sécurité, ne devrait jamais être utilisé
+        # Recherche linéaire : quelques dizaines de seuils tout au plus, pas
+        # besoin de bisect pour un volume aussi petit.
+        for i in range(len(xs) - 1):
+            if xs[i] <= raw_probability <= xs[i + 1]:
+                if xs[i + 1] == xs[i]:
+                    calibrated = ys[i]
+                else:
+                    t = (raw_probability - xs[i]) / (xs[i + 1] - xs[i])
+                    calibrated = ys[i] + t * (ys[i + 1] - ys[i])
+                break
 
-    # Recherche linéaire : quelques dizaines de seuils tout au plus, pas
-    # besoin de bisect pour un volume aussi petit.
-    for i in range(len(xs) - 1):
-        if xs[i] <= raw_probability <= xs[i + 1]:
-            if xs[i + 1] == xs[i]:
-                return ys[i]
-            t = (raw_probability - xs[i]) / (xs[i + 1] - xs[i])
-            return ys[i] + t * (ys[i + 1] - ys[i])
-
-    return raw_probability  # ne devrait jamais être atteint, filet de sécurité
+    return min(max(calibrated, clip_min), clip_max)
 
 
 def predict_probability(feature_dict):

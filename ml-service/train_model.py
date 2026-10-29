@@ -107,11 +107,21 @@ TEST_FRACTION = 0.15
 # fois de plus.
 CALIBRATION_FRACTION = 0.5
 
+# Bornes de securite sur la probabilite recalibree (29/10/2026, suite a
+# un incident de deploiement -- voir le commentaire detaille juste avant
+# son usage dans main()) : jamais 0% ou 100% pile, pour borner le pire
+# cas possible de log loss ET pour ne jamais afficher une certitude
+# absolue aux utilisateurs. Exportees dans calibration.json (clip_min/
+# clip_max) -- source de verite unique, relue telle quelle cote
+# inference (voir model_inference.py), jamais redupliquee en dur.
+CALIBRATION_CLIP_MIN = 0.03
+CALIBRATION_CLIP_MAX = 0.97
+
 N_MOMENTUM_MATCHES = hist.N_MOMENTUM_MATCHES
 FATIGUE_WINDOW_DAYS = hist.FATIGUE_WINDOW_DAYS
 TML_SURFACE_ELO_KEY = {"Hard": "hard", "Clay": "clay", "Grass": "grass"}
 
-MODEL_VERSION = "xgboost-v2-2026.10"  # v2 : probabilités recalibrées (voir CALIBRATION_FRACTION ci-dessus)
+MODEL_VERSION = "xgboost-v2.1-2026.10"  # v2.1 : recalibration + bornes de securite contre les 0%/100% absolus (voir CALIBRATION_CLIP_MIN/MAX)
 
 
 # ---------------------------------------------------------------------------
@@ -513,6 +523,20 @@ def main():
     # toucher au modèle XGBoost lui-même.
     calibrator = IsotonicRegression(out_of_bounds="clip").fit(calib_proba, calib_y)
     final_proba_calibrated = calibrator.predict(final_proba_raw)
+    # Garde-fou (29/10/2026, suite a l'incident du premier deploiement) :
+    # IsotonicRegression peut legitimement apprendre un mapping vers
+    # EXACTEMENT 0.0 ou 1.0 sur les tranches extremes de l'echantillon de
+    # calibration -- correct sur CET echantillon, mais une certitude absolue
+    # qu'aucun modele n'a le droit d'afficher sur un match qu'il n'a jamais
+    # vu (avec out_of_bounds="clip", tout futur match encore plus extreme
+    # herite de la meme certitude absolue). Une seule mauvaise surprise sur
+    # cette tranche fait exploser le log loss (log(0) = -infini) : c'est
+    # exactement ce qui s'est passe au premier essai (log loss 0.6134 ->
+    # 0.6379, pire que la formule Elo). On borne donc loin des extremes.
+    final_proba_calibrated = [
+        min(max(float(p), CALIBRATION_CLIP_MIN), CALIBRATION_CLIP_MAX)
+        for p in final_proba_calibrated
+    ]
 
     # Comparaison honnête : la formule Elo actuelle (surface si connue, sinon
     # globale), sur EXACTEMENT les mêmes matchs de l'évaluation finale.
@@ -551,6 +575,8 @@ def main():
         "fitted_on_n": len(calib_rows),
         "x_thresholds": [float(x) for x in calibrator.X_thresholds_],
         "y_thresholds": [float(y) for y in calibrator.y_thresholds_],
+        "clip_min": CALIBRATION_CLIP_MIN,
+        "clip_max": CALIBRATION_CLIP_MAX,
     }
     (MODEL_DIR / "calibration.json").write_text(
         json.dumps(calibration_table, indent=2), encoding="utf-8"
