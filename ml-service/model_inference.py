@@ -33,6 +33,7 @@ MODEL_AVAILABLE = False
 MODEL_VERSION = None
 _booster = None
 _feature_columns = None
+_calibration = None  # voir _apply_calibration() plus bas ; None = pas de recalibration (modèle entraîné avant le 30/10/2026, ou fichier absent)
 
 try:
     import xgboost as _xgb
@@ -40,6 +41,7 @@ try:
     _model_path = MODEL_DIR / "tennis_model.json"
     _columns_path = MODEL_DIR / "feature_columns.json"
     _metadata_path = MODEL_DIR / "metadata.json"
+    _calibration_path = MODEL_DIR / "calibration.json"
 
     if _model_path.exists() and _columns_path.exists():
         _booster = _xgb.Booster()
@@ -49,6 +51,13 @@ try:
         if _metadata_path.exists():
             _meta = json.loads(_metadata_path.read_text(encoding="utf-8"))
             MODEL_VERSION = _meta.get("model_version", MODEL_VERSION)
+        # Recalibration des probabilités (30/10/2026, voir train_model.py et
+        # /fiabilite du site) : facultative et rétrocompatible à dessein —
+        # un ancien dossier model/ sans calibration.json continue de
+        # fonctionner tel quel (probas brutes, comportement d'avant), jamais
+        # une erreur bloquante, même logique que pour xgboost lui-même.
+        if _calibration_path.exists():
+            _calibration = json.loads(_calibration_path.read_text(encoding="utf-8"))
         MODEL_AVAILABLE = True
 except ImportError:
     pass  # xgboost non installé -> reste indisponible, jamais une erreur
@@ -104,9 +113,44 @@ def build_feature_row(rank1, rank2, elo1_overall, elo2_overall, elo1_surf, elo2_
     }
 
 
+def _apply_calibration(raw_probability):
+    """Recale une probabilité brute du modèle XGBoost via la table de points
+    apprise par IsotonicRegression dans train_model.py (calibration.json) —
+    interpolation linéaire entre les deux seuils encadrant raw_probability,
+    exactement le comportement par défaut de IsotonicRegression.predict()
+    entre deux seuils connus (constant au-delà des bornes, comme
+    out_of_bounds="clip" côté entraînement). Pas de dépendance scikit-learn
+    ici : juste deux listes de nombres et une interpolation à la main (voir
+    le commentaire sur _calibration plus haut pour le pourquoi).
+    Renvoie raw_probability inchangée si _calibration est None."""
+    if _calibration is None:
+        return raw_probability
+
+    xs = _calibration["x_thresholds"]
+    ys = _calibration["y_thresholds"]
+
+    if raw_probability <= xs[0]:
+        return ys[0]
+    if raw_probability >= xs[-1]:
+        return ys[-1]
+
+    # Recherche linéaire : quelques dizaines de seuils tout au plus, pas
+    # besoin de bisect pour un volume aussi petit.
+    for i in range(len(xs) - 1):
+        if xs[i] <= raw_probability <= xs[i + 1]:
+            if xs[i + 1] == xs[i]:
+                return ys[i]
+            t = (raw_probability - xs[i]) / (xs[i + 1] - xs[i])
+            return ys[i] + t * (ys[i + 1] - ys[i])
+
+    return raw_probability  # ne devrait jamais être atteint, filet de sécurité
+
+
 def predict_probability(feature_dict):
-    """Renvoie P(player1 gagne), entre 0 et 1. N'appeler que si
-    MODEL_AVAILABLE est True."""
+    """Renvoie P(player1 gagne), entre 0 et 1 — recalibrée si
+    calibration.json est présent (voir _apply_calibration ci-dessus),
+    probabilité brute du modèle sinon. N'appeler que si MODEL_AVAILABLE est
+    True."""
     if not MODEL_AVAILABLE:
         raise RuntimeError(
             "model_inference.predict_probability() appelé alors que MODEL_AVAILABLE "
@@ -114,4 +158,5 @@ def predict_probability(feature_dict):
         )
     vector = [[feature_dict[c] for c in _feature_columns]]
     dmatrix = _xgb.DMatrix(vector, feature_names=_feature_columns)
-    return float(_booster.predict(dmatrix)[0])
+    raw_probability = float(_booster.predict(dmatrix)[0])
+    return _apply_calibration(raw_probability)

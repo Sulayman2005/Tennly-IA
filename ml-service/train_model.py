@@ -67,6 +67,17 @@ except ImportError:
         "Installe-le avec : pip install xgboost\n"
     )
 
+# scikit-learn est déjà une dépendance obligatoire (voir requirements.txt —
+# nécessaire à xgb.XGBClassifier lui-même) : on réutilise IsotonicRegression
+# pour la recalibration des probabilités (30/10/2026, voir plus bas) sans
+# ajouter de dépendance. Seulement pour l'ENTRAÎNEMENT — model_inference.py
+# n'importe jamais scikit-learn, la fonction de calibration apprise ici est
+# exportée sous forme de table de points (calibration.json) et réappliquée à
+# la main en Python pur côté inférence (même principe que
+# feature_columns.json pour les features : l'artefact appris vit sur disque,
+# jamais le code qui l'a produit).
+from sklearn.isotonic import IsotonicRegression
+
 # Fonctions PURES (téléchargement de l'historique, Elo, stats service/retour)
 # réutilisées directement depuis import_real_data.py — jamais recopiées, pour
 # être certain d'utiliser EXACTEMENT les mêmes formules que la production.
@@ -84,11 +95,23 @@ TRAIN_HIST_YEARS_BACK = 8
 # jeu de test — jamais utilisée à l'entraînement.
 TEST_FRACTION = 0.15
 
+# Recalibration des probabilités (30/10/2026, voir /fiabilite du site : le
+# modèle annonce ~93% de confiance sur ses pronostics les plus "sûrs" mais
+# n'a raison que ~82% du temps sur cette tranche — sur-confiance typique en
+# bout de distribution, alors qu'il est très bien calibré partout ailleurs).
+# On découpe le jeu de test déjà mis de côté en DEUX, toujours dans l'ordre
+# chronologique : la moitié la plus ANCIENNE sert à apprendre la
+# recalibration (IsotonicRegression), la moitié la plus RÉCENTE ne sert
+# QU'À l'évaluation finale — jamais vue par la calibration elle-même, même
+# principe anti-fuite que la séparation train/test ci-dessus, appliqué une
+# fois de plus.
+CALIBRATION_FRACTION = 0.5
+
 N_MOMENTUM_MATCHES = hist.N_MOMENTUM_MATCHES
 FATIGUE_WINDOW_DAYS = hist.FATIGUE_WINDOW_DAYS
 TML_SURFACE_ELO_KEY = {"Hard": "hard", "Clay": "clay", "Grass": "grass"}
 
-MODEL_VERSION = "xgboost-v1-2026.08"
+MODEL_VERSION = "xgboost-v2-2026.10"  # v2 : probabilités recalibrées (voir CALIBRATION_FRACTION ci-dessus)
 
 
 # ---------------------------------------------------------------------------
@@ -454,7 +477,6 @@ def main():
     X_train = [[r[1][c] for c in FEATURE_COLUMNS] for r in train_rows]
     y_train = [r[2] for r in train_rows]
     X_test = [[r[1][c] for c in FEATURE_COLUMNS] for r in test_rows]
-    y_test = [r[2] for r in test_rows]
 
     print("3/4 — Entraînement du modèle XGBoost…")
     model = xgb.XGBClassifier(
@@ -467,53 +489,103 @@ def main():
     )
     model.fit(X_train, y_train)
 
-    model_proba = model.predict_proba(X_test)[:, 1]
+    model_proba_test = model.predict_proba(X_test)[:, 1]
+
+    # Découpage du jeu de test en calibration / évaluation finale (voir
+    # CALIBRATION_FRACTION plus haut) : test_rows est déjà trié
+    # chronologiquement (hérité de `rows`), donc [:calib_split] = la moitié
+    # la plus ANCIENNE du test — jamais vue par l'évaluation finale.
+    calib_split = int(len(test_rows) * CALIBRATION_FRACTION)
+    calib_rows, final_rows = test_rows[:calib_split], test_rows[calib_split:]
+    calib_proba, final_proba_raw = model_proba_test[:calib_split], model_proba_test[calib_split:]
+    calib_y = [r[2] for r in calib_rows]
+    final_y = [r[2] for r in final_rows]
+
+    print(f"  Jeu de test ({len(test_rows)} exemples) découpé en {len(calib_rows)} pour "
+          f"apprendre la recalibration et {len(final_rows)} pour l'évaluation finale "
+          f"(jamais vus par la calibration elle-même).")
+
+    # Recalibration (30/10/2026) : le modèle brut est sur-confiant sur ses
+    # pronostics les plus "sûrs" (voir /fiabilite du site — ~93% de
+    # confiance annoncée pour ~82% de réussite réelle sur cette tranche,
+    # alors que le reste de la distribution est bien calibré). Isotonic
+    # regression apprend une fonction croissante qui corrige ce biais sans
+    # toucher au modèle XGBoost lui-même.
+    calibrator = IsotonicRegression(out_of_bounds="clip").fit(calib_proba, calib_y)
+    final_proba_calibrated = calibrator.predict(final_proba_raw)
+
     # Comparaison honnête : la formule Elo actuelle (surface si connue, sinon
-    # globale), sur EXACTEMENT les mêmes matchs de test. hist.elo_win_probability
-    # ne dépend que de l'écart elo_a - elo_b (1/(1+10^(-diff/400))), donc le
-    # recalculer à partir de elo_surface_diff (déjà dans le vecteur de
-    # features) donne exactement le même résultat que l'appeler avec les
-    # deux Elo bruts.
-    baseline_proba = []
-    for r in test_rows:
-        feat = r[1]
-        # elo_surface_diff = elo1_surf - elo2_surf ; on n'a pas gardé les valeurs
-        # absolues dans le vecteur de features (volontaire : seul l'écart compte
-        # pour le modèle), donc on les recalcule ici à partir d'un Elo de
-        # référence neutre — équivalent car elo_win_probability ne dépend que
-        # de l'écart (1/(1+10^(-diff/400))).
-        baseline_proba.append(1.0 / (1.0 + 10 ** (-feat["elo_surface_diff"] / 400.0)))
+    # globale), sur EXACTEMENT les mêmes matchs de l'évaluation finale.
+    # hist.elo_win_probability ne dépend que de l'écart elo_a - elo_b
+    # (1/(1+10^(-diff/400))), donc le recalculer à partir de
+    # elo_surface_diff (déjà dans le vecteur de features) donne exactement
+    # le même résultat que l'appeler avec les deux Elo bruts.
+    baseline_proba = [
+        1.0 / (1.0 + 10 ** (-r[1]["elo_surface_diff"] / 400.0)) for r in final_rows
+    ]
 
-    print("4/4 — Évaluation sur le jeu de test (jamais vu à l'entraînement)…")
-    print(f"\n{'Métrique':<22}{'Modèle XGBoost':>18}{'Formule Elo actuelle':>22}")
-    print(f"{'Précision':<22}{accuracy(y_test, model_proba):>18.4f}{accuracy(y_test, baseline_proba):>22.4f}")
-    print(f"{'Log loss (plus bas = mieux)':<22}{log_loss(y_test, model_proba):>18.4f}{log_loss(y_test, baseline_proba):>22.4f}")
-    print(f"{'Score de Brier (plus bas = mieux)':<22}{brier_score(y_test, model_proba):>18.4f}{brier_score(y_test, baseline_proba):>22.4f}")
+    print("4/4 — Évaluation sur le jeu final (jamais vu ni à l'entraînement, ni à la calibration)…")
+    print(f"\n{'Métrique':<22}{'XGBoost brut':>14}{'XGBoost recalibré':>19}{'Formule Elo actuelle':>22}")
+    print(f"{'Précision':<22}{accuracy(final_y, final_proba_raw):>14.4f}{accuracy(final_y, final_proba_calibrated):>19.4f}{accuracy(final_y, baseline_proba):>22.4f}")
+    print(f"{'Log loss (plus bas = mieux)':<22}{log_loss(final_y, final_proba_raw):>14.4f}{log_loss(final_y, final_proba_calibrated):>19.4f}{log_loss(final_y, baseline_proba):>22.4f}")
+    print(f"{'Score de Brier (plus bas = mieux)':<22}{brier_score(final_y, final_proba_raw):>14.4f}{brier_score(final_y, final_proba_calibrated):>19.4f}{brier_score(final_y, baseline_proba):>22.4f}")
 
-    better = log_loss(y_test, model_proba) < log_loss(y_test, baseline_proba)
-    print(f"\n{'=> Le modèle XGBoost est MEILLEUR que la formule Elo actuelle sur ce test.' if better else '=> Le modèle XGBoost n_EST PAS meilleur que la formule Elo actuelle ici — ne pas le brancher en production tel quel, revoir les features/hyperparamètres.'}")
+    better = log_loss(final_y, final_proba_calibrated) < log_loss(final_y, baseline_proba)
+    print(f"\n{'=> Le modèle XGBoost recalibré est MEILLEUR que la formule Elo actuelle sur ce test.' if better else '=> Le modèle XGBoost recalibré n_EST PAS meilleur que la formule Elo actuelle ici — ne pas le brancher en production tel quel, revoir les features/hyperparamètres.'}")
 
     MODEL_DIR.mkdir(exist_ok=True)
     model.get_booster().save_model(str(MODEL_DIR / "tennis_model.json"))
     (MODEL_DIR / "feature_columns.json").write_text(
         json.dumps(FEATURE_COLUMNS, indent=2), encoding="utf-8"
     )
+
+    # Export de la calibration apprise sous forme de table de points
+    # (X_thresholds_/y_thresholds_ : la fonction en escalier que
+    # IsotonicRegression a réellement apprise) — réappliquée en Python pur
+    # côté inférence par interpolation linéaire entre ces points, exactement
+    # le comportement par défaut de IsotonicRegression.predict() entre deux
+    # seuils connus (voir model_inference.py — scikit-learn n'est JAMAIS
+    # requis à l'inférence, seulement ici à l'entraînement).
+    calibration_table = {
+        "method": "isotonic",
+        "fitted_on_n": len(calib_rows),
+        "x_thresholds": [float(x) for x in calibrator.X_thresholds_],
+        "y_thresholds": [float(y) for y in calibrator.y_thresholds_],
+    }
+    (MODEL_DIR / "calibration.json").write_text(
+        json.dumps(calibration_table, indent=2), encoding="utf-8"
+    )
+
     metadata = {
         "model_version": MODEL_VERSION,
         "trained_at": datetime.now().isoformat(),
         "hist_years_back": TRAIN_HIST_YEARS_BACK,
         "n_train": len(train_rows),
         "n_test": len(test_rows),
+        "n_calibration": len(calib_rows),
+        "n_final_eval": len(final_rows),
         "metrics": {
+            # "model" = ce qui est RÉELLEMENT déployé en production (probas
+            # recalibrées, voir model_inference.py) — c'est ce chiffre que
+            # retrain_model_safe.py compare d'une semaine à l'autre pour
+            # décider d'accepter ou non le nouveau modèle.
             "model": {
-                "accuracy": accuracy(y_test, model_proba),
-                "log_loss": log_loss(y_test, model_proba),
-                "brier_score": brier_score(y_test, model_proba),
+                "accuracy": accuracy(final_y, final_proba_calibrated),
+                "log_loss": log_loss(final_y, final_proba_calibrated),
+                "brier_score": brier_score(final_y, final_proba_calibrated),
+            },
+            # "model_raw" = sortie brute du XGBoost, AVANT recalibration —
+            # gardé à titre de comparaison/diagnostic uniquement, jamais ce
+            # qui est servi en production.
+            "model_raw": {
+                "accuracy": accuracy(final_y, final_proba_raw),
+                "log_loss": log_loss(final_y, final_proba_raw),
+                "brier_score": brier_score(final_y, final_proba_raw),
             },
             "elo_baseline": {
-                "accuracy": accuracy(y_test, baseline_proba),
-                "log_loss": log_loss(y_test, baseline_proba),
-                "brier_score": brier_score(y_test, baseline_proba),
+                "accuracy": accuracy(final_y, baseline_proba),
+                "log_loss": log_loss(final_y, baseline_proba),
+                "brier_score": brier_score(final_y, baseline_proba),
             },
         },
         "better_than_baseline": better,
@@ -521,7 +593,8 @@ def main():
     (MODEL_DIR / "metadata.json").write_text(
         json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    print(f"\nModèle enregistré dans {MODEL_DIR}/ (tennis_model.json, feature_columns.json, metadata.json)")
+    print(f"\nModèle enregistré dans {MODEL_DIR}/ (tennis_model.json, feature_columns.json, "
+          f"calibration.json, metadata.json)")
 
 
 if __name__ == "__main__":
