@@ -390,11 +390,24 @@ const tierRows = computed(() => {
     const pair = prediction.value.radarProfile[dim.key]
     if (!Array.isArray(pair)) return null
     const [scoreA, scoreB] = pair
+    // Barre comparative (31/10/2026, refonte visuelle du bloc — toujours sur
+    // demande explicite, "j'aime pas du tout le design") : les deux scores
+    // sont normalisés pour occuper ENSEMBLE toute la largeur de la barre
+    // (pctA + pctB = 100), pas chacun leur propre 0-100 indépendant — c'est
+    // ce qui rend l'écart entre les deux joueurs immédiatement visible en un
+    // coup d'œil, sans avoir à comparer deux barres séparées. Repli 50/50
+    // si les deux scores sont à 0 (évite une division par zéro, jamais une
+    // barre vide/cassée).
+    const total = scoreA + scoreB
+    const pctA = total > 0 ? (scoreA / total) * 100 : 50
+    const pctB = 100 - pctA
     return {
       key: dim.key,
       label: dim.label,
       scoreA,
       scoreB,
+      pctA,
+      pctB,
       tierA: tierLetter(scoreA),
       tierB: tierLetter(scoreB),
       explanation: dimensionExplanation(nameA, nameB, scoreA, scoreB),
@@ -772,24 +785,26 @@ onMounted(async () => {
 
       <template v-else-if="prediction">
         <div class="card tier-card">
-          <h3>Comparatif par tier</h3>
-          <div class="sub">Les critères utilisés par le modèle, avec pour chacun une tier (S à D) et ce qu'elle veut dire pour ce match.</div>
-          <div class="tier-list">
-            <div v-for="row in tierRows" :key="row.key" class="tier-item">
-              <div class="tier-item-head">
-                <span class="tier-item-label">{{ row.label }}</span>
-                <div class="tier-item-badges">
-                  <span class="tier-badge">
-                    <b>{{ row.tierA }}</b>
-                    <small>{{ lastName(match.playerA) }} · {{ Math.round(row.scoreA) }}</small>
-                  </span>
-                  <span class="tier-badge">
-                    <b>{{ row.tierB }}</b>
-                    <small>{{ lastName(match.playerB) }} · {{ Math.round(row.scoreB) }}</small>
-                  </span>
-                </div>
+          <h3>Comparatif, critère par critère</h3>
+          <div class="sub duel-legend">
+            <span class="duel-legend-item"><span class="duel-legend-dot a"></span>{{ lastName(match.playerA) }}</span>
+            <span class="duel-legend-item"><span class="duel-legend-dot b"></span>{{ lastName(match.playerB) }}</span>
+          </div>
+          <div class="duel-list">
+            <div v-for="row in tierRows" :key="row.key" class="duel-row">
+              <div class="duel-row-top">
+                <span class="duel-label">{{ row.label }}</span>
+                <span class="duel-scores">
+                  <b class="a">{{ row.tierA }}</b>
+                  <span class="duel-scores-sep">·</span>
+                  <b class="b">{{ row.tierB }}</b>
+                </span>
               </div>
-              <p class="tier-item-explain">{{ row.explanation }}</p>
+              <div class="duel-bar">
+                <div class="duel-fill a" :style="{ width: row.pctA + '%' }"></div>
+                <div class="duel-fill b" :style="{ width: row.pctB + '%' }"></div>
+              </div>
+              <p class="duel-explain">{{ row.explanation }}</p>
             </div>
           </div>
         </div>
@@ -2262,66 +2277,110 @@ h3 {
   color: #8a6100;
 }
 
-/* -- Tier list par critère (28/10/2026), sans code couleur (demande
-   explicite suivante : "à la place d'un code couleur, des explications") —
-   voir tierRows/dimensionExplanation() dans le <script>. Un bloc par
-   critère plutôt qu'un tableau : la phrase d'explication a besoin de place
-   pour respirer, ce qu'une cellule de tableau étroite ne permet pas. Les
-   badges restent neutres (fond .card, bordure .line) — le texte porte le
-   sens, plus la couleur. -- */
-.tier-list {
+/* -- Comparatif critère par critère (31/10/2026, refonte visuelle) : 3e
+   itération de ce bloc — radar (incompris) -> texte en prose (pas assez
+   visuel) -> tier list à badges colorés ("j'aime pas du tout le design") ->
+   CETTE version. Toujours les mêmes données (prediction.radarProfile), voir
+   tierRows dans le <script>. Parti pris : une barre comparative (les deux
+   scores normalisés pour occuper ensemble 100% de la largeur, voir pctA/
+   pctB) rend l'écart visible INSTANTANÉMENT, sans decoder un badge coloré
+   ni lire une tier isolée — le vert/bleu ne sont pas un code de valeur
+   (bon/mauvais) mais une identité (déjà utilisée ailleurs sur cette page
+   pour "joueur A"/"joueur B", voir .stats-table th-a/th-b) : la LONGUEUR
+   porte le sens, pas la couleur. La tier (S-D) et la phrase d'explication
+   restent toutes les deux, demandées explicitement au tour précédent. -- */
+.duel-legend {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.duel-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.duel-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.duel-legend-dot.a {
+  background: var(--green);
+}
+.duel-legend-dot.b {
+  background: var(--blue);
+}
+
+.duel-list {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
 }
-.tier-item {
-  padding: 16px 0;
+.duel-row {
+  padding-top: 18px;
   border-top: 1px solid var(--line);
 }
-.tier-item:first-child {
+.duel-row:first-child {
   padding-top: 0;
   border-top: none;
 }
-.tier-item-head {
+.duel-row-top {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 8px;
 }
-.tier-item-label {
+.duel-label {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--ink);
 }
-.tier-item-badges {
-  display: flex;
-  gap: 8px;
-}
-.tier-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 8px;
-  border-radius: 999px;
-  background: var(--card);
-  border: 1px solid var(--line);
-}
-.tier-badge b {
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--ink);
-}
-.tier-badge small {
-  font-size: 11px;
-  font-weight: 600;
+.duel-scores {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--grey);
   white-space: nowrap;
 }
-.tier-item-explain {
-  margin: 0;
+.duel-scores b.a {
+  color: var(--green);
+}
+.duel-scores b.b {
+  color: var(--blue);
+}
+.duel-scores-sep {
+  margin: 0 3px;
+  opacity: 0.5;
+}
+.duel-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--card);
+}
+.duel-fill {
+  height: 100%;
+  transition: width 0.6s var(--ease-premium, ease);
+}
+.duel-fill.a {
+  background: var(--green);
+  border-radius: 999px 0 0 999px;
+}
+.duel-fill.b {
+  background: var(--blue);
+  border-radius: 0 999px 999px 0;
+}
+.duel-fill.a:first-child:last-child,
+.duel-fill.b:first-child:last-child {
+  border-radius: 999px;
+}
+.duel-explain {
+  margin: 8px 0 0;
   font-size: 13.5px;
   line-height: 1.55;
   color: var(--grey);
