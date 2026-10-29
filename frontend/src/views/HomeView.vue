@@ -557,6 +557,16 @@ function toggleFaq(i) {
       <button class="cta-main" :class="{ launching }" @click="goToMatches">
         Lancer l'analyse <span class="arrow">→</span>
       </button>
+      <!-- Essai gratuit (31/10/2026) : déplacé du bandeau de fin de page
+           jusqu'ici, juste sous le bouton principal du hero, sur demande
+           explicite ("en haut pas tout en bas... une seule fois") — un seul
+           point d'entrée sur toute la page désormais, voir le bandeau final
+           plus bas qui a retrouvé son contenu d'origine, inconditionnel.
+           Même action (goToFreeSample) et même animation de "lancement" que
+           les autres CTA de la page (launching, partagé). -->
+      <button v-if="freeSampleMatch" class="cta-main cta-free-sample" :class="{ launching }" @click="goToFreeSample">
+        Essayer gratuitement — {{ freeSampleMatch.playerA }} vs {{ freeSampleMatch.playerB }} <span class="arrow">→</span>
+      </button>
       <div class="hero-stats">
         <div class="hs"><b>{{ heroSuccessRate }}</b> de pronostics justes ces 3 derniers mois</div>
         <div class="hs"><b>{{ heroAnalyzedMatches }}</b> matchs déjà étudiés</div>
@@ -1032,21 +1042,17 @@ function toggleFaq(i) {
     </div>
   </div>
 
+  <!-- Essai gratuit (31/10/2026) : le CTA conditionnel qui vivait ici a été
+       déplacé en haut, sous le bouton principal du hero (voir
+       .cta-free-sample plus haut) — un seul point d'entrée sur la page,
+       demande explicite. Ce bandeau reprend donc son contenu d'origine,
+       inconditionnel. -->
   <div class="final-cta" v-reveal>
-    <template v-if="freeSampleMatch">
-      <h3>Essaie une vraie analyse, gratuitement</h3>
-      <p>{{ freeSampleMatch.playerA }} vs {{ freeSampleMatch.playerB }} ({{ freeSampleMatch.tournamentName }}) — l'analyse complète, en accès libre, pas besoin de compte ni de carte bancaire.</p>
-      <button class="cta-main" :class="{ launching }" @click="goToFreeSample">
-        Voir l'analyse gratuite <span class="arrow">→</span>
-      </button>
-    </template>
-    <template v-else>
-      <h3>Prêt à prédire ta première victoire ?</h3>
-      <p>C'est gratuit à découvrir, pas besoin de carte bancaire.</p>
-      <button class="cta-main" :class="{ launching }" @click="goToMatches">
-        Lancer l'analyse <span class="arrow">→</span>
-      </button>
-    </template>
+    <h3>Prêt à prédire ta première victoire ?</h3>
+    <p>C'est gratuit à découvrir, pas besoin de carte bancaire.</p>
+    <button class="cta-main" :class="{ launching }" @click="goToMatches">
+      Lancer l'analyse <span class="arrow">→</span>
+    </button>
   </div>
 
   <div class="site-footer">
@@ -1367,6 +1373,29 @@ h3 {
   background: var(--lime);
   color: var(--green2);
   animation-delay: 0.75s;
+}
+
+/* -- Essai gratuit, bouton secondaire du hero (31/10/2026) : réutilise la
+   structure de .cta-main (pulse de lancement, reflet au survol, flèche) via
+   la double classe dans le <template>, mais en version discrète — translucide
+   sur la photo, pas en lime plein comme le bouton principal juste au-dessus,
+   pour ne jamais lui faire concurrence visuellement. -- */
+.cta-free-sample {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  padding: 11px 22px;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: none;
+  margin-top: 14px;
+  animation: fadeUp 0.6s 0.95s ease both;
+}
+.cta-free-sample:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: none;
 }
 /* "Animations sur les boutons" (09/09/2026) : un reflet qui balaie le
    bouton au survol, en plus du soulèvement déjà en place — même idée que
