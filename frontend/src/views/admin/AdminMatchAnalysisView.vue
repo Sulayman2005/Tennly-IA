@@ -44,11 +44,12 @@ onMounted(async () => {
 
 const isFinished = computed(() => match.value?.status === 'finished' && Boolean(match.value?.winner))
 
-// Essai gratuit (28/10/2026) : un admin désigne depuis cette page LE match
-// dont l'analyse complète reste accessible à tout visiteur, abonné ou non
-// (même match pour tout le monde, voir SetFreeSampleMatchController côté
-// backend) — un seul à la fois dans toute l'app, donc "activer" ici
-// retire automatiquement le drapeau du match qui le portait avant.
+// Essai gratuit, passe "un match différent par visiteur" (29/10/2026) : un
+// admin construit ici un POOL de matchs éligibles (plusieurs matchs à la
+// fois, plus un seul comme avant) — chaque visiteur se voit ensuite
+// assigner, une seule fois, UN match tiré au hasard dans ce pool (voir
+// GetFreeSampleMatchController/FreeTrialAssignment côté backend). "Activer"
+// ici n'enlève donc plus le drapeau d'un autre match.
 const settingFreeSample = ref(false)
 const freeSampleError = ref(null)
 
@@ -58,7 +59,7 @@ async function toggleFreeSample() {
   freeSampleError.value = null
   try {
     if (match.value.freeSample) {
-      await api.post('/api/admin/matches/clear-free-sample')
+      await api.post(`/api/admin/matches/${match.value.id}/clear-free-sample`)
       match.value.freeSample = false
     } else {
       await api.post(`/api/admin/matches/${match.value.id}/set-free-sample`)
@@ -108,8 +109,9 @@ function scheduledLabel(iso) {
         <div v-if="prediction" class="mh-badge">🎯 {{ CONFIDENCE_LABELS[prediction.confidenceLevel] ?? prediction.confidenceLevel }}</div>
       </div>
 
-      <!-- Essai gratuit (28/10/2026) : un seul match à la fois dans toute
-           l'app peut porter ce drapeau — voir toggleFreeSample() ci-dessus. -->
+      <!-- Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
+           plusieurs matchs peuvent porter ce drapeau en même temps (un pool,
+           plus un seul match) — voir toggleFreeSample() ci-dessus. -->
       <div v-if="prediction" class="free-sample-toggle">
         <button
           type="button"
@@ -118,9 +120,9 @@ function scheduledLabel(iso) {
           :disabled="settingFreeSample"
           @click="toggleFreeSample"
         >
-          {{ match.freeSample ? '✓ Match de l\'essai gratuit — cliquer pour retirer' : "Désigner comme match de l'essai gratuit" }}
+          {{ match.freeSample ? '✓ Éligible au tirage de l\'essai gratuit — cliquer pour retirer' : "Rendre éligible au tirage de l'essai gratuit" }}
         </button>
-        <span class="fst-hint">Accessible en analyse complète à tout visiteur, abonné ou non.</span>
+        <span class="fst-hint">Chaque visiteur se voit assigner, une seule fois, un match tiré au hasard parmi ceux rendus éligibles ici.</span>
         <p v-if="freeSampleError" class="err">{{ freeSampleError }}</p>
       </div>
 

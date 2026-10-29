@@ -2,10 +2,19 @@
 import { reactive } from 'vue'
 import TourBadge from '@/components/TourBadge.vue'
 import { initials, avatarGradient, flagUrl, surfaceCardVars, hasPhoto, surfaceLabel } from '@/utils/playerVisuals'
+import { useFreeSampleStore } from '@/stores/freeSample'
 
 const props = defineProps({
   match: { type: Object, required: true },
 })
+
+// Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
+// match.freeSample (brut) ne veut plus dire "gratuit pour ce visiteur",
+// seulement "éligible au tirage" (un pool, voir TennisMatch::$freeSample
+// côté backend) — le badge doit comparer à l'assignation personnelle du
+// visiteur courant (voir stores/freeSample.js), jamais à ce champ seul.
+const freeSampleStore = useFreeSampleStore()
+freeSampleStore.fetchFreeSampleMatch()
 
 const emit = defineEmits(['open'])
 
@@ -75,12 +84,12 @@ function isWinner(player) {
            qu'un match en cours ressorte visuellement (pastille rouge
            pulsante, convention universelle du direct) plutôt que de se
            fondre dans le même texte discret que "Terminé"/"À venir". -->
-      <!-- Essai gratuit (28/10/2026) : le match désigné par un admin
-           (TennisMatch::$freeSample, voir SetFreeSampleMatchController)
-           reste accessible en analyse complète à tout visiteur — ce badge
-           le signale directement dans la liste, avant même d'ouvrir la
-           fiche, pour qu'un visiteur non connecté sache lequel essayer. -->
-      <span v-if="match.freeSample" class="mc-free">Analyse gratuite</span>
+      <!-- Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
+           CE match précis reste accessible en analyse complète SEULEMENT
+           s'il est celui assigné au visiteur courant (voir
+           stores/freeSample.js) — ce badge le signale directement dans la
+           liste, avant même d'ouvrir la fiche. -->
+      <span v-if="freeSampleStore.match?.id === match.id" class="mc-free">Analyse gratuite</span>
       <span v-if="match.status === 'live'" class="mc-live"><i></i>EN DIRECT</span>
       <span class="mc-time">
         {{ new Date(match.scheduledAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) }}

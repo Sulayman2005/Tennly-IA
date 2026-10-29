@@ -151,14 +151,25 @@ class TennisMatch
     private ?string $externalRef = null;
 
     /**
-     * Essai gratuit (28/10/2026) : un seul match, désigné par un admin
-     * (voir SetFreeSampleMatchController), reste le MÊME pour tous les
-     * visiteurs — jamais un tirage différent par utilisateur, pour que
-     * l'essai soit comparable d'une personne à l'autre. Dans 'match:read'
-     * (donc toujours visible, y compris pour un visiteur non connecté) :
-     * sert au frontend à afficher un badge "Gratuit" sur ce match. La vraie
-     * levée du paywall se fait sur Prediction::class (voir sa sécurité),
-     * pas ici — ce champ n'est qu'un signal d'affichage.
+     * Essai gratuit, passe "un match différent par visiteur" (29/10/2026,
+     * décision produit — avant cette date : un seul match, le même pour
+     * tout le monde). Désigne désormais si CE match fait partie du POOL de
+     * matchs éligibles qu'un admin a sélectionnés (voir
+     * SetFreeSampleMatchController/ClearFreeSampleMatchController,
+     * AdminMatchAnalysisView.vue) — PAS "ce match précis est gratuit pour
+     * le visiteur courant". Chaque visiteur se voit assigner, une seule
+     * fois, UN SEUL match au hasard dans ce pool (voir
+     * GetFreeSampleMatchController, FreeTrialAssignment), mémorisé par un
+     * cookie anonyme. La vraie levée du paywall se fait sur
+     * Prediction::class via FreeTrialVoter, qui compare le match demandé à
+     * l'assignation du visiteur courant — jamais directement ce booléen.
+     * IMPORTANT côté frontend : ne PAS utiliser ce champ brut pour afficher
+     * le badge "Gratuit" (plusieurs matchs peuvent être éligibles en même
+     * temps) — comparer plutôt l'id du match à celui renvoyé par
+     * GET /api/free-sample-match pour CE visiteur (voir
+     * stores/freeSample.js, utilisé par MatchCard.vue/MatchDetailView.vue).
+     * Dans 'match:read' uniquement pour que l'admin voie l'état actuel du
+     * pool dans son back-office.
      */
     #[ORM\Column(name: 'is_free_sample', options: ['default' => false])]
     #[Groups(['match:read'])]

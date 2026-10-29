@@ -43,13 +43,17 @@ use Symfony\Component\Serializer\Annotation\Groups;
 #[ApiResource(
     operations: [
         new Get(
-            // "object.getMatch().isFreeSample()" (28/10/2026) : essai gratuit
-            // — un seul match, désigné par un admin (voir
-            // SetFreeSampleMatchController, TennisMatch::$isFreeSample), dont
-            // l'analyse complète reste accessible à TOUT visiteur, abonné ou
-            // non, pour qu'il puisse juger la qualité de l'app avant de payer
-            // (même match pour tout le monde, jamais un tirage par visiteur).
-            security: "is_granted('ROLE_ADMIN') or (is_granted('ROLE_USER') and user.hasActiveSubscription()) or object.getMatch().isFreeSample()",
+            // "is_granted('FREE_TRIAL_UNLOCK', object)" (29/10/2026, passe "un
+            // match différent par visiteur") : jusqu'ici
+            // "object.getMatch().isFreeSample()" suffisait (un seul match
+            // global, le même pour tout le monde). Désormais un admin désigne
+            // un POOL de matchs éligibles (TennisMatch::$freeSample), et
+            // chaque visiteur se voit assigner, une seule fois, UN SEUL match
+            // au hasard dans ce pool (voir GetFreeSampleMatchController,
+            // FreeTrialAssignment) — l'expression de sécurité doit donc savoir
+            // QUEL visiteur demande, pas seulement QUEL match ; FreeTrialVoter
+            // lit le cookie anonyme du visiteur courant pour trancher.
+            security: "is_granted('ROLE_ADMIN') or (is_granted('ROLE_USER') and user.hasActiveSubscription()) or is_granted('FREE_TRIAL_UNLOCK', object)",
             securityMessage: "Analyse complète réservée aux abonnés — voir la popup paywall (section 3.2.1).",
             normalizationContext: ['groups' => ['match:read', 'match:read:prediction', 'prediction:read:detail']],
         ),

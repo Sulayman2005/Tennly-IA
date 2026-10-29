@@ -14,14 +14,15 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * POST /api/admin/matches/{id}/set-free-sample — back-office, page "Modèle
  * IA" (AdminMatchAnalysisView.vue).
  *
- * Essai gratuit (28/10/2026, décision produit) : désigne CE match comme le
- * match dont l'analyse complète reste accessible à tout visiteur, abonné ou
- * non (voir Prediction::class, sécurité de son opération Get). Un seul match
- * à la fois dans toute l'application — jamais un tirage différent par
- * visiteur, l'essai doit être comparable d'une personne à l'autre — donc on
- * retire systématiquement le drapeau de l'éventuel match qui le portait
- * avant, dans la même transaction que la pose du nouveau. Idempotent :
- * rappeler cette route sur le match déjà désigné ne fait rien de plus.
+ * Essai gratuit, passe "un match différent par visiteur" (29/10/2026,
+ * décision produit) : jusqu'ici ce drapeau désignait LE SEUL match
+ * accessible à tout visiteur (et on retirait systématiquement celui du
+ * match précédent dans la même transaction). Désormais il marque CE match
+ * comme éligible au tirage au sort (voir GetFreeSampleMatchController) —
+ * plusieurs matchs peuvent l'être en même temps, un admin construit ainsi
+ * le "pool" dans lequel chaque visiteur se voit assigner un match au hasard,
+ * une seule fois. Idempotent : rappeler cette route sur un match déjà
+ * éligible ne fait rien de plus.
  */
 #[Route('/api/admin/matches/{id}/set-free-sample', name: 'admin_set_free_sample_match', methods: ['POST'])]
 #[IsGranted('ROLE_ADMIN')]
@@ -40,18 +41,12 @@ final class SetFreeSampleMatchController extends AbstractController
             return $this->json(['detail' => 'Match introuvable.'], Response::HTTP_NOT_FOUND);
         }
 
-        $previous = $this->tennisMatchRepository->findOneBy(['freeSample' => true]);
-        if (null !== $previous && $previous->getId() !== $match->getId()) {
-            $previous->setFreeSample(false);
-        }
-
         $match->setFreeSample(true);
         $this->entityManager->flush();
 
         return $this->json([
             'id' => $match->getId(),
             'freeSample' => true,
-            'previousFreeSampleMatchId' => $previous?->getId(),
         ]);
     }
 }

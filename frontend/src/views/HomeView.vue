@@ -3,8 +3,10 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import { hasPhoto } from '@/utils/playerVisuals'
+import { useFreeSampleStore } from '@/stores/freeSample'
 
 const router = useRouter()
+const freeSampleStore = useFreeSampleStore()
 
 // Carrousel du hero : une photo par surface (dur / terre battue / gazon), en
 // écho direct à la section "Couverture" plus bas. Chaque slide part d'une
@@ -301,14 +303,14 @@ const heroAnalyzedMatches = computed(() => {
   return new Intl.NumberFormat('fr-FR').format(Math.round(animAnalyzedMatches.value))
 })
 
-// Essai gratuit (28/10/2026) : match désigné par un admin (voir
-// GetFreeSampleMatchController / TennisMatch::$freeSample), utilisé pour
-// pointer le bandeau final directement vers SA fiche plutôt que vers la
-// liste générale des matchs — reste `null` tant qu'aucun match n'est
-// désigné (état normal, voir le catch silencieux dans onMounted) : le
-// bandeau garde alors son comportement d'origine ("Lancer l'analyse" ->
-// liste des matchs).
-const freeSampleMatch = ref(null)
+// Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
+// le match gratuit DE CE visiteur (tiré au hasard, une seule fois, parmi
+// les matchs éligibles — voir stores/freeSample.js / GetFreeSampleMatchController
+// côté backend), utilisé pour pointer le lien du hero directement vers SA
+// fiche plutôt que vers la liste générale des matchs — reste `null` tant
+// qu'aucun match n'est éligible (état normal, voir freeSampleStore) : le
+// lien reste alors masqué (v-if plus bas).
+const freeSampleMatch = computed(() => freeSampleStore.match)
 
 // Halo qui suit le curseur dans le hero (09/09/2026, passe "rendu premium") :
 // pur détail d'ambiance, jamais activé au toucher (pas de souris → rien à
@@ -342,12 +344,9 @@ onMounted(async () => {
     // heroAnalyzedMatches tant que value reste null.
   }
 
-  try {
-    freeSampleMatch.value = await api.get('/api/free-sample-match')
-  } catch (e) {
-    // Silencieux et attendu : pas d'erreur affichée, le bandeau final garde
-    // simplement son comportement d'origine (voir freeSampleMatch ci-dessus).
-  }
+  // Silencieux et attendu si 404 (aucun match éligible) : voir
+  // stores/freeSample.js, le lien du hero reste simplement masqué.
+  await freeSampleStore.fetchFreeSampleMatch()
   // Appel désactivé (29/09/2026, sur demande explicite) : une fois le
   // backend enfin joignable en prod, cette fonction s'est déclenchée pour la
   // première fois et a remplacé une photo de terrain par un portrait
@@ -1391,9 +1390,9 @@ h3 {
 .cta-free-sample-link {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-top: 14px;
-  font-size: 13.5px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--lime);
   text-decoration: underline;

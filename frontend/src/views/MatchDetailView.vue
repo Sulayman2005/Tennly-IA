@@ -3,6 +3,7 @@ import { computed, reactive, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, ApiError } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
+import { useFreeSampleStore } from '@/stores/freeSample'
 import PaywallModal from '@/components/PaywallModal.vue'
 import TourBadge from '@/components/TourBadge.vue'
 import ProbabilityGauge from '@/components/ProbabilityGauge.vue'
@@ -12,6 +13,12 @@ const props = defineProps({ id: { type: [String, Number], required: true } })
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+// Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
+// match.freeSample (brut) ne veut plus dire "gratuit pour ce visiteur",
+// seulement "éligible au tirage" (voir TennisMatch::$freeSample côté
+// backend) — le bandeau plus bas compare à l'assignation personnelle du
+// visiteur courant (voir stores/freeSample.js).
+const freeSampleStore = useFreeSampleStore()
 
 function goToLogin() {
   router.push({ name: 'connexion', query: { redirect: route.fullPath } })
@@ -477,6 +484,7 @@ function afterVersusIntro() {
 }
 
 onMounted(async () => {
+  freeSampleStore.fetchFreeSampleMatch()
   await loadMatch()
   loading.value = false
 
@@ -560,12 +568,13 @@ onMounted(async () => {
         {{ match.round && match.round !== '?' ? ' · ' + match.round : '' }}
       </p>
 
-      <!-- Essai gratuit (28/10/2026) : ce match précis (le même pour tous
-           les visiteurs, voir TennisMatch::$freeSample côté backend) est
-           accessible en analyse complète sans compte ni abonnement — ce
-           bandeau explique pourquoi, pour qu'un visiteur ne pense pas à un
-           bug ou à une faille, puis l'incite vers les formules. -->
-      <div v-if="match.freeSample" class="free-sample-banner">
+      <!-- Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
+           CE match précis est accessible en analyse complète sans compte ni
+           abonnement SEULEMENT s'il est celui assigné à ce visiteur (voir
+           stores/freeSample.js) — ce bandeau explique pourquoi, pour qu'un
+           visiteur ne pense pas à un bug ou à une faille, puis l'incite vers
+           les formules. -->
+      <div v-if="freeSampleStore.match?.id === match.id" class="free-sample-banner">
         <span class="fsb-tag">Analyse gratuite</span>
         <span class="fsb-text">On t'offre l'analyse complète de ce match pour que tu juges par toi-même — les autres matchs restent réservés aux abonnés.</span>
       </div>
