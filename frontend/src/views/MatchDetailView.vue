@@ -62,7 +62,7 @@ const showVersusIntro = ref(false)
 // de carte plate posée dans la page — une popup s'ouvre d'elle-même juste
 // après l'écran "versus", construite comme une seule affiche (icône +
 // message en gros, peu de texte autour) plutôt qu'un bloc de texte. Le
-// bouton "Voir les formules" à l'intérieur ouvre ensuite le vrai popup de
+// bouton "S'abonner" à l'intérieur ouvre ensuite le vrai popup de
 // paiement (paywallOpen / PaywallModal.vue) — jamais l'inverse : cette
 // popup-ci ne collecte ni carte ni email, elle ne fait qu'annoncer.
 const showUnlockPopup = ref(false)
@@ -916,7 +916,7 @@ onMounted(async () => {
        le pourquoi. Son bouton ouvre le vrai popup de paiement
        (paywallOpen) plutôt que de dupliquer les formules ici.
        Croix + fermeture au clic extérieur retirées (19/09/2026, sur demande
-       explicite) : le visiteur bloqué doit choisir "Voir les formules" ou
+       explicite) : le visiteur bloqué doit choisir "S'abonner" ou
        "Déjà abonné ? Se connecter" plutôt que de pouvoir fermer ce popup
        sans rien faire. -->
   <div v-if="showUnlockPopup" class="unlock-overlay">
@@ -928,7 +928,7 @@ onMounted(async () => {
         <img src="/logo-mark.png" alt="" class="unlock-poster-icon" />
         <h3 class="unlock-poster-text">Débloque<br />l'analyse<br />complète</h3>
       </div>
-      <button class="unlock-modal-cta" @click="showUnlockPopup = false; paywallOpen = true">Voir les formules</button>
+      <button class="unlock-modal-cta" @click="showUnlockPopup = false; paywallOpen = true">S'abonner</button>
       <a v-if="!auth.isAuthenticated" class="unlock-modal-already" @click="showUnlockPopup = false; goToLogin()">Déjà abonné ? Se connecter</a>
     </div>
   </div>
@@ -2109,7 +2109,7 @@ onMounted(async () => {
    un contenu réduit à une seule affiche (icône + message en très gros,
    fond dégradé vert/citron pleine carte façon poster) plutôt qu'un bloc de
    texte + formules — les formules restent dans le vrai popup de paiement,
-   ouvert depuis le bouton "Voir les formules" ci-dessous. */
+   ouvert depuis le bouton "S'abonner" ci-dessous. */
 .unlock-overlay {
   position: fixed;
   inset: 0;

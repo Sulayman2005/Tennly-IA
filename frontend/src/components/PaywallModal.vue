@@ -12,11 +12,12 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-const plans = [
-  { code: 'classique', name: 'Classique', price: '9,99 €', per: 'par mois' },
-  { code: 'premium', name: 'Premium', price: '49,99 €', per: 'tous les 3 mois', reco: true },
-  { code: 'premium-annuel', name: 'Premium annuel', price: '99,99 €', per: 'par an' },
-]
+// Formule unique (02/11/2026, décision produit : "je veux qu'un seul
+// abonnement sur l'app") : code 'classique' -- doit rester synchronisé avec
+// Plan::$code en base (voir backend/migrations/Version20261102090000.php,
+// qui désactive VIP/VIP annuel et laisse Classique, déjà à 9,99 €/mois,
+// comme seule formule active).
+const plan = { code: 'classique', price: '9,99 €', per: 'par mois' }
 
 const startingCheckout = ref(null)
 const errorMessage = ref('')
@@ -41,7 +42,7 @@ const withdrawalWaiverAccepted = ref(false)
  * collectant lui-même l'email du payeur (voir PostPaymentModal.vue, retiré
  * à cette migration).
  */
-async function choosePlan(code) {
+async function choosePlan() {
   if (!auth.isAuthenticated) {
     router.push({ name: 'connexion', query: { redirect: route.fullPath } })
     return
@@ -53,9 +54,9 @@ async function choosePlan(code) {
   }
 
   errorMessage.value = ''
-  startingCheckout.value = code
+  startingCheckout.value = plan.code
   try {
-    const { checkoutUrl } = await api.createCheckoutSession(code, route.fullPath, withdrawalWaiverAccepted.value)
+    const { checkoutUrl } = await api.createCheckoutSession(plan.code, route.fullPath, withdrawalWaiverAccepted.value)
     window.location.href = checkoutUrl
   } catch {
     errorMessage.value = 'Impossible de démarrer le paiement pour le moment.'
@@ -84,7 +85,7 @@ async function choosePlan(code) {
       <div class="modal-hero">
         <span class="lock-tag">🔒 Contenu réservé aux abonnés</span>
         <h3>Débloquez l'analyse complète de ce match</h3>
-        <p>Probabilités détaillées, comparatif des facteurs et analyse IA complète — choisissez votre formule pour continuer.</p>
+        <p>Probabilités détaillées, comparatif des facteurs et analyse IA complète — débloque ton accès pour continuer.</p>
       </div>
 
       <div class="modal-body">
@@ -93,21 +94,21 @@ async function choosePlan(code) {
           paies qu'au moment de choisir une formule.
         </p>
         <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-        <div class="plans">
-          <div v-for="plan in plans" :key="plan.code" class="plan" :class="{ reco: plan.reco }">
-            <span v-if="plan.reco" class="badge">LE PLUS CHOISI</span>
-            <div class="plan-info">
-              <div class="p">{{ plan.name }}</div>
-              <div class="price">{{ plan.price }}</div>
-              <div class="per">{{ plan.per }}</div>
-            </div>
-            <button
-              :disabled="Boolean(startingCheckout)"
-              @click="choosePlan(plan.code)"
-            >
-              {{ startingCheckout === plan.code ? 'Redirection…' : (auth.isAuthenticated ? 'Choisir' : 'Se connecter') }}
-            </button>
+        <div class="plan-single">
+          <div class="plan-info">
+            <div class="price">{{ plan.price }}</div>
+            <div class="per">{{ plan.per }}</div>
           </div>
+          <ul class="plan-perks">
+            <li>Accès complet à toutes les analyses</li>
+            <li>Probabilités, radar et facteurs détaillés</li>
+          </ul>
+          <button
+            :disabled="Boolean(startingCheckout)"
+            @click="choosePlan()"
+          >
+            {{ startingCheckout ? 'Redirection…' : (auth.isAuthenticated ? "S'abonner" : 'Se connecter') }}
+          </button>
         </div>
 
         <label v-if="auth.isAuthenticated" class="waiver">
@@ -232,86 +233,69 @@ async function choosePlan(code) {
   margin-bottom: 16px;
 }
 
-.plans {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin: 4px 0 22px;
-}
-.plan {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 20px 14px 16px;
+/* Formule unique (02/11/2026) : une seule carte centrée, mise en avant
+   avec le même dégradé --green/--lime que .plan.reco avait avant pour les
+   3 formules -- il n'y a plus qu'une option, elle mérite le traitement
+   "recommandé" par défaut. */
+.plan-single {
+  border-radius: 18px;
+  padding: 22px 20px 20px;
   text-align: center;
   position: relative;
-  background: #fff;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
-}
-.plan:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 28px -16px rgba(15, 61, 62, 0.28);
-}
-.plan.reco {
-  border-color: var(--lime);
-  background: linear-gradient(180deg, rgba(199, 255, 60, 0.08), transparent 55%);
+  margin: 4px 0 22px;
+  background: linear-gradient(180deg, rgba(199, 255, 60, 0.1), transparent 60%);
   box-shadow: 0 0 0 1px var(--lime), 0 16px 30px -16px rgba(15, 61, 62, 0.32);
 }
-@media (prefers-reduced-motion: reduce) {
-  .plan {
-    transition: none;
-  }
-}
-.badge {
-  position: absolute;
-  top: -11px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: linear-gradient(135deg, var(--green), var(--lime));
-  color: #052625;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  padding: 4px 10px;
-  border-radius: 999px;
-  box-shadow: 0 4px 10px -4px rgba(15, 61, 62, 0.4);
-}
-.p {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.price {
-  font-size: 23px;
+.plan-single .price {
+  font-size: 32px;
   font-weight: 800;
   letter-spacing: -0.01em;
-  margin: 8px 0 2px;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.per {
-  font-size: 11px;
+.plan-single .per {
+  font-size: 12.5px;
   color: var(--grey);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
-.plan button {
+.plan-perks {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plan-perks li {
+  font-size: 12.5px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.plan-perks li::before {
+  content: '✓ ';
+  color: var(--green);
+  font-weight: 800;
+}
+.plan-single button {
   width: 100%;
-  background: var(--ink);
-  color: #fff;
+  background: linear-gradient(135deg, var(--green), var(--lime) 130%);
+  color: #052625;
   border: none;
   border-radius: 10px;
-  padding: 10px;
+  padding: 13px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
-.plan button:hover:not(:disabled) {
+.plan-single button:hover:not(:disabled) {
   transform: translateY(-1px);
   opacity: 0.92;
 }
-.plan.reco button {
-  background: linear-gradient(135deg, var(--green), var(--lime) 130%);
-  color: #052625;
+.plan-single button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .waiver {
@@ -352,11 +336,6 @@ async function choosePlan(code) {
   font-size: 13px;
   margin-bottom: 16px;
 }
-.plan button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-}
 
 @media (max-width: 560px) {
   .modal-hero {
@@ -365,47 +344,8 @@ async function choosePlan(code) {
   .modal-body {
     padding: 22px 20px 24px;
   }
-  .plans {
-    grid-template-columns: 1fr;
-    gap: 10px;
+  .plan-single {
     margin: 4px 0 18px;
-  }
-  .plan {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 14px 16px;
-    text-align: left;
-  }
-  .plan:hover {
-    transform: none;
-  }
-  .plan.reco {
-    order: -1;
-  }
-  .plan-info {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .plan-info .price {
-    margin: 0;
-  }
-  .plan-info .per {
-    margin: 0;
-  }
-  .badge {
-    position: absolute;
-    top: -9px;
-    left: 16px;
-    transform: none;
-  }
-  .plan button {
-    width: auto;
-    flex: none;
-    padding: 10px 18px;
   }
 }
 </style>
