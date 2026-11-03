@@ -26,18 +26,19 @@ import { RouterLink } from 'vue-router'
         Contact : [email de contact — à compléter].
       </p>
       <p class="note">
-        Tant que ce statut n'est pas déclaré, le site ne doit pas être ouvert à de vrais paiements ni à un public
-        autre que des tests internes — ces informations sont légalement obligatoires dès qu'un service payant est
-        proposé au public en France.
+        ⚠️ Le site est déjà public et accepte déjà des créations de compte réelles (voir tennly.fr) alors que ce
+        statut n'est toujours pas déclaré — ces informations sont légalement obligatoires dès qu'un service payant
+        est proposé au public en France, et des paiements réels sont en cours de mise en place. À compléter en
+        priorité avant d'ouvrir plus largement les paiements.
       </p>
     </section>
 
     <section>
       <h2>Hébergement</h2>
       <p>
-        Le site est actuellement hébergé en local, sur l'environnement de développement de l'éditeur — aucune mise en
-        ligne publique n'est effective à ce stade. Les coordonnées de l'hébergeur (nom, adresse, contact) seront
-        ajoutées ici dès qu'un hébergement de production sera choisi.
+        Le site est hébergé par OVH, sur un serveur privé virtuel (VPS), et servi en HTTPS. Les coordonnées complètes
+        de l'hébergeur (raison sociale, adresse, SIRET) seront ajoutées ici — à compléter, comme le statut juridique
+        de l'éditeur ci-dessus.
       </p>
     </section>
 

@@ -3,8 +3,9 @@ import { RouterLink } from 'vue-router'
 
 // Politique de confidentialité — RGPD (Règlement UE 2016/679) + loi
 // Informatique et Libertés. Décrit les traitements réellement en place dans
-// le code (compte utilisateur, abonnement Stripe, JWT) plutôt qu'une liste
-// générique : pas de mention d'un traitement qui n'existe pas.
+// le code (compte utilisateur, abonnement Whop depuis le 02/11/2026, JWT)
+// plutôt qu'une liste générique : pas de mention d'un traitement qui
+// n'existe pas.
 </script>
 
 <template>
@@ -46,7 +47,7 @@ import { RouterLink } from 'vue-router'
             <tr>
               <td>Données de paiement (carte, etc.)</td>
               <td>Traitement du paiement de l'abonnement</td>
-              <td>Exécution du contrat — voir "Stripe" ci-dessous : nous ne stockons jamais ces données nous-mêmes</td>
+              <td>Exécution du contrat — voir "Whop" ci-dessous : nous ne stockons jamais ces données nous-mêmes</td>
             </tr>
             <tr>
               <td>Mesure d'audience (si tu acceptes les cookies analytiques)</td>
@@ -61,13 +62,15 @@ import { RouterLink } from 'vue-router'
     <section>
       <h2>Qui reçoit ces données</h2>
       <p>
-        <b>Stripe</b> (prestataire de paiement) traite directement les données de carte bancaire lors du paiement
-        d'un abonnement — notre serveur ne les voit ni ne les stocke jamais. Stripe agit comme sous-traitant au sens
-        du RGPD ; ses propres engagements de conformité sont disponibles sur stripe.com/fr/privacy.
+        <b>Whop</b> (prestataire de paiement) traite directement les données de carte bancaire lors du paiement
+        d'un abonnement — notre serveur ne les voit ni ne les stocke jamais. Whop agit comme sous-traitant au sens
+        du RGPD ; ses propres engagements de conformité sont disponibles sur
+        <a href="https://whop.com/privacy/" target="_blank" rel="noopener">whop.com/privacy</a>.
       </p>
       <p>
-        [Hébergeur — à compléter] héberge la base de données et l'application une fois le site mis en ligne. Ces
-        données ne sont partagées avec aucun autre tiers, et ne sont jamais vendues.
+        OVH héberge la base de données et l'application (coordonnées complètes de l'hébergeur dans les
+        <RouterLink to="/mentions-legales">mentions légales</RouterLink>). Ces données ne sont partagées avec aucun
+        autre tiers, et ne sont jamais vendues.
       </p>
       <p>
         Si un outil de mesure d'audience est activé (voir bannière cookies), celui-ci recevra des données de
@@ -99,8 +102,8 @@ import { RouterLink } from 'vue-router'
       <h2>Sécurité</h2>
       <p>
         Les mots de passe sont stockés hachés, jamais en clair. L'authentification utilise des jetons (JWT) à durée
-        de vie limitée. Le site doit être servi en HTTPS une fois en ligne, pour chiffrer les échanges entre ton
-        navigateur et nos serveurs.
+        de vie limitée. Le site est servi en HTTPS, pour chiffrer les échanges entre ton navigateur et nos
+        serveurs.
       </p>
     </section>
 

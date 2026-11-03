@@ -950,7 +950,7 @@ function toggleFaq(i) {
   <!-- ================= CONFIANCE (16/09/2026, sur demande explicite) =================
        Aucun badge inventé (pas de "10 000 utilisateurs", pas de fausse note
        app store) : les 4 points ci-dessous sont des faits vérifiables du
-       site — paiement Stripe déjà en place (voir PaywallModal.vue), page
+       site — paiement Whop déjà en place (voir PaywallModal.vue), page
        /fiabilite déjà publiée avec les vraies statistiques du modèle,
        résiliation "à tout moment" réellement prévue dans les CGV
        (CgvView.vue §"Durée et résiliation"), page /confidentialite déjà
@@ -970,7 +970,7 @@ function toggleFaq(i) {
           </svg>
         </div>
         <h4>Paiement sécurisé</h4>
-        <p>Via Stripe — on ne voit ni ne garde jamais ta carte bancaire.</p>
+        <p>Via Whop — on ne voit ni ne garde jamais ta carte bancaire.</p>
       </div>
       <div class="trust-item" v-reveal="70">
         <div class="fi">

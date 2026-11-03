@@ -2,11 +2,11 @@
 import { RouterLink } from 'vue-router'
 
 // Conditions Générales de Vente — encadrent spécifiquement l'abonnement
-// payant (Classique mensuel, VIP trimestriel, VIP annuel — voir Plan::class
-// côté backend). Les tarifs ne sont jamais recopiés ici en dur : ils
-// changent potentiellement, et la seule source fiable est la page
-// d'abonnement au moment de l'achat (cohérent avec le principe "aucune
-// donnée n'est inventée" du reste du projet).
+// payant (formule unique "Classique", mensuelle, payée via Whop depuis le
+// 02/11/2026 -- voir Plan::class côté backend). Les tarifs ne sont jamais
+// recopiés ici en dur : ils changent potentiellement, et la seule source
+// fiable est la page d'abonnement au moment de l'achat (cohérent avec le
+// principe "aucune donnée n'est inventée" du reste du projet).
 </script>
 
 <template>
@@ -23,19 +23,17 @@ import { RouterLink } from 'vue-router'
     <section>
       <h2>1. Objet et formules</h2>
       <p>
-        Les présentes CGV s'appliquent à la souscription d'un abonnement Tennly, quelle que soit la formule
-        choisie (Classique, VIP, VIP annuel). Le prix et la périodicité exacts de chaque formule sont ceux affichés
-        sur la page d'abonnement au moment de la souscription — ils ne sont pas reproduits ici pour éviter tout écart
-        avec le tarif réellement appliqué.
+        Les présentes CGV s'appliquent à la souscription de l'abonnement Tennly. Le prix et la périodicité
+        exacts sont ceux affichés sur la page d'abonnement au moment de la souscription — ils ne sont pas reproduits
+        ici pour éviter tout écart avec le tarif réellement appliqué.
       </p>
     </section>
 
     <section>
       <h2>2. Paiement</h2>
       <p>
-        Le paiement est traité par Stripe, prestataire de paiement tiers. Tennly ne stocke jamais tes coordonnées
-        bancaires. L'abonnement est prélevé automatiquement à chaque échéance (mensuelle, trimestrielle ou annuelle
-        selon la formule) jusqu'à résiliation.
+        Le paiement est traité par Whop, prestataire de paiement tiers. Tennly ne stocke jamais tes coordonnées
+        bancaires. L'abonnement est prélevé automatiquement chaque mois jusqu'à résiliation.
       </p>
     </section>
 
@@ -56,12 +54,6 @@ import { RouterLink } from 'vue-router'
         expresse à ce droit. Concrètement : en souscrivant, tu obtiens un accès immédiat aux analyses complètes, et il
         te sera demandé, au moment du paiement, de confirmer explicitement que tu souhaites un accès immédiat et que
         tu renonces en conséquence à ton droit de rétractation.
-      </p>
-      <p class="note">
-        Point d'action produit (pas seulement légal) : cette confirmation explicite doit exister comme une case à
-        cocher séparée au moment du paiement — actuellement le parcours de paiement ne l'implémente pas encore. Sans
-        cette case, le droit de rétractation de 14 jours s'applique de plein droit, ce qui n'est probablement pas ce
-        que tu souhaites pour un service à accès immédiat.
       </p>
     </section>
 

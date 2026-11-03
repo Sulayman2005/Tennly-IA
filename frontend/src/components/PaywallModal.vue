@@ -41,8 +41,8 @@ const withdrawalWaiverAccepted = ref(false)
  *
  * Ancien comportement (décision produit du 03/09/2026, désormais révolu) :
  * le paiement démarrait directement même sans connexion, Stripe Checkout
- * collectant lui-même l'email du payeur (voir PostPaymentModal.vue, retiré
- * à cette migration).
+ * collectant lui-même l'email du payeur (composant PostPaymentModal.vue
+ * devenu mort à cette migration, supprimé le 03/11/2026).
  */
 async function choosePlan() {
   if (!auth.isAuthenticated) {

@@ -114,9 +114,10 @@ async function confirmCancelSubscription() {
   cancelError.value = ''
   try {
     await api.cancelSubscription()
-    // Le webhook Stripe (customer.subscription.updated) confirmera l'état
-    // exact juste après, mais on rafraîchit tout de suite pour un retour
-    // instantané dans l'UI plutôt que d'attendre.
+    // Le webhook Whop (membership.cancel_at_period_end_changed, voir
+    // WhopWebhookController côté backend) confirmera l'état exact juste
+    // après, mais on rafraîchit tout de suite pour un retour instantané
+    // dans l'UI plutôt que d'attendre.
     const subscriptions = await api.getMySubscriptions()
     subscription.value = subscriptions?.[0] ?? null
     askingCancelConfirm.value = false
