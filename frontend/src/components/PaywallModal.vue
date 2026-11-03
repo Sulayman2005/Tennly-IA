@@ -15,9 +15,11 @@ const auth = useAuthStore()
 // Formule unique (02/11/2026, décision produit : "je veux qu'un seul
 // abonnement sur l'app") : code 'classique' -- doit rester synchronisé avec
 // Plan::$code en base (voir backend/migrations/Version20261102090000.php,
-// qui désactive VIP/VIP annuel et laisse Classique, déjà à 9,99 €/mois,
-// comme seule formule active).
-const plan = { code: 'classique', price: '9,99 €', per: 'par mois' }
+// qui désactive VIP/VIP annuel et laisse Classique comme seule formule
+// active). Prix 7,99 €/mois (ajusté le 03/11/2026 pour correspondre
+// exactement au produit créé côté Whop -- voir Version20261103100000.php,
+// Plan::$priceCents est un simple affichage, jamais envoyé à Whop).
+const plan = { code: 'classique', price: '7,99 €', per: 'par mois' }
 
 const startingCheckout = ref(null)
 const errorMessage = ref('')

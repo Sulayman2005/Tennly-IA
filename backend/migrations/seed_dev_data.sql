@@ -3,7 +3,7 @@
 -- non rejoué contre un vrai serveur MySQL dans cet environnement).
 
 INSERT INTO plan (code, name, price_cents, currency, billing_period, active) VALUES
-  ('classique', 'Classique', 999, 'EUR', 'month', true),
+  ('classique', 'Classique', 799, 'EUR', 'month', true),
   ('vip', 'VIP', 4999, 'EUR', 'quarter', true),
   ('vip-annuel', 'VIP annuel', 19999, 'EUR', 'year', true);
 
