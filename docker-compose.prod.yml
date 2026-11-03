@@ -26,6 +26,8 @@ services:
       ML_SERVICE_PYTHON_BIN: "python3"
       STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY}"
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET}"
+      WHOP_API_KEY: "${WHOP_API_KEY}"
+      WHOP_WEBHOOK_SECRET: "${WHOP_WEBHOOK_SECRET}"
     volumes:
       - ./backend:/var/www/html/backend
       - ./ml-service:/var/www/html/ml-service
