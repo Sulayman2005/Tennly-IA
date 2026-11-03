@@ -46,7 +46,16 @@ const withdrawalWaiverAccepted = ref(false)
  */
 async function choosePlan() {
   if (!auth.isAuthenticated) {
-    router.push({ name: 'connexion', query: { redirect: route.fullPath } })
+    // autoPaywall=1 (03/11/2026, sur demande explicite "renvoie directement
+    // sur la page de paiement et pas sur la page se connecter encore") :
+    // signale à ConnexionView puis à MatchDetailView qu'il faut rouvrir ce
+    // popup tout de suite après connexion/inscription, sans repasser par le
+    // popup "débloquer l'analyse" ni l'écran versus -- voir ces deux fichiers
+    // pour la suite du mécanisme. La case de renonciation au droit de
+    // rétractation reste quand même à cocher manuellement ensuite (jamais
+    // pré-cochée, voir withdrawalWaiverAccepted plus haut) : on accélère le
+    // parcours, on ne saute jamais une étape légale.
+    router.push({ name: 'connexion', query: { redirect: route.fullPath, autoPaywall: '1' } })
     return
   }
 

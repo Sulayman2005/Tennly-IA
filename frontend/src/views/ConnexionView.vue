@@ -42,7 +42,20 @@ const explicitRedirect = computed(() => {
 // attendent déjà fetchCurrentUser() en interne, donc auth.isAdmin reflète le
 // bon compte au moment où cette fonction est appelée, juste après connexion.
 function postLoginTarget() {
-  return explicitRedirect.value ?? (auth.isAdmin ? '/admin' : '/matchs')
+  const target = explicitRedirect.value ?? (auth.isAdmin ? '/admin' : '/matchs')
+
+  // autoPaywall=1 (03/11/2026, sur demande explicite) : repasse ce marqueur
+  // sur l'URL de retour quand il vient de PaywallModal.vue, pour que
+  // MatchDetailView rouvre directement le popup de paiement sans repasser
+  // par le popup "débloquer l'analyse" ni l'écran versus -- voir ces deux
+  // fichiers. On ne le propage que si on a bien une page précise à
+  // retrouver (explicitRedirect), jamais vers /admin ou /matchs par défaut.
+  if (explicitRedirect.value && route.query.autoPaywall === '1') {
+    const separator = target.includes('?') ? '&' : '?'
+    return `${target}${separator}autoPaywall=1`
+  }
+
+  return target
 }
 
 async function submitLogin() {
