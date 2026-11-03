@@ -19,6 +19,7 @@ import CguView from '@/views/legal/CguView.vue'
 import CgvView from '@/views/legal/CgvView.vue'
 import LegalNoticeView from '@/views/legal/LegalNoticeView.vue'
 import PrivacyView from '@/views/legal/PrivacyView.vue'
+import NotFoundView from '@/views/NotFoundView.vue'
 
 // Correspondance directe avec le parcours principal décrit en section 5.2.1
 // du cahier des charges.
@@ -98,6 +99,13 @@ const router = createRouter({
       component: AdminSubscribersView,
       meta: { requiresAdmin: true, title: 'Abonnés (admin) | Tennly' },
     },
+
+    // Catch-all 404 (03/11/2026) : avant ça, toute URL non reconnue (lien
+    // mort, faute de frappe, ancien lien partagé) laissait vue-router ne
+    // matcher aucune route et afficher une page totalement blanche, sans
+    // navigation pour s'en sortir. Doit rester en dernier dans ce tableau
+    // (vue-router 4 matche dans l'ordre de déclaration).
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView, meta: { title: 'Page introuvable | Tennly', description: "Cette page n'existe pas sur Tennly." } },
   ],
 })
 
