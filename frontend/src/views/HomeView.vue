@@ -377,19 +377,23 @@ onMounted(async () => {
 // cette option plutot que de fournir ses propres fichiers de logos
 // officiels — voir .tour-mono ::after pour l'ecusson a double anneau.
 //
-// Vrais logos (04/11/2026, sur demande explicite, cette fois le client
-// fournit lui-meme les fichiers officiels — voir aussi le commentaire sur
-// .comp-badge plus bas, meme logique) : chaque rond affiche maintenant le
-// vrai logo (recadre/detoure a partir des fichiers fournis, voir
-// frontend/public/logos/) par-dessus la couleur signature qui sert de fond
-// (garde pour AO/ATP/US/WTA dont le logo est detoure en transparence ; RG/
-// Wimbledon/Monte-Carlo ont leur propre ecusson complet donc la couleur de
-// fond ne se voit pas derriere). 'GC' (Grand Chelem, categorie generique,
-// pas un tournoi precis) n'a pas de logo propre : garde en monogramme texte.
+// Vrais logos (04/11/2026, sur demande explicite, le client fournit
+// lui-meme les fichiers officiels — voir aussi le commentaire sur
+// .comp-badge plus bas, meme logique) : chaque rond affiche le vrai logo
+// (recadre/detoure a partir des fichiers fournis, voir frontend/public/
+// logos/) par-dessus une couleur de fond unie reprise directement du
+// logo source (garde pour AO/ATP/US/WTA dont le logo est detoure en
+// transparence ; RG/Wimbledon/Monte-Carlo ont leur propre ecusson complet
+// donc la couleur de fond ne se voit pas derriere).
+// Mise a jour (04/11/2026, 2e lot) : nouveaux fichiers logos (meilleure
+// resolution) envoyes par le client — logos remplaces, entree 'GC' (Grand
+// Chelem, categorie generique, pas un tournoi precis) retiree du ruban a
+// la demande du client, et les anciens degrades de couleur "invente" par
+// nous remplaces par la vraie couleur plate du logo fourni (plus de
+// gradient approxime).
 const tourMarquee = [
   { label: 'Circuit ATP', mono: 'ATP', cls: 'atp', logo: '/logos/atp.png' },
   { label: 'Circuit WTA', mono: 'WTA', cls: 'wta', logo: '/logos/wta.png' },
-  { label: 'Grand Chelem', mono: 'GC', cls: 'gc' },
   { label: 'Australian Open', mono: 'AO', cls: 'ao', logo: '/logos/ao.png' },
   { label: 'Roland-Garros', mono: 'RG', cls: 'rg', logo: '/logos/rg.png', logoFull: true },
   { label: 'Wimbledon', mono: 'W', cls: 'wm', logo: '/logos/wm.png', logoFull: true },
@@ -690,12 +694,14 @@ function toggleFaq(i) {
        qui apparaissait à cet endroit (les deux sections juste au-dessus/
        en-dessous n'ayant chacune que leur propre padding, sans rien entre les
        deux).
-       Fond vert retiré + monogrammes ajoutés (29/09/2026, sur demande
-       explicite "enlève le fond vert et met les logos") : le bandeau est
-       maintenant sur fond blanc, et chaque chip porte un rond coloré avec des
-       initiales (voir tourMarquee) au lieu d'un texte plat — même principe
-       que .comp-badge plus bas (pas de vraie image de logo protégée, une
-       couleur signature à la place). -->
+       Fond vert retiré (29/09/2026, sur demande explicite "enlève le fond
+       vert et met les logos") : le bandeau est sur fond blanc, chaque chip
+       porte un rond coloré. Vrais logos fournis par le client intégrés le
+       04/11/2026 (voir tourMarquee et le commentaire juste au-dessus dans
+       le script) — même principe que .comp-badge plus bas. Le `v-else`
+       textuel ci-dessous reste en filet de sécurité si une entrée sans
+       logo était un jour réajoutée (ex. "Grand Chelem", retiré du ruban à
+       la demande du client). -->
   <div class="tour-ribbon">
     <div class="tour-ribbon-track">
       <span v-for="t in tourMarquee" :key="t.label" class="tour-chip">
@@ -1746,14 +1752,15 @@ h3 {
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(15, 61, 62, 0.06);
 }
-/* Monogramme rond coloré (voir commentaire dans le template) : même principe
-   que .comp-badge b plus bas dans ce fichier (une couleur "signature" par
-   circuit/tournoi, jamais un vrai logo protégé), poussé plus loin (29/09/2026,
-   sur demande explicite) façon écusson/"seal" pour se rapprocher visuellement
-   d'un vrai logo : double anneau (blanc puis teinté) autour du rond, relief
-   intérieur (inset) et légère ombre portée, police condensée en petites
-   capitales façon wordmark plutôt qu'un simple aplat de couleur avec du texte
-   dessus. --ring fixe la teinte du second anneau, propre à chaque badge. */
+/* Rond écusson/"seal" (29/09/2026, sur demande explicite) : double anneau
+   (blanc puis teinté) autour du rond, relief intérieur (inset) et légère
+   ombre portée — même principe que .comp-badge b plus bas dans ce fichier.
+   À l'origine pensé pour un monogramme texte (police condensée en petites
+   capitales façon wordmark) ; depuis le 04/11/2026 chaque badge affiche le
+   vrai logo fourni par le client par-dessus (voir tourMarquee et
+   .tour-mono-img), le monogramme texte ne reste qu'en filet de sécurité
+   (v-else dans le template). --ring fixe la teinte du second anneau,
+   propre à chaque badge, prélevée sur la couleur réelle du logo. */
 .tour-mono {
   --ring: rgba(15, 61, 62, 0.3);
   position: relative;
@@ -1776,11 +1783,11 @@ h3 {
     inset 0 -2px 3px rgba(0, 0, 0, 0.3),
     0 3px 7px rgba(15, 25, 25, 0.16);
 }
-/* Largeur figee (04/11/2026, passe "vrais logos") : .tour-mono garde son
-   min-width/padding d'origine pour 'gc' (seul badge encore en monogramme
-   texte, "M1000" etc. pouvaient justifier un ovale) — mais chaque badge qui
-   affiche desormais une vraie image (voir .tour-mono-img) doit rester un
-   cercle parfait, jamais une pastille ovale. */
+/* Largeur figee (04/11/2026, passe "vrais logos") : chaque badge qui
+   affiche une vraie image (voir .tour-mono-img) reste un cercle parfait,
+   jamais une pastille ovale. 'gc' (Grand Chelem) a ete retire du ruban
+   (2e lot de logos, meme date) donc plus besoin de garder un gabarit
+   ovale a part pour un monogramme texte. */
 .tour-mono.atp,
 .tour-mono.wta,
 .tour-mono.ao,
@@ -1792,40 +1799,39 @@ h3 {
   padding: 0;
   overflow: hidden;
 }
+/* Couleurs de fond (04/11/2026, 2e lot de logos) : chaque teinte est
+   prelevee directement sur le fichier logo fourni par le client (couleur
+   plate unie, plus de dégradé invente par nous) — c'est ce qui sert de
+   fond derriere les logos detoures en transparence (AO/ATP/US/WTA). Pour
+   RG/Wimbledon/Monte-Carlo le logo est deja un ecusson circulaire complet
+   qui couvre tout le rond : la couleur de fond ne s'y voit pas, elle ne
+   sert que de teinte de secours/anneau. */
 .tour-mono.atp {
-  /* Bleu marine ATP (04/11/2026) : reprend la vraie couleur de marque du
-     logo officiel desormais affiche dedans (voir t.logo plus haut) — avant
-     ca, un vert choisi arbitrairement le temps qu'on n'avait que des
-     initiales, qui ne correspondait a aucune couleur reelle de l'ATP. */
-  --ring: rgba(20, 40, 90, 0.35);
-  background: linear-gradient(135deg, #142a5a, #24469a);
+  --ring: rgba(25, 25, 207, 0.32);
+  background: #1919cf;
 }
 .tour-mono.wta {
-  /* Violet WTA (04/11/2026) : reprend la vraie couleur de marque (le rose
-     precedent etait une approximation arbitraire avant d'avoir le vrai
-     logo, qui est en realite violet). */
-  --ring: rgba(90, 15, 190, 0.35);
-  background: linear-gradient(135deg, #7916d6, #4a0f8f);
-}
-.tour-mono.gc {
-  --ring: rgba(138, 109, 31, 0.32);
-  background: linear-gradient(135deg, #8a6d1f, #4a3b10);
+  /* Seule exception degradee : le fichier WTA fourni a lui-meme un fond en
+     degrade (vert clair -> vert fonce), repris tel quel aux couleurs
+     prelevees sur l'image. */
+  --ring: rgba(94, 206, 122, 0.32);
+  background: linear-gradient(135deg, #63d590, #5ece7a);
 }
 .tour-mono.ao {
-  --ring: rgba(15, 79, 168, 0.32);
-  background: linear-gradient(135deg, #0f4fa8, #1976d2);
+  --ring: rgba(64, 143, 210, 0.32);
+  background: #408fd2;
 }
 .tour-mono.rg {
-  --ring: rgba(193, 101, 46, 0.32);
-  background: linear-gradient(135deg, var(--clay), #b25a2e);
+  --ring: rgba(175, 102, 61, 0.32);
+  background: #af663d;
 }
 .tour-mono.wm {
-  --ring: rgba(31, 107, 58, 0.32);
-  background: linear-gradient(135deg, #1f6b3a, #2e7d32);
+  --ring: rgba(75, 46, 132, 0.32);
+  background: #4b2e84;
 }
 .tour-mono.us {
-  --ring: rgba(18, 58, 107, 0.32);
-  background: linear-gradient(135deg, #123a6b, #1d4e89);
+  --ring: rgba(12, 38, 133, 0.32);
+  background: #0c2685;
 }
 .tour-mono.m1000 {
   --ring: rgba(0, 70, 36, 0.32);
@@ -2117,20 +2123,20 @@ h3 {
   border-radius: 50%;
 }
 .comp-badge.ao b {
-  --ring: rgba(15, 79, 168, 0.32);
-  background: linear-gradient(135deg, #0f4fa8, #1976d2);
+  --ring: rgba(64, 143, 210, 0.32);
+  background: #408fd2;
 }
 .comp-badge.rg b {
-  --ring: rgba(193, 101, 46, 0.32);
-  background: linear-gradient(135deg, var(--clay), #b25a2e);
+  --ring: rgba(175, 102, 61, 0.32);
+  background: #af663d;
 }
 .comp-badge.wm b {
-  --ring: rgba(31, 107, 58, 0.32);
-  background: linear-gradient(135deg, #1f6b3a, #2e7d32);
+  --ring: rgba(75, 46, 132, 0.32);
+  background: #4b2e84;
 }
 .comp-badge.us b {
-  --ring: rgba(18, 58, 107, 0.32);
-  background: linear-gradient(135deg, #123a6b, #1d4e89);
+  --ring: rgba(12, 38, 133, 0.32);
+  background: #0c2685;
 }
 
 /* -- Exemple concret --
