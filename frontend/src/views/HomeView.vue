@@ -1395,7 +1395,15 @@ h3 {
    gris pour rester bien visible malgré sa discrétion, sur demande
    explicite. -- */
 .cta-free-sample-link {
-  display: inline-flex;
+  /* display:flex (pas inline-flex) + margin-top (04/11/2026, suite à
+     l'inline-flex ci-dessus) : en inline-flex, ce lien "remontait" sur la
+     même ligne que .cta-main dès qu'il y avait juste assez de largeur
+     disponible (constaté au format tablette, ~820px) — pile texte collé au
+     bouton, au lieu de rester toujours sur sa propre ligne en dessous comme
+     prévu (voir commentaire plus haut, "juste sous le bouton principal").
+     En display:flex (bloc), il repasse systématiquement à la ligne quelle
+     que soit la largeur disponible. */
+  display: flex;
   align-items: center;
   gap: 6px;
   margin-top: 14px;
