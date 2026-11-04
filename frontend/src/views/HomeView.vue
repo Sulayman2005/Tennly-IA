@@ -802,11 +802,12 @@ function toggleFaq(i) {
       <h2>Voici à quoi ressemble une analyse Tennly</h2>
     </div>
     <!-- Remplace le 04/11/2026 par une vraie video (sur demande explicite,
-         apres un premier essai en animation CSS en direct non retenu :
-         "nn moi je voulais une video pas ca") : la carte montre
-         l'enregistrement video de l'exemple d'analyse, toujours presente
-         comme un exemple (voir le titre de section ci-dessus), jamais
-         comme un vrai match du jour. -->
+         apres un premier essai en animation CSS en direct non retenu, puis
+         sur demande de montrer "quand il lance un match [...] le versus
+         [...] qui gagne [...] un match qui est deja termine" plutot qu'un
+         exemple fictif) : la video montre l'ecran "versus" puis le
+         resultat d'un VRAI match deja joue (Shelton bat Norrie, Paris,
+         donnees reelles du site), pas des chiffres inventes. -->
     <div class="example-panel">
       <video
         v-if="!reduceMotion"
@@ -822,7 +823,7 @@ function toggleFaq(i) {
         v-else
         class="example-demo-video"
         src="/images/demo-tennly-poster.png"
-        alt="Exemple d'analyse Tennly : Sinner donne a 64 % favori face a Alcaraz, avec les raisons detaillees."
+        alt="Analyse Tennly d'un match deja joue : Ben Shelton battait Cameron Norrie, donne favori a 59 % par le modele."
       />
     </div>
   </div>
