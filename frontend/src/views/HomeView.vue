@@ -805,9 +805,15 @@ function toggleFaq(i) {
          apres un premier essai en animation CSS en direct non retenu, puis
          sur demande de montrer "quand il lance un match [...] le versus
          [...] qui gagne [...] un match qui est deja termine" plutot qu'un
-         exemple fictif) : la video montre l'ecran "versus" puis le
-         resultat d'un VRAI match deja joue (Shelton bat Norrie, Paris,
-         donnees reelles du site), pas des chiffres inventes. -->
+         exemple fictif), puis etendue le meme jour (nouvelle demande :
+         montrer le clic sur "Lancer l'analyse", puis le clic sur un match
+         deja termine, comme une vraie video de prise en main plutot que
+         juste versus+resultat) : la video montre desormais 4 temps -
+         clic sur le bouton "Lancer l'analyse" du hero, clic sur une carte
+         de match (reprise fidele de MatchCard.vue), puis l'ecran "versus"
+         et enfin le resultat - d'un VRAI match deja joue (Shelton bat
+         Norrie, Paris, donnees reelles du site), pas des chiffres
+         inventes. Sans son, comme les versions precedentes. -->
     <div class="example-panel">
       <video
         v-if="!reduceMotion"
@@ -823,7 +829,7 @@ function toggleFaq(i) {
         v-else
         class="example-demo-video"
         src="/images/demo-tennly-poster.png"
-        alt="Analyse Tennly d'un match deja joue : Ben Shelton battait Cameron Norrie, donne favori a 59 % par le modele."
+        alt="Apercu Tennly : lancer une analyse, choisir un match deja joue, puis le versus et le resultat - Ben Shelton battait Cameron Norrie, donne favori a 59 % par le modele."
       />
     </div>
   </div>
