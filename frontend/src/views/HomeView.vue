@@ -250,30 +250,6 @@ const vReveal = {
   },
 }
 
-// Boucle "démo produit" de l'exemple d'analyse (04/11/2026, voir le
-// commentaire dans le <template> juste au-dessus de .example-panel) : ne
-// fait tourner la boucle CSS (animation-play-state, voir .in-view dans le
-// <style>) que pendant que la carte est réellement visible à l'écran —
-// comme une vidéo qui se mettrait en pause hors champ plutôt que de tourner
-// en continu même invisible.
-const vLoopVisible = {
-  mounted(el) {
-    if (typeof IntersectionObserver === 'undefined') {
-      el.classList.add('in-view')
-      return
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          el.classList.toggle('in-view', entry.isIntersecting)
-        })
-      },
-      { threshold: 0.2 },
-    )
-    io.observe(el)
-  },
-}
-
 // Chiffres réels de GET /api/stats (backend : HomeStatsSummary/HomeStatsProvider)
 // — remplace les valeurs fixes qui étaient codées en dur ici (voir l'ancien
 // TODO). `value: null` = pas encore assez de données (même principe "aucune
@@ -825,56 +801,29 @@ function toggleFaq(i) {
       <div class="eyebrow"><i></i>PAR EXEMPLE</div>
       <h2>Voici à quoi ressemble une analyse Tennly</h2>
     </div>
-    <!-- Restylé en carte sombre le 09/09/2026 (voir .example-panel) : même
-         langage visuel que le hero et la carte résultat plutôt qu'un simple
-         encart gris clair, avec un petit bandeau "Analyse prête" façon
-         aperçu produit. Toujours explicitement présenté comme un exemple
-         (voir le titre de section juste au-dessus, et l'étiquette
-         ci-dessous), jamais comme un vrai match du jour. -->
-    <!-- Boucle demo continue (04/11/2026, sur demande explicite : "mettre
-         une sorte de video avec animation qui montre le fonctionnement de
-         tennly") : plutot qu'un fichier video, la carte se rejoue en boucle
-         en CSS pur tant qu'elle est a l'ecran (voir vLoopVisible plus haut
-         dans le script, et les keyframes demo* dans le <style>). -->
-    <div class="example-panel" v-loop-visible>
-      <div class="example-tag">
-        <span class="example-match">Roland-Garros · Finale (exemple)</span>
-        <span class="example-status">
-          <span class="badge-loading"><i></i>Analyse en cours…</span>
-          <span class="badge-ready"><i></i>C'est prêt !</span>
-        </span>
-      </div>
-      <div class="duel" style="margin-bottom: 0; background: transparent">
-        <div class="p-card">
-          <div class="av">JS</div>
-          <div class="name">Jannik Sinner</div>
-          <div class="rank">N°1 mondial</div>
-          <div class="elo">Force sur terre battue : 2 118</div>
-        </div>
-        <div class="mid">
-          <div class="vslabel">CHANCES DE GAGNER</div>
-          <div class="gauge">
-            <svg width="150" height="150" viewBox="0 0 150 150">
-              <circle class="ring-bg" cx="75" cy="75" r="64" stroke-width="14" fill="none" />
-              <circle class="ring-fill" cx="75" cy="75" r="64" stroke-width="14" fill="none" />
-            </svg>
-            <div class="pct"><b>64 %</b><span>Sinner favori</span></div>
-          </div>
-        </div>
-        <div class="p-card right">
-          <div class="av" style="background: var(--blue)">CA</div>
-          <div class="name">Carlos Alcaraz</div>
-          <div class="rank">N°2 mondial</div>
-          <div class="elo">Force sur terre battue : 2 041</div>
-        </div>
-      </div>
-      <div class="why">
-        <ul>
-          <li class="why-item-1"><span class="tag ok">✓</span>Sinner est plus fort sur terre battue (+77 points).</li>
-          <li class="why-item-2"><span class="tag ok">✓</span>Il est en pleine forme depuis ses 8 derniers matchs.</li>
-          <li class="why-item-3"><span class="tag warn">!</span>Résultats déjà égaux entre eux (2 victoires chacun) — ça ne change rien.</li>
-        </ul>
-      </div>
+    <!-- Remplace le 04/11/2026 par une vraie video (sur demande explicite,
+         apres un premier essai en animation CSS en direct non retenu :
+         "nn moi je voulais une video pas ca") : la carte montre
+         l'enregistrement video de l'exemple d'analyse, toujours presente
+         comme un exemple (voir le titre de section ci-dessus), jamais
+         comme un vrai match du jour. -->
+    <div class="example-panel">
+      <video
+        v-if="!reduceMotion"
+        class="example-demo-video"
+        src="/videos/demo-tennly.mp4"
+        poster="/images/demo-tennly-poster.png"
+        autoplay
+        muted
+        loop
+        playsinline
+      ></video>
+      <img
+        v-else
+        class="example-demo-video"
+        src="/images/demo-tennly-poster.png"
+        alt="Exemple d'analyse Tennly : Sinner donne a 64 % favori face a Alcaraz, avec les raisons detaillees."
+      />
     </div>
   </div>
 
@@ -2113,346 +2062,25 @@ h3 {
 }
 
 /* -- Exemple concret --
-   Repensé en carte sombre le 09/09/2026 (voir le commentaire dans le
-   <template>) : même langage que le hero et la carte résultat de match,
-   avec un halo décoratif (--lime, jamais la couleur de surface d'un match
-   réel puisqu'il n'y en a pas ici) plutôt qu'un simple encart gris clair. */
+   Remplace le 04/11/2026 par une vraie video plutot qu'une boucle CSS en
+   direct (apres un premier essai en animation CSS en direct non retenu :
+   "nn moi je voulais une video pas ca") : la carte affiche l'enregistrement
+   video de l'exemple d'analyse, meme langage visuel sombre que le hero et
+   la carte resultat de match. */
 .example-panel {
   position: relative;
   overflow: hidden;
-  isolation: isolate;
-  background: linear-gradient(165deg, #10221f 0%, #050a09 78%);
   border-radius: 26px;
-  padding: 10px;
   box-shadow: var(--shadow-elevated);
+  aspect-ratio: 820 / 467;
+  background: linear-gradient(165deg, #10221f 0%, #050a09 78%);
 }
-.example-panel::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(650px 280px at 10% 0%, rgba(199, 255, 60, 0.12), transparent 60%);
-}
-.example-tag {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 18px 24px 6px;
-}
-.example-match {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.58);
-  letter-spacing: 0.01em;
-}
-/* -- Statut "Analyse en cours..." / "C'est pret !" (04/11/2026) --
-   Les deux badges sont superposes dans la meme cellule de grille
-   (grid-area: 1/1) et se croisent en fondu via les keyframes demoBadge*
-   plus bas (section "Boucle demo"), au lieu d'un seul texte fixe. */
-.example-status {
-  position: relative;
-  display: inline-grid;
-}
-.example-status .badge-loading,
-.example-status .badge-ready {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.example-status .badge-loading {
-  color: var(--amber);
-}
-.example-status .badge-ready {
-  color: var(--lime);
-}
-.example-status i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex: none;
-  animation: gentlePulseDot 1.8s ease-in-out infinite;
-}
-.badge-loading i {
-  background: var(--amber);
-  box-shadow: 0 0 0 3px rgba(255, 159, 10, 0.25);
-}
-.badge-ready i {
-  background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
-}
-@keyframes gentlePulseDot {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
-.duel {
-  display: grid;
-  grid-template-columns: 1fr 200px 1fr;
-  gap: 24px;
-  align-items: center;
-  border-radius: 26px;
-  padding: 26px 36px 36px;
-  color: #fff;
-}
-.p-card {
-  text-align: center;
-}
-.p-card .av {
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  margin: 0 auto 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 28px;
-  font-weight: 700;
-  background: var(--green);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
-}
-.p-card.right .av {
-  background: var(--blue);
-}
-.p-card .name {
-  font-size: 20px;
-  font-weight: 700;
-  color: #fff;
-}
-.p-card .rank {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 13px;
-  margin-top: 4px;
-}
-.p-card .elo {
-  margin-top: 10px;
-  font-size: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-variant-numeric: tabular-nums;
-}
-.mid {
-  text-align: center;
-}
-.mid .vslabel {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.55);
-  margin-bottom: 8px;
-  letter-spacing: 0.08em;
-}
-.gauge {
-  position: relative;
-  width: 150px;
-  height: 150px;
-  margin: 0 auto;
-}
-.gauge svg {
+.example-demo-video {
+  display: block;
   width: 100%;
   height: 100%;
-  transform: rotate(-90deg);
-}
-.gauge .ring-bg {
-  stroke: rgba(255, 255, 255, 0.14);
-}
-.gauge .ring-fill {
-  stroke: var(--lime);
-  stroke-dasharray: 402;
-  stroke-dashoffset: 402;
-  stroke-linecap: round;
-}
-.gauge .pct {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  /* Etat de depart de la boucle demo (voir plus bas) : masque tant que
-     .example-panel n'est pas .in-view, pour ne jamais flasher le resultat
-     final avant que l'animation n'ait eu la main. */
-  opacity: 0;
-  transform: scale(0.85);
-}
-.gauge .pct b {
-  font-size: 26px;
-  color: #fff;
-}
-.gauge .pct span {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.6);
-}
-.why {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 22px;
-  padding: 26px 32px 30px;
-  margin: 0 10px 10px;
-  backdrop-filter: blur(8px);
-}
-.why ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.why li {
-  display: flex;
-  gap: 12px;
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.why .tag {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  margin-top: 1px;
-}
-.why .tag.ok {
-  background: rgba(199, 255, 60, 0.18);
-  color: var(--lime);
-}
-.why .tag.warn {
-  background: rgba(255, 159, 10, 0.2);
-  color: var(--amber);
-}
-.example-panel .why li {
-  /* Etat de depart de la boucle demo : masque jusqu'a ce que son tour
-     vienne (voir demoWhyItem1/2/3 ci-dessous). */
-  opacity: 0;
-  transform: translateY(8px);
-}
-
-/* -- Boucle demo "exemple d'analyse" (04/11/2026) --
-   Remplace l'ancienne revelation ponctuelle au scroll (ex. .duel.is-visible
-   .ring-fill) par une boucle continue en CSS pur, jouee tant que
-   .example-panel est visible a l'ecran (classe .in-view, voir vLoopVisible
-   dans le <script>) : jauge qui se remplit, badge de statut qui bascule
-   "Analyse en cours..." -> "C'est pret !", points qui se cochent un par un,
-   puis retour au debut. Une sorte de mini-video du fonctionnement de
-   Tennly, sans fichier video a heberger. Duree totale 9s partagee par
-   toutes les animations ci-dessous, pour qu'elles restent synchronisees
-   entre elles sans avoir a jongler avec des animation-delay. */
-.example-panel .ring-fill,
-.example-panel .pct,
-.example-panel .badge-loading,
-.example-panel .badge-ready,
-.example-panel .why li {
-  animation-play-state: paused;
-}
-.example-panel.in-view .ring-fill {
-  animation: demoRingFill 9s ease infinite;
-  animation-play-state: running;
-}
-.example-panel.in-view .pct {
-  animation: demoPctIn 9s ease infinite;
-  animation-play-state: running;
-}
-.example-panel.in-view .badge-loading {
-  animation: demoBadgeLoading 9s ease infinite;
-  animation-play-state: running;
-}
-.example-panel.in-view .badge-ready {
-  animation: demoBadgeReady 9s ease infinite;
-  animation-play-state: running;
-}
-.example-panel.in-view .why li.why-item-1 {
-  animation: demoWhyItem1 9s ease infinite;
-  animation-play-state: running;
-}
-.example-panel.in-view .why li.why-item-2 {
-  animation: demoWhyItem2 9s ease infinite;
-  animation-play-state: running;
-}
-.example-panel.in-view .why li.why-item-3 {
-  animation: demoWhyItem3 9s ease infinite;
-  animation-play-state: running;
-}
-@keyframes demoRingFill {
-  0%, 8% { stroke-dashoffset: 402; }
-  30%, 86% { stroke-dashoffset: 145; }
-  96%, 100% { stroke-dashoffset: 402; }
-}
-@keyframes demoPctIn {
-  0%, 32% { opacity: 0; transform: scale(0.85); }
-  40%, 86% { opacity: 1; transform: scale(1); }
-  93%, 100% { opacity: 0; transform: scale(0.85); }
-}
-@keyframes demoBadgeLoading {
-  0%, 26% { opacity: 1; }
-  33%, 89% { opacity: 0; }
-  95%, 100% { opacity: 1; }
-}
-@keyframes demoBadgeReady {
-  0%, 30% { opacity: 0; }
-  36%, 87% { opacity: 1; }
-  93%, 100% { opacity: 0; }
-}
-@keyframes demoWhyItem1 {
-  0%, 36% { opacity: 0; transform: translateY(8px); }
-  43%, 88% { opacity: 1; transform: translateY(0); }
-  94%, 100% { opacity: 0; transform: translateY(8px); }
-}
-@keyframes demoWhyItem2 {
-  0%, 44% { opacity: 0; transform: translateY(8px); }
-  51%, 88% { opacity: 1; transform: translateY(0); }
-  94%, 100% { opacity: 0; transform: translateY(8px); }
-}
-@keyframes demoWhyItem3 {
-  0%, 52% { opacity: 0; transform: translateY(8px); }
-  59%, 88% { opacity: 1; transform: translateY(0); }
-  94%, 100% { opacity: 0; transform: translateY(8px); }
-}
-/* Confort de lecture : pas d'animation, tout l'exemple affiche directement
-   son etat final (jauge remplie, "C'est pret !", les 3 points visibles). */
-@media (prefers-reduced-motion: reduce) {
-  .example-panel .ring-fill,
-  .example-panel .pct,
-  .example-panel .badge-loading,
-  .example-panel .badge-ready,
-  .example-panel .why li {
-    animation: none !important;
-  }
-  .example-panel .ring-fill {
-    stroke-dashoffset: 145;
-  }
-  .example-panel .pct {
-    opacity: 1;
-    transform: scale(1);
-  }
-  .example-panel .badge-loading {
-    display: none;
-  }
-  .example-panel .badge-ready {
-    opacity: 1;
-  }
-  .example-panel .why li {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  object-fit: cover;
+  border-radius: inherit;
 }
 
 /* -- Fonctionnalités -- */
@@ -2927,17 +2555,6 @@ h3 {
   .band-inner {
     padding: 0 20px;
   }
-  .duel {
-    grid-template-columns: 1fr;
-    padding: 28px 24px;
-    gap: 20px;
-  }
-  .mid {
-    order: -1;
-  }
-  .why {
-    padding: 24px 22px;
-  }
   .section-head h2 {
     font-size: 26px;
   }
@@ -2975,15 +2592,6 @@ h3 {
   }
   .section-head p {
     font-size: 14.5px;
-  }
-  .p-card .av {
-    width: 68px;
-    height: 68px;
-    font-size: 22px;
-  }
-  .gauge {
-    width: 120px;
-    height: 120px;
   }
   .stats-band {
     grid-template-columns: 1fr 1fr;
