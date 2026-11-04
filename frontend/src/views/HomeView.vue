@@ -369,36 +369,32 @@ onMounted(async () => {
 
 // Bandeau défilant "façon Visifoot" sous le hero (17/09/2026, sur demande
 // explicite) : uniquement des noms réels de circuits/tournois déjà utilisés
-// ailleurs sur cette page (section Couverture plus bas) — pas de vrai logo
-// officiel (marque déposée de chaque organisation, droits distincts d'une
-// simple mention textuelle) tant qu'on n'a pas d'accord avec ces
-// organisations.
+// ailleurs sur cette page (section Couverture plus bas).
 //
-// Passe "avec les logos" (29/09/2026, sur demande explicite) : toujours pas
-// de vraie image de logo protégée (même raison qu'au-dessus — voir aussi le
-// commentaire sur .comp-badge plus bas dans ce fichier, qui applique déjà
-// exactement ce principe), mais chaque chip a maintenant son propre
-// "monogramme" — un rond coloré avec les initiales, dans la couleur
-// signature du circuit/tournoi — plutôt qu'un simple texte plat, pour se
-// rapprocher visuellement d'un logo sans en reprendre un vrai.
+// Passe "avec les logos" (29/09/2026, sur demande explicite) : d'abord un
+// monogramme (rond colore + initiales) plutot qu'un vrai logo protege
+// (marque deposee de chaque organisation), le client ayant alors choisi
+// cette option plutot que de fournir ses propres fichiers de logos
+// officiels — voir .tour-mono ::after pour l'ecusson a double anneau.
 //
-// Repasse "encore plus proche d'un vrai logo" (29/09/2026, sur demande
-// explicite, le client a choisi cette option plutôt que de fournir ses
-// propres fichiers de logos officiels) : le rond devient un écusson à double
-// anneau (voir .tour-mono ::after) façon "seal" d'un vrai badge de
-// compétition, dans une police condensée façon wordmark. Le libellé à côté du
-// rond ATP/WTA ne répète plus le sigle du rond (qui suffisait déjà à
-// l'identifier) pour éviter le doublon visuel signalé par le client
-// ("ATP ATP").
+// Vrais logos (04/11/2026, sur demande explicite, cette fois le client
+// fournit lui-meme les fichiers officiels — voir aussi le commentaire sur
+// .comp-badge plus bas, meme logique) : chaque rond affiche maintenant le
+// vrai logo (recadre/detoure a partir des fichiers fournis, voir
+// frontend/public/logos/) par-dessus la couleur signature qui sert de fond
+// (garde pour AO/ATP/US/WTA dont le logo est detoure en transparence ; RG/
+// Wimbledon/Monte-Carlo ont leur propre ecusson complet donc la couleur de
+// fond ne se voit pas derriere). 'GC' (Grand Chelem, categorie generique,
+// pas un tournoi precis) n'a pas de logo propre : garde en monogramme texte.
 const tourMarquee = [
-  { label: 'Circuit ATP', mono: 'ATP', cls: 'atp' },
-  { label: 'Circuit WTA', mono: 'WTA', cls: 'wta' },
+  { label: 'Circuit ATP', mono: 'ATP', cls: 'atp', logo: '/logos/atp.png' },
+  { label: 'Circuit WTA', mono: 'WTA', cls: 'wta', logo: '/logos/wta.png' },
   { label: 'Grand Chelem', mono: 'GC', cls: 'gc' },
-  { label: 'Australian Open', mono: 'AO', cls: 'ao' },
-  { label: 'Roland-Garros', mono: 'RG', cls: 'rg' },
-  { label: 'Wimbledon', mono: 'W', cls: 'wm' },
-  { label: 'US Open', mono: 'US', cls: 'us' },
-  { label: 'Masters 1000', mono: 'M1000', cls: 'm1000' },
+  { label: 'Australian Open', mono: 'AO', cls: 'ao', logo: '/logos/ao.png' },
+  { label: 'Roland-Garros', mono: 'RG', cls: 'rg', logo: '/logos/rg.png', logoFull: true },
+  { label: 'Wimbledon', mono: 'W', cls: 'wm', logo: '/logos/wm.png', logoFull: true },
+  { label: 'US Open', mono: 'US', cls: 'us', logo: '/logos/us.png' },
+  { label: 'Masters 1000', mono: 'M1000', cls: 'm1000', logo: '/logos/m1000.png', logoFull: true },
 ]
 
 onUnmounted(() => {
@@ -703,11 +699,17 @@ function toggleFaq(i) {
   <div class="tour-ribbon">
     <div class="tour-ribbon-track">
       <span v-for="t in tourMarquee" :key="t.label" class="tour-chip">
-        <b class="tour-mono" :class="t.cls">{{ t.mono }}</b>
+        <b class="tour-mono" :class="t.cls">
+          <img v-if="t.logo" :src="t.logo" :alt="t.label" class="tour-mono-img" :class="{ 'is-full': t.logoFull }" />
+          <template v-else>{{ t.mono }}</template>
+        </b>
         {{ t.label }}
       </span>
       <span v-for="t in tourMarquee" :key="t.label + '-dup'" class="tour-chip">
-        <b class="tour-mono" :class="t.cls">{{ t.mono }}</b>
+        <b class="tour-mono" :class="t.cls">
+          <img v-if="t.logo" :src="t.logo" :alt="t.label" class="tour-mono-img" :class="{ 'is-full': t.logoFull }" />
+          <template v-else>{{ t.mono }}</template>
+        </b>
         {{ t.label }}
       </span>
     </div>
@@ -771,12 +773,14 @@ function toggleFaq(i) {
       </div>
     </div>
     <!-- "Logos" des compétitions (17/09/2026, sur demande explicite du CEO,
-         "façon Visifoot") : pas de vraie image de logo officiel (ATP/Grand
-         Chelem) réutilisée ici — on n'a pas les droits sur ces marques
-         déposées, contrairement à une photo de terrain générique. À la
-         place, un bandeau de "blasons" texte, un par Grand Chelem réel,
-         avec la couleur signature de chaque tournoi — même esprit visuel
-         qu'un bandeau de logos, sans utiliser de vraie image protégée. -->
+         "façon Visifoot") : d'abord un bandeau de "blasons" texte (pas de
+         vraie image de logo officiel réutilisée, pas les droits sur ces
+         marques déposées) — même couleur signature par tournoi.
+         Vrais logos (04/11/2026, sur demande explicite, le client fournit
+         cette fois ses propres fichiers de logos officiels, voir
+         frontend/public/logos/) : chaque <b> affiche maintenant le vrai
+         logo recadré/détouré par-dessus la couleur signature qui lui sert
+         de fond (voir .comp-badge b plus bas). -->
     <!-- Badges cliquables (05/10/2026, demande CEO relayée par Meshach :
          "bouton clicable pour chaque tournois") — RouterLink plutôt qu'une
          simple balise span, mêmes classes donc même rendu (les couleurs
@@ -788,10 +792,10 @@ function toggleFaq(i) {
          et affiche un état "pas encore de données" plutôt qu'une erreur
          tant qu'aucun match de l'édition en cours n'est encore importé. -->
     <div class="comp-row" v-reveal="280">
-      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Australian Open' } }" class="comp-badge ao"><b>AO</b>Australian Open</RouterLink>
-      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Roland-Garros' } }" class="comp-badge rg"><b>RG</b>Roland-Garros</RouterLink>
-      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Wimbledon' } }" class="comp-badge wm"><b>W</b>Wimbledon</RouterLink>
-      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'US Open' } }" class="comp-badge us"><b>US</b>US Open</RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Australian Open' } }" class="comp-badge ao"><b><img src="/logos/ao.png" alt="" class="comp-badge-img" /></b>Australian Open</RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Roland-Garros' } }" class="comp-badge rg"><b><img src="/logos/rg.png" alt="" class="comp-badge-img is-full" /></b>Roland-Garros</RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Wimbledon' } }" class="comp-badge wm"><b><img src="/logos/wm.png" alt="" class="comp-badge-img is-full" /></b>Wimbledon</RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'US Open' } }" class="comp-badge us"><b><img src="/logos/us.png" alt="" class="comp-badge-img" /></b>US Open</RouterLink>
     </div>
   </div>
 
@@ -1772,13 +1776,36 @@ h3 {
     inset 0 -2px 3px rgba(0, 0, 0, 0.3),
     0 3px 7px rgba(15, 25, 25, 0.16);
 }
+/* Largeur figee (04/11/2026, passe "vrais logos") : .tour-mono garde son
+   min-width/padding d'origine pour 'gc' (seul badge encore en monogramme
+   texte, "M1000" etc. pouvaient justifier un ovale) — mais chaque badge qui
+   affiche desormais une vraie image (voir .tour-mono-img) doit rester un
+   cercle parfait, jamais une pastille ovale. */
+.tour-mono.atp,
+.tour-mono.wta,
+.tour-mono.ao,
+.tour-mono.rg,
+.tour-mono.wm,
+.tour-mono.us,
+.tour-mono.m1000 {
+  width: 36px;
+  padding: 0;
+  overflow: hidden;
+}
 .tour-mono.atp {
-  --ring: rgba(15, 61, 62, 0.35);
-  background: linear-gradient(135deg, var(--green), var(--green2));
+  /* Bleu marine ATP (04/11/2026) : reprend la vraie couleur de marque du
+     logo officiel desormais affiche dedans (voir t.logo plus haut) — avant
+     ca, un vert choisi arbitrairement le temps qu'on n'avait que des
+     initiales, qui ne correspondait a aucune couleur reelle de l'ATP. */
+  --ring: rgba(20, 40, 90, 0.35);
+  background: linear-gradient(135deg, #142a5a, #24469a);
 }
 .tour-mono.wta {
-  --ring: rgba(166, 55, 124, 0.32);
-  background: linear-gradient(135deg, #a6377c, #7a2a5c);
+  /* Violet WTA (04/11/2026) : reprend la vraie couleur de marque (le rose
+     precedent etait une approximation arbitraire avant d'avoir le vrai
+     logo, qui est en realite violet). */
+  --ring: rgba(90, 15, 190, 0.35);
+  background: linear-gradient(135deg, #7916d6, #4a0f8f);
 }
 .tour-mono.gc {
   --ring: rgba(138, 109, 31, 0.32);
@@ -1801,8 +1828,30 @@ h3 {
   background: linear-gradient(135deg, #123a6b, #1d4e89);
 }
 .tour-mono.m1000 {
-  --ring: rgba(74, 47, 122, 0.32);
-  background: linear-gradient(135deg, #4a2f7a, #2c1b4d);
+  --ring: rgba(0, 70, 36, 0.32);
+  background: linear-gradient(135deg, #004624, #00140a);
+}
+/* Image du vrai logo (04/11/2026) a l'interieur du rond/ecusson existant
+   (voir .tour-mono plus haut pour l'anneau double deja en place) : deux
+   traitements selon le fichier fourni —
+   - detoure en transparence (AO/US/ATP/WTA) : "contain" + marge, la couleur
+     de fond du badge (voir les regles .tour-mono.xx ci-dessus) reste visible
+     tout autour, comme un vrai sceau colore.
+   - ecusson complet deja circulaire (RG/Wimbledon/Monte-Carlo, voir
+     logoFull) : "cover" plein cadre, la couleur de fond ne se voit pas
+     derriere (le logo a deja sa propre teinte de fond). */
+.tour-mono-img {
+  width: 66%;
+  height: 66%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
+.tour-mono-img.is-full {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 /* -- Séparateur décoratif entre deux sections -- */
@@ -2027,18 +2076,21 @@ h3 {
 /* Écusson/"seal" (29/09/2026, sur demande explicite, même passe que
    .tour-mono plus haut dans ce fichier — pour que les deux endroits de la
    page qui montrent ces badges restent visuellement cohérents entre eux) :
-   double anneau blanc puis teinté, relief intérieur et légère ombre portée,
-   plutôt qu'un simple rond plat — toujours une couleur "signature" par
-   tournoi, jamais son vrai logo (voir le commentaire dans le <template>).
-   --ring fixe la teinte du second anneau, propre à chaque tournoi. */
+   double anneau blanc puis teinté, relief intérieur et légère ombre portée.
+   --ring fixe la teinte du second anneau, propre à chaque tournoi.
+   Vrai logo (04/11/2026) : width fixe + overflow hidden ajoutés (plus de
+   min-width/padding texte) pour que le cercle reste parfait maintenant que
+   chacun des 4 Grand Chelems affiche son vrai logo (voir .comp-badge-img et
+   le commentaire dans le <template>) plutôt que ses initiales. */
 .comp-badge b {
   --ring: rgba(15, 61, 62, 0.3);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
+  width: 30px;
   height: 30px;
-  padding: 0 6px;
+  padding: 0;
+  overflow: hidden;
   border-radius: 50%;
   color: #fff;
   font-size: 11.5px;
@@ -2050,6 +2102,19 @@ h3 {
     inset 0 1px 1px rgba(255, 255, 255, 0.4),
     inset 0 -2px 3px rgba(0, 0, 0, 0.3),
     0 3px 7px rgba(15, 25, 25, 0.16);
+}
+.comp-badge-img {
+  width: 66%;
+  height: 66%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+.comp-badge-img.is-full {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 .comp-badge.ao b {
   --ring: rgba(15, 79, 168, 0.32);
