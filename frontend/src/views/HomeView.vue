@@ -1290,6 +1290,12 @@ h3 {
   text-transform: uppercase;
   color: var(--green);
   margin: 0 0 14px;
+  /* Responsive (04/11/2026) : sans flex-wrap, un libellé un peu long (ex.
+     "TENNIS · ANALYSE PRO, DONNÉES RÉELLES" dans le hero) dépassait du
+     viewport sur mobile au lieu de passer à la ligne — invisible ensuite à
+     cause de l'overflow-x:hidden global (voir tokens.css). */
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 .eyebrow i {
   width: 6px;
@@ -1310,6 +1316,7 @@ h3 {
   color: var(--lime);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
   animation: fadeUp 0.6s 0.1s ease both;
+  text-align: center;
 }
 .hero-content h1 {
   font-size: 58px;
@@ -1401,6 +1408,14 @@ h3 {
   cursor: pointer;
   transition: text-decoration-color 0.2s, opacity 0.2s;
   animation: fadeUp 0.6s 0.95s ease both;
+  /* Responsive (04/11/2026) : noms de joueurs + texte ("Essayer un match
+     gratuit — X vs Y") pouvaient dépasser du viewport sur mobile, le lien
+     entier restant sur une seule ligne faute de flex-wrap. */
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 100%;
+  row-gap: 2px;
 }
 .cta-free-sample-link:hover {
   text-decoration-color: var(--lime);
@@ -1496,6 +1511,12 @@ h3 {
   font-size: 14px;
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
+  /* Responsive (04/11/2026), même raison que .eyebrow/.cta-free-sample-link
+     juste au-dessus : le libellé d'une stat ("de pronostics justes ces 3
+     derniers mois") pouvait dépasser du viewport sur mobile. */
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
 }
 .hero-stats .hs b {
   font-size: 20px;
