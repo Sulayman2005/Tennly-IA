@@ -41,6 +41,8 @@ const NAV = [
   { name: 'admin-dashboard', to: '/admin', label: 'Tableau de bord', match: ['admin-dashboard'] },
   { name: 'admin-matches', to: '/admin/matchs', label: 'Modèle', match: ['admin-matches', 'admin-match-analysis'] },
   { name: 'admin-subscribers', to: '/admin/abonnes', label: 'Abonnés', match: ['admin-subscribers'] },
+  // Modération des avis clients (04/11/2026) — voir AdminReviewsView.vue.
+  { name: 'admin-reviews', to: '/admin/avis', label: 'Avis', match: ['admin-reviews'] },
 ]
 
 // Refonte "sidebar" (15/09/2026) : la navigation admin passe d'une barre de

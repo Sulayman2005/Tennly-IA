@@ -191,6 +191,49 @@ export const api = {
     })
   },
 
+  /**
+   * GET /api/reviews — avis approuvés (section "Communauté", HomeView.vue)
+   * si appelé sans être connecté admin ; TOUS les avis (pending/approved/
+   * rejected) si appelé par un compte ROLE_ADMIN (voir
+   * PublishedReviewExtension côté backend) — utilisé tel quel par
+   * AdminReviewsView.vue pour la modération.
+   */
+  async getReviews() {
+    const data = await request('/api/reviews?itemsPerPage=100', { auth: true })
+    return data['hydra:member'] ?? data['member'] ?? data
+  },
+
+  /**
+   * POST /api/reviews — dépôt d'un avis public (formulaire "Laisser un
+   * avis", HomeView.vue). Public (`auth: false`) : n'importe quel visiteur
+   * peut déposer un avis, pas de compte requis (voir
+   * SubmitReviewController côté backend). `website` est le champ honeypot,
+   * toujours vide pour un vrai visiteur (voir le formulaire, input masqué).
+   */
+  async submitReview({ authorName, rating, comment, website = '' }) {
+    return request('/api/reviews', {
+      method: 'POST',
+      body: { authorName, rating, comment, website },
+      headers: { 'Content-Type': 'application/json' },
+      auth: false,
+    })
+  },
+
+  /** POST /api/admin/reviews/{id}/approve — back-office, page "Avis". */
+  async approveReview(id) {
+    return request(`/api/admin/reviews/${id}/approve`, { method: 'POST' })
+  },
+
+  /** POST /api/admin/reviews/{id}/reject — back-office, page "Avis". */
+  async rejectReview(id) {
+    return request(`/api/admin/reviews/${id}/reject`, { method: 'POST' })
+  },
+
+  /** DELETE /api/admin/reviews/{id} — back-office, page "Avis". */
+  async deleteReview(id) {
+    return request(`/api/admin/reviews/${id}`, { method: 'DELETE' })
+  },
+
   logout() {
     clearTokens()
   },

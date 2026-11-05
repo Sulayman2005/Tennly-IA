@@ -11,6 +11,7 @@ import AdminDashboardView from '@/views/admin/AdminDashboardView.vue'
 import AdminMatchesView from '@/views/admin/AdminMatchesView.vue'
 import AdminMatchAnalysisView from '@/views/admin/AdminMatchAnalysisView.vue'
 import AdminSubscribersView from '@/views/admin/AdminSubscribersView.vue'
+import AdminReviewsView from '@/views/admin/AdminReviewsView.vue'
 import ModelReliabilityView from '@/views/ModelReliabilityView.vue'
 import PlayerListView from '@/views/PlayerListView.vue'
 import PlayerProfileView from '@/views/PlayerProfileView.vue'
@@ -98,6 +99,14 @@ const router = createRouter({
       name: 'admin-subscribers',
       component: AdminSubscribersView,
       meta: { requiresAdmin: true, title: 'Abonnés (admin) | Tennly' },
+    },
+    // Modération des avis clients (04/11/2026) — voir ApproveReviewController/
+    // RejectReviewController/DeleteReviewController côté backend.
+    {
+      path: '/admin/avis',
+      name: 'admin-reviews',
+      component: AdminReviewsView,
+      meta: { requiresAdmin: true, title: 'Avis (admin) | Tennly' },
     },
 
     // Catch-all 404 (03/11/2026) : avant ça, toute URL non reconnue (lien

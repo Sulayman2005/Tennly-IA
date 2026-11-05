@@ -46,6 +46,10 @@ final class RateLimitSubscriber implements EventSubscriberInterface
         '/api/register' => [5, 3600],          // 5 inscriptions / heure / IP
         '/api/forgot-password' => [5, 3600],   // 5 demandes / heure / IP
         '/api/reset-password' => [10, 3600],   // 10 essais / heure / IP
+        // Avis clients (04/11/2026, voir SubmitReviewController) : public,
+        // sans compte requis — complète le honeypot déjà en place côté
+        // contrôleur contre un script qui enchaînerait les dépôts.
+        '/api/reviews' => [5, 3600],           // 5 avis / heure / IP
     ];
 
     public function __construct(

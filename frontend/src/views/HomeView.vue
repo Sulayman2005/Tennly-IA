@@ -529,6 +529,76 @@ const openFaqIndex = ref(0)
 function toggleFaq(i) {
   openFaqIndex.value = openFaqIndex.value === i ? null : i
 }
+
+// Avis clients (04/11/2026, demande explicite, remplace le placeholder
+// honnête "les vrais avis arriveront ici bientôt") : formulaire public
+// (n'importe quel visiteur peut déposer un avis, pas de compte requis) +
+// liste des avis déjà APPROUVÉS par un admin (voir ApproveReviewController
+// côté backend, back-office "Avis") — volontairement PAS de faux avis
+// écrits par nous pour remplir la section, voir Review.php pour le
+// contexte complet. GET /api/reviews renvoie déjà uniquement les avis
+// approuvés pour un visiteur non connecté (PublishedReviewExtension),
+// donc aucun filtre supplémentaire n'est nécessaire ici.
+const reviews = ref([])
+const reviewsLoading = ref(true)
+async function loadReviews() {
+  try {
+    reviews.value = await api.getReviews()
+  } catch {
+    // Page d'accueil : un échec de chargement des avis ne doit jamais
+    // empêcher le reste de la page de s'afficher, on retombe simplement
+    // sur l'état "aucun avis" (voir le <template>).
+    reviews.value = []
+  } finally {
+    reviewsLoading.value = false
+  }
+}
+onMounted(loadReviews)
+
+const reviewAverage = computed(() => {
+  if (reviews.value.length === 0) return null
+  const sum = reviews.value.reduce((acc, r) => acc + r.rating, 0)
+  return sum / reviews.value.length
+})
+
+function reviewDateLabel(iso) {
+  return iso ? new Date(iso).toLocaleDateString('fr-FR', { dateStyle: 'long' }) : ''
+}
+
+// Formulaire "Laisser un avis" — `website` est le champ honeypot (voir
+// SubmitReviewController côté backend) : un champ caché hors écran dans le
+// <template>, qu'un visiteur humain ne remplit jamais.
+const reviewForm = reactive({ authorName: '', rating: 0, comment: '', website: '' })
+const reviewHoverRating = ref(0)
+const reviewSubmitting = ref(false)
+const reviewSubmitState = ref(null) // null | 'success' | 'error'
+const reviewSubmitMessage = ref('')
+
+async function submitReview() {
+  if (reviewSubmitting.value) return
+
+  if (!reviewForm.authorName.trim() || reviewForm.rating < 1 || reviewForm.comment.trim().length < 10) {
+    reviewSubmitState.value = 'error'
+    reviewSubmitMessage.value = 'Indique ton nom, une note (1 à 5 étoiles) et un avis d\'au moins 10 caractères.'
+    return
+  }
+
+  reviewSubmitting.value = true
+  reviewSubmitState.value = null
+  try {
+    const res = await api.submitReview({ ...reviewForm })
+    reviewSubmitState.value = 'success'
+    reviewSubmitMessage.value = res?.detail || 'Merci, ton avis a bien été envoyé. Il sera visible après validation.'
+    reviewForm.authorName = ''
+    reviewForm.rating = 0
+    reviewForm.comment = ''
+  } catch (e) {
+    reviewSubmitState.value = 'error'
+    reviewSubmitMessage.value = e?.message || "Impossible d'envoyer ton avis pour le moment, réessaie plus tard."
+  } finally {
+    reviewSubmitting.value = false
+  }
+}
 </script>
 
 <template>
@@ -1003,16 +1073,100 @@ function toggleFaq(i) {
     </div>
   </div>
 
-  <!-- ================= AVIS (emplacement honnête, pas de faux témoignages) ================= -->
+  <!-- ================= AVIS (04/11/2026, vrai formulaire public + modération
+       manuelle avant publication — voir Review.php côté backend pour le
+       contexte complet sur pourquoi aucun faux avis n'est écrit ici) ================= -->
   <div class="section">
     <div class="section-head center" v-reveal>
       <div class="eyebrow" style="justify-content: center"><i></i>COMMUNAUTÉ</div>
-      <h2>Les avis arrivent bientôt</h2>
+      <h2>Ce que les joueurs en pensent</h2>
+      <p v-if="reviewAverage" class="review-average">
+        <span class="stars" aria-hidden="true">
+          <svg v-for="n in 5" :key="n" :class="{ filled: n <= Math.round(reviewAverage) }" class="star-icon" viewBox="0 0 24 24">
+            <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
+          </svg>
+        </span>
+        {{ reviewAverage.toFixed(1) }}/5 sur {{ reviews.length }} avis
+      </p>
     </div>
-    <div class="proof-placeholder" v-reveal="80">
+
+    <p v-if="reviewsLoading" class="reviews-loading">Chargement des avis…</p>
+
+    <div v-else-if="reviews.length === 0" class="proof-placeholder" v-reveal="80">
       <div class="icon">💬</div>
       <strong>On vient tout juste de commencer</strong>
-      <span>Les vrais avis arriveront ici bientôt.</span>
+      <span>Sois le ou la première à laisser un avis ci-dessous.</span>
+    </div>
+
+    <div v-else class="review-grid" v-reveal="80">
+      <div v-for="r in reviews" :key="r.id" class="review-card">
+        <div class="review-stars" aria-hidden="true">
+          <svg v-for="n in 5" :key="n" :class="{ filled: n <= r.rating }" class="star-icon" viewBox="0 0 24 24">
+            <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
+          </svg>
+        </div>
+        <p class="review-comment">{{ r.comment }}</p>
+        <div class="review-meta">
+          <strong>{{ r.authorName }}</strong>
+          <span>{{ reviewDateLabel(r.createdAt) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="review-form-wrap" v-reveal="100">
+      <h3>Laisser un avis</h3>
+      <form class="review-form" @submit.prevent="submitReview" novalidate>
+        <div class="review-form-row">
+          <label class="review-field">
+            Ton nom ou pseudo
+            <input type="text" v-model="reviewForm.authorName" maxlength="80" placeholder="Ex. Camille" required />
+          </label>
+          <div class="review-field">
+            Ta note
+            <div class="star-picker" role="radiogroup" aria-label="Note de 1 à 5 étoiles">
+              <button
+                v-for="n in 5"
+                :key="n"
+                type="button"
+                class="star-btn"
+                :class="{ filled: n <= (reviewHoverRating || reviewForm.rating) }"
+                role="radio"
+                :aria-checked="reviewForm.rating === n"
+                :aria-label="n + ' étoile' + (n > 1 ? 's' : '')"
+                @click="reviewForm.rating = n"
+                @mouseenter="reviewHoverRating = n"
+                @mouseleave="reviewHoverRating = 0"
+              >
+                <svg class="star-icon" viewBox="0 0 24 24">
+                  <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <label class="review-field">
+          Ton avis
+          <textarea
+            v-model="reviewForm.comment"
+            maxlength="800"
+            rows="4"
+            placeholder="Qu'est-ce que tu as pensé de Tennly ?"
+            required
+          ></textarea>
+        </label>
+        <!-- Honeypot anti-spam (voir SubmitReviewController côté backend) :
+             masqué hors écran, jamais rempli par un visiteur humain. -->
+        <div class="review-honeypot" aria-hidden="true">
+          <label>
+            Site web
+            <input type="text" v-model="reviewForm.website" tabindex="-1" autocomplete="off" />
+          </label>
+        </div>
+        <button type="submit" class="btn-primary review-submit-btn" :disabled="reviewSubmitting">
+          {{ reviewSubmitting ? 'Envoi…' : 'Envoyer mon avis' }}
+        </button>
+        <p v-if="reviewSubmitState" class="review-submit-msg" :class="reviewSubmitState">{{ reviewSubmitMessage }}</p>
+      </form>
     </div>
   </div>
 
@@ -2431,6 +2585,181 @@ h3 {
   display: block;
   max-width: 440px;
   margin: 0 auto;
+}
+
+/* -- Avis clients (04/11/2026) -- */
+.star-icon {
+  width: 17px;
+  height: 17px;
+  fill: var(--line);
+  flex: none;
+  transition: fill 0.15s ease;
+}
+.star-icon.filled {
+  fill: var(--amber);
+}
+.review-average {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.review-average .stars {
+  display: inline-flex;
+  gap: 2px;
+}
+.reviews-loading {
+  text-align: center;
+  color: var(--grey);
+  font-size: 14px;
+}
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 36px;
+}
+.review-card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.review-stars {
+  display: inline-flex;
+  gap: 2px;
+}
+.review-comment {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  margin: 0;
+  flex: 1;
+  /* L'avis peut dépasser visuellement en largeur si le mot le plus long
+     (URL, mot très long) excède la carte — comportement standard du texte
+     par défaut, on force le retour plutôt que de laisser déborder la grille. */
+  overflow-wrap: anywhere;
+}
+.review-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.review-meta strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.review-form-wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 30px;
+}
+.review-form-wrap h3 {
+  margin: 0 0 18px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+.review-form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.review-form-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.review-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--grey);
+  flex: 1 1 200px;
+}
+.review-field input[type='text'],
+.review-field textarea {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--ink);
+  resize: vertical;
+  transition: border-color 0.15s ease;
+}
+.review-field input[type='text']:focus,
+.review-field textarea:focus {
+  outline: none;
+  border-color: var(--green);
+}
+.star-picker {
+  display: inline-flex;
+  gap: 4px;
+}
+.star-btn {
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  line-height: 0;
+}
+.star-btn .star-icon {
+  width: 24px;
+  height: 24px;
+}
+/* Honeypot (voir SubmitReviewController côté backend) : masqué hors écran
+   plutôt que display:none — certains bots ignorent les champs non rendus
+   mais remplissent quand même ceux techniquement présents dans le DOM. */
+.review-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.review-submit-btn {
+  align-self: center;
+  min-width: 200px;
+}
+.review-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.review-submit-msg {
+  text-align: center;
+  font-size: 13px;
+  margin: 0;
+}
+.review-submit-msg.success {
+  color: #1f7d33;
+}
+.review-submit-msg.error {
+  color: var(--red);
+}
+
+@media (max-width: 640px) {
+  .review-form-wrap {
+    padding: 22px;
+  }
+  .review-form-row {
+    flex-direction: column;
+  }
 }
 
 /* -- FAQ -- */
