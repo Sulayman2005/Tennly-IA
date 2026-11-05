@@ -734,11 +734,18 @@ async function submitReview() {
        /api/tennis_matches/{id} déjà public), mêmes vraies MatchCard.vue
        inchangées — seul l'emplacement change. Masqué entièrement s'il n'y
        a aucune victoire cette semaine (même principe "aucune donnée
-       inventée" que le reste de la page). -->
+       inventée" que le reste de la page).
+       Sous-titre (06/11/2026, demande explicite) : préciser que ce sont 3
+       victoires CHOISIES parmi bien d'autres cette semaine (les plus
+       confiantes — voir HomeStatsProvider::computeRecentWinMatchIds(),
+       trié par Prediction::$probabilityFavorite), pas les 3 seules
+       victoires de la semaine — pour que le visiteur ne se méprenne pas
+       sur le nombre réel de pronostics gagnants. -->
   <div v-if="recentWinMatches.length" class="section">
     <div class="section-head center" v-reveal>
       <div class="eyebrow" style="justify-content: center"><i></i>CETTE SEMAINE</div>
-      <h2>Victoires de la semaine</h2>
+      <h2>Les 3 meilleures victoires de la semaine</h2>
+      <p>Il y a eu bien d'autres pronostics gagnants cette semaine — voici les 3 où le modèle était le plus confiant.</p>
     </div>
     <div class="wins-row">
       <MatchCard v-for="m in recentWinMatches" :key="m.id" :match="m" @open="goToWinMatch" />

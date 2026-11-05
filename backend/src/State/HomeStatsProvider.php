@@ -189,21 +189,39 @@ final class HomeStatsProvider implements ProviderInterface
 
     /**
      * "Victoires de la semaine" du hero (05/11/2026, demande explicite, puis
-     * correction explicite : "pas de nouveau design, les vraies cartes comme
-     * dans les matchs terminés") : jusqu'à 3 ids de matchs RÉELLEMENT
-     * terminés des 7 derniers jours glissants où le pronostic était
-     * RÉELLEMENT correct (favori du modèle = vainqueur réel) — même logique
-     * que computeSuccessRateLast90Days() ci-dessus. Renvoie uniquement des
-     * ids : le frontend recharge chaque match via GET /api/tennis_matches/{id}
-     * (déjà public) et réutilise MatchCard.vue tel quel plutôt qu'un nouveau
-     * composant — la sérialisation normale de TennisMatch masque déjà
-     * confidenceLevel/probabilityFavorite pour un visiteur non abonné, donc
-     * rien à refaire ici pour ne pas fuiter de donnée réservée.
-     * `setMaxResults(20)` avant le filtre "pronostic correct" : une marge
-     * raisonnable sans recharger tout l'historique de la semaine. Rafraîchi
-     * automatiquement chaque semaine par construction (fenêtre glissante sur
-     * scheduledAt, recalculée à chaque expiration du cache 10 minutes
-     * ci-dessus) — pas besoin d'une tâche planifiée séparée.
+     * corrigée deux fois : "pas de nouveau design, les vraies cartes comme
+     * dans les matchs terminés", puis "précise que c'est 3 victoires parmi
+     * plein d'autres, les 3 MEILLEURES de la semaine, pas les 3 seules"
+     * [06/11/2026]) : jusqu'à 3 ids de matchs RÉELLEMENT terminés des 7
+     * derniers jours glissants où le pronostic était RÉELLEMENT correct
+     * (favori du modèle = vainqueur réel) — même logique de "correct" que
+     * computeSuccessRateLast90Days() ci-dessus.
+     * "Meilleures" = triées par Prediction::$probabilityFavorite décroissant
+     * (la probabilité que le modèle avait donnée à CE favori, qui s'est
+     * avéré être le vainqueur) : parmi les pronostics corrects de la
+     * semaine, ce sont ceux où le modèle était le plus confiant ET avait
+     * raison, pas simplement les 3 plus récents comme avant cette demande.
+     * Renvoie uniquement des ids : le frontend recharge chaque match via GET
+     * /api/tennis_matches/{id} (déjà public) et réutilise MatchCard.vue tel
+     * quel plutôt qu'un nouveau composant — la sérialisation normale de
+     * TennisMatch masque déjà confidenceLevel/probabilityFavorite pour un
+     * visiteur non abonné, donc rien à refaire ici pour ne pas fuiter de
+     * donnée réservée (le TRI se fait ici côté serveur sur la valeur brute,
+     * jamais renvoyée telle quelle).
+     * `setMaxResults(500)` avant le filtre + tri : large marge pour ne
+     * jamais rater un pronostic correct de la semaine à cause de l'ordre de
+     * la requête (contrairement à l'ancien `setMaxResults(20)` couplé à un
+     * tri par date, qui suffisait tant qu'on gardait juste "les plus
+     * récents" mais aurait pu exclure par erreur un meilleur pronostic plus
+     * ancien dans la semaine une fois le tri par confiance introduit) — un
+     * volume de matchs sur 7 jours glissants reste de toute façon largement
+     * sous cette limite, voir le docstring de classe plus haut sur le coût
+     * de computeBrierScore() qui lui n'a AUCUNE limite (différence
+     * volontaire : celui-ci recharge tout l'historique, pas seulement 7
+     * jours). Rafraîchi automatiquement chaque semaine par construction
+     * (fenêtre glissante sur scheduledAt, recalculée à chaque expiration du
+     * cache 10 minutes ci-dessus) — pas besoin d'une tâche planifiée
+     * séparée.
      */
     private function computeRecentWinMatchIds(): array
     {
@@ -220,24 +238,23 @@ final class HomeStatsProvider implements ProviderInterface
             ->andWhere('m.scheduledAt >= :cutoff')
             ->setParameter('finished', MatchStatus::FINISHED)
             ->setParameter('cutoff', $cutoff, Types::DATETIME_IMMUTABLE)
-            ->orderBy('m.scheduledAt', 'DESC')
-            ->setMaxResults(20)
+            ->setMaxResults(500)
             ->getQuery()
             ->getResult();
 
-        $ids = [];
-        foreach ($finishedMatches as $match) {
-            if ($match->getPrediction()?->getFavoritePlayer() !== $match->getWinner()) {
-                continue; // pronostic manquant ou faux sur ce match : jamais retenu ici
-            }
+        $correctMatches = array_values(array_filter(
+            $finishedMatches,
+            static fn (TennisMatch $match): bool => $match->getPrediction()?->getFavoritePlayer() === $match->getWinner(),
+        ));
 
-            $ids[] = $match->getId();
+        usort(
+            $correctMatches,
+            static fn (TennisMatch $a, TennisMatch $b): int => $b->getPrediction()->getProbabilityFavorite() <=> $a->getPrediction()->getProbabilityFavorite(),
+        );
 
-            if (count($ids) >= 3) {
-                break;
-            }
-        }
-
-        return $ids;
+        return array_map(
+            static fn (TennisMatch $match): int => $match->getId(),
+            array_slice($correctMatches, 0, 3),
+        );
     }
 }
