@@ -29,14 +29,19 @@ use App\State\HomeStatsProvider;
  * existera réellement, ce endpoint le calculera automatiquement, sans
  * changement de code ici — voir HomeStatsProvider::computeAverageValueEdgePercent().
  *
- * `recentWins` (05/11/2026, demande explicite "3 victoires de la semaine" sur
- * le hero) : liste de WeeklyWin, UNIQUEMENT des pronostics réellement corrects
- * sur des matchs réellement terminés des 7 derniers jours (voir
- * HomeStatsProvider::computeRecentWins()) — même principe "aucune donnée
- * inventée" que le reste de ce DTO. Tableau vide (jamais null) une semaine
- * sans pronostic correct : c'est au frontend de masquer la section entière
- * dans ce cas plutôt que d'afficher un placeholder, même logique que la
- * section avis (voir le commentaire sur Review.php).
+ * `recentWinMatchIds` (05/11/2026, demande explicite "3 victoires de la
+ * semaine" sur le hero, puis correction explicite "pas de nouveau design,
+ * les vraies cartes comme dans les matchs terminés") : jusqu'à 3 ids de
+ * matchs RÉELLEMENT terminés des 7 derniers jours où le pronostic était
+ * RÉELLEMENT correct (voir HomeStatsProvider::computeRecentWinMatchIds()).
+ * Volontairement juste des ids, PAS les matchs eux-mêmes : le frontend
+ * recharge chaque match via le GET /api/tennis_matches/{id} déjà existant
+ * (public, même endpoint que /matchs) et les affiche avec le composant
+ * MatchCard.vue déjà utilisé partout ailleurs pour un match terminé —
+ * mêmes photos de joueurs, même design, aucune donnée de pronostic
+ * (confidenceLevel/probabilityFavorite, réservées aux abonnés) exposée en
+ * plus ici : la sérialisation normale de TennisMatch s'en charge déjà
+ * correctement pour un visiteur non connecté (voir TennisMatch::$prediction).
  */
 #[ApiResource(
     operations: [
@@ -49,7 +54,7 @@ use App\State\HomeStatsProvider;
 final class HomeStatsSummary
 {
     /**
-     * @param WeeklyWin[] $recentWins
+     * @param int[] $recentWinMatchIds
      */
     public function __construct(
         public readonly ?float $successRateLast90Days,
@@ -57,7 +62,7 @@ final class HomeStatsSummary
         public readonly ?float $averageValueEdgePercent,
         public readonly ?float $brierScore,
         public readonly ?float $yearsOfHistory,
-        public readonly array $recentWins,
+        public readonly array $recentWinMatchIds,
     ) {
     }
 }

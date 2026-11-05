@@ -2,7 +2,8 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
-import { hasPhoto, initials, avatarGradient, flagUrl, surfaceLabel } from '@/utils/playerVisuals'
+import { hasPhoto } from '@/utils/playerVisuals'
+import MatchCard from '@/components/MatchCard.vue'
 import { useFreeSampleStore } from '@/stores/freeSample'
 
 const router = useRouter()
@@ -303,26 +304,29 @@ const heroAnalyzedMatches = computed(() => {
   return new Intl.NumberFormat('fr-FR').format(Math.round(animAnalyzedMatches.value))
 })
 
-// "Victoires de la semaine" (05/11/2026, demande explicite) : jusqu'à 3
-// pronostics RÉELLEMENT corrects sur des matchs RÉELLEMENT terminés des 7
-// derniers jours, voir HomeStatsSummary::$recentWins / HomeStatsProvider::
-// computeRecentWins() côté backend — même donnée que /api/stats déjà appelé
-// ci-dessous, pas de requête supplémentaire. Tableau vide = section masquée
-// entièrement (v-if plus bas dans le template), jamais de carte "exemple"
-// ou de placeholder : même principe "aucune donnée inventée" que la section
-// avis juste en dessous sur la page.
-const recentWins = ref([])
-
-// Repli avatar-initiales par carte si la photo Wikimedia ne charge plus —
-// même recette que MatchCard.vue (showPhoto/onPhotoError), clé sur matchId
-// plutôt que l'id joueur : chaque carte "victoire" correspond à un seul
-// match, c'est le grain qui compte ici.
-const winPhotoErrored = reactive(new Set())
-function onWinPhotoError(matchId) {
-  winPhotoErrored.add(matchId)
+// "Victoires de la semaine" (05/11/2026, demande explicite, puis correction
+// explicite : "pas de nouveau design, les vraies cartes comme dans les
+// matchs terminés") : HomeStatsSummary::$recentWinMatchIds (voir
+// HomeStatsProvider::computeRecentWinMatchIds() côté backend) ne donne que
+// des ids — on recharge chaque match via le même GET /api/tennis_matches/{id}
+// public que /matchs et on affiche les vraies MatchCard.vue, inchangées,
+// exactement comme pour un match terminé partout ailleurs sur le site.
+// Tableau vide = section masquée entièrement (v-if plus bas dans le
+// template), jamais de carte "exemple" : même principe "aucune donnée
+// inventée" que la section avis juste en dessous sur la page.
+const recentWinMatches = ref([])
+async function loadRecentWinMatches(matchIds) {
+  if (!matchIds?.length) return
+  try {
+    const results = await Promise.all(matchIds.map((id) => api.get(`/api/tennis_matches/${id}`)))
+    recentWinMatches.value = results.filter(Boolean)
+  } catch (e) {
+    // Silencieux, même logique que le reste de onMounted ci-dessous : la
+    // section reste simplement masquée (v-if sur un tableau resté vide).
+  }
 }
-function showWinPhoto(w) {
-  return hasPhoto({ photoUrl: w.winnerPhotoUrl }) && !winPhotoErrored.has(w.matchId)
+function goToWinMatch(match) {
+  router.push({ name: 'match-detail', params: { id: match.id } })
 }
 
 // Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
@@ -355,7 +359,7 @@ onMounted(async () => {
     stats.value[1].value = data.analyzedMatchesCount
     stats.value[2].value = data.averageValueEdgePercent
     stats.value[3].value = data.brierScore
-    recentWins.value = Array.isArray(data.recentWins) ? data.recentWins : []
+    loadRecentWinMatches(data.recentWinMatchIds)
     // Léger décalage pour démarrer le compteur pile quand .hero-stats entre
     // en scène (animation-delay 0.95s côté CSS) plutôt qu'avant, invisible.
     setTimeout(() => {
@@ -632,7 +636,11 @@ async function submitReview() {
     fond blanc) + ".clay-hero" (illustration SVG provisoire) par une seule
     scène immersive : le texte est maintenant surimposé à la photo.
   -->
-  <section class="hero-carousel" @pointermove="spotlightEnabled && onHeroPointerMove($event)">
+  <section
+    class="hero-carousel"
+    :class="{ 'hero-carousel--tall': recentWinMatches.length }"
+    @pointermove="spotlightEnabled && onHeroPointerMove($event)"
+  >
     <div
       v-for="(slide, i) in slides"
       :key="slide.key"
@@ -716,46 +724,20 @@ async function submitReview() {
       </div>
 
       <!-- "Victoires de la semaine" (05/11/2026, demande explicite, placé "en
-           bas de l'image") : jusqu'à 3 pronostics RÉELLEMENT corrects des 7
-           derniers jours (voir recentWins/HomeStatsProvider::computeRecentWins
-           côté backend) — rien ne s'affiche s'il n'y en a aucun cette
-           semaine, même logique que la section avis plus bas (pas de carte
-           "exemple" pour combler le vide). Ajouté dans .hero-nav plutôt que
-           dans un bloc à part : hérite tel quel de son positionnement déjà
-           responsive (ancré en bas du hero en desktop, repasse en flux
-           normal sous 820px, voir le CSS). -->
-      <div v-if="recentWins.length" class="hero-wins">
+           bas de l'image", puis correction explicite : "pas de nouveau
+           design, juste les matchs avec les images des joueurs comme dans
+           les matchs terminés") : on réutilise MatchCard.vue telle quelle,
+           inchangée — même composant que /matchs pour un match terminé,
+           mêmes photos de joueurs, même design. recentWinMatches vient d'un
+           second appel (voir loadRecentWinMatches) à GET
+           /api/tennis_matches/{id}, déjà public, pour chacun des ids de
+           HomeStatsSummary::$recentWinMatchIds — rien ne s'affiche s'il n'y
+           en a aucun cette semaine, même logique que la section avis plus
+           bas (pas de carte "exemple" pour combler le vide). -->
+      <div v-if="recentWinMatches.length" class="hero-wins">
         <div class="hero-wins-label"><i></i>VICTOIRES DE LA SEMAINE</div>
         <div class="hero-wins-row">
-          <RouterLink
-            v-for="(w, i) in recentWins"
-            :key="w.matchId"
-            :to="{ name: 'match-detail', params: { id: w.matchId } }"
-            class="win-card"
-            :style="{ animationDelay: 1.3 + i * 0.14 + 's' }"
-          >
-            <span class="win-avatar">
-              <img
-                v-if="showWinPhoto(w)"
-                :src="w.winnerPhotoUrl"
-                :alt="w.winnerName"
-                @error="onWinPhotoError(w.matchId)"
-              />
-              <span v-else class="win-avatar-fallback" :style="avatarGradient(w.winnerName)">{{ initials(w.winnerName) }}</span>
-              <span class="win-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="10" height="10" fill="none">
-                  <path d="M5 12.5l4.5 4.5L19 7" stroke="#0a2c2d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </span>
-            </span>
-            <span class="win-info">
-              <strong class="win-name">
-                <img v-if="flagUrl(w.winnerCountryCode)" :src="flagUrl(w.winnerCountryCode)" class="win-flag" alt="" aria-hidden="true" />
-                {{ w.winnerName }}
-              </strong>
-              <span class="win-meta">{{ w.tournamentName }}<template v-if="w.scoreText"> · {{ w.scoreText }}</template></span>
-            </span>
-          </RouterLink>
+          <MatchCard v-for="m in recentWinMatches" :key="m.id" :match="m" @open="goToWinMatch" />
         </div>
       </div>
     </div>
@@ -1899,13 +1881,15 @@ h3 {
   transform: scaleY(1.15);
 }
 
-/* -- "Victoires de la semaine" (05/11/2026, demande explicite) --
-   Rangée de petites cartes cliquables, dans .hero-nav donc avec le même
-   positionnement responsive que la légende/pastilles juste au-dessus (ancré
-   en bas du hero en desktop via .hero-nav, repasse en flux normal sous
-   820px). Label même famille que .eyebrow mais réécrit ici : .eyebrow tout
-   seul (hors .hero-content) retomberait sur sa couleur par défaut
-   (--green, illisible sur une photo). */
+/* -- "Victoires de la semaine" (05/11/2026, demande explicite, puis
+   correction explicite "pas de nouveau design, les vraies cartes comme dans
+   les matchs terminés") -- Dans .hero-nav, donc avec le même positionnement
+   responsive que la légende/pastilles juste au-dessus (ancré en bas du hero
+   en desktop via .hero-nav, repasse en flux normal sous 820px). Les cartes
+   elles-mêmes sont de vraies MatchCard.vue, inchangées — seul ce wrapper et
+   le label sont spécifiques à cet emplacement. Label même famille que
+   .eyebrow mais réécrit ici : .eyebrow tout seul (hors .hero-content)
+   retomberait sur sa couleur par défaut (--green, illisible sur une photo). */
 .hero-wins-label {
   display: inline-flex;
   align-items: center;
@@ -1927,131 +1911,52 @@ h3 {
 }
 .hero-wins-row {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.win-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px 6px 6px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(10px);
-  text-decoration: none;
-  cursor: pointer;
-  /* Entrée en "pop" légèrement décalée carte par carte (voir :style
-     animationDelay dans le template) — même esprit que .hero-dot.active,
-     neutralisée globalement si prefers-reduced-motion (voir tout en haut de
-     ce <style>). */
-  animation: winCardIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-  transition:
-    background 0.2s ease,
-    transform 0.2s ease;
-}
-.win-card:hover {
-  background: rgba(255, 255, 255, 0.24);
-  transform: translateY(-1px);
-}
-@keyframes winCardIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-.win-avatar {
-  position: relative;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  overflow: visible;
-}
-.win-avatar img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  display: block;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-}
-.win-avatar-fallback {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 10.5px;
-  font-weight: 800;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-}
-.win-badge {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--lime);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 0 2px rgba(10, 20, 20, 0.55);
-  /* Le badge "pop" juste après la carte qui le porte (même délai de base +
-     0.2s, voir animationDelay inline, repris ici via une seconde animation
-     empilée sur l'élément). */
-  animation: winBadgeIn 0.4s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-@keyframes winBadgeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-.win-info {
-  display: flex;
   flex-direction: column;
-  gap: 1px;
-  max-width: 132px;
-  text-align: left;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
 }
-.win-name {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.win-flag {
-  flex: none;
-  width: 13px;
-  height: 10px;
-  border-radius: 2px;
-  object-fit: cover;
-}
-.win-meta {
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.72);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* Correctif (05/11/2026) : .hero-nav (caption + pastilles + désormais les
+   cartes de victoires) reste ancré en bas du hero via position:absolute en
+   desktop (>820px, voir .hero-nav plus haut), indépendamment du centrage
+   vertical de .hero-content — jusqu'ici ça tenait tout seul parce que
+   caption+pastilles ne mesurent qu'une grosse centaine de pixels de haut.
+   Avec jusqu'à 3 vraies MatchCard en plus, ce bloc devient bien plus haut et
+   venait chevaucher le titre/texte du hero sur une fenêtre de hauteur
+   "normale" (ex. 1280×800) — repéré en testant la maquette avant livraison
+   (une simple augmentation de min-height ne suffit pas : .hero-content reste
+   centré sur TOUTE la boîte, donc l'agrandir repousse aussi son centre vers
+   le bas, vers .hero-nav, au lieu de dégager de la place).
+   On réutilise ici EXACTEMENT la recette déjà en place et déjà vérifiée sans
+   chevauchement pour le mobile (voir @media max-width:820px plus bas) :
+   flex-direction devient column et .hero-nav repasse en flux normal, sous
+   .hero-content, plutôt qu'ancré en absolu — la boîte s'agrandit alors
+   d'elle-même avec son contenu (min-height reste un plancher, jamais une
+   hauteur figée), ce qui élimine le chevauchement par construction, quelle
+   que soit la hauteur de fenêtre. Seulement quand des victoires sont
+   affichées (classe .hero-carousel--tall, posée côté script) : sans victoire,
+   le hero desktop garde exactement son comportement d'origine (pastilles
+   ancrées au ras du bas de la photo). */
+@media (min-width: 821px) {
+  .hero-carousel.hero-carousel--tall {
+    flex-direction: column;
+    padding-bottom: 40px;
+  }
+  .hero-carousel.hero-carousel--tall .hero-nav {
+    position: static;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    margin: 28px 0 0;
+  }
+  /* Repère "scroll down" (voir .hero-scrollcue) pensé pour un hero qui
+     occupe exactement la hauteur de l'écran — n'a plus de sens une fois la
+     boîte simplement aussi haute que son contenu (même raison que le
+     @media max-width:820px plus bas, qui le masque déjà pour mobile), et
+     se retrouverait sinon au ras du coin de la dernière carte de victoire. */
+  .hero-carousel.hero-carousel--tall .hero-scrollcue {
+    display: none;
+  }
 }
 .hero-scrollcue {
   position: absolute;
@@ -3329,13 +3234,6 @@ h3 {
   }
   .hero-stats {
     gap: 16px 22px;
-  }
-  .win-info {
-    max-width: 104px;
-  }
-  .win-card {
-    padding: 5px 11px 5px 5px;
-    gap: 6px;
   }
   .band-inner {
     padding: 0 16px;
