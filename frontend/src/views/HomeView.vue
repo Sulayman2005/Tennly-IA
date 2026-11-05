@@ -1910,10 +1910,17 @@ h3 {
   box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
 }
 .hero-wins-row {
+  /* Largeur (05/11/2026, correctif) : un max-width fixe de 420px cassait le
+     texte des MatchCard (noms/rangs coupés net par son overflow:hidden,
+     surtout côté joueur droit) — MatchCard.vue est pensé pour la largeur que
+     lui donne /matchs (page-gutter de chaque côté), pas pour une boîte plus
+     étroite imposée ici. On reprend donc exactement le même calcul de
+     largeur que le reste du hero (var(--page-gutter), déjà utilisée par
+     .hero-content juste au-dessus), plafonné à 480px pour rester une colonne
+     raisonnable sur grand écran plutôt que de s'étirer avec le hero entier. */
   display: flex;
   flex-direction: column;
-  width: 100%;
-  max-width: 420px;
+  width: min(calc(100vw - 2 * var(--page-gutter)), 480px);
   margin: 0 auto;
 }
 /* Correctif (05/11/2026) : .hero-nav (caption + pastilles + désormais les
