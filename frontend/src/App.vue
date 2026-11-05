@@ -75,6 +75,9 @@ onMounted(() => {
     </RouterLink>
     <nav class="nav-desktop">
       <RouterLink to="/matchs">Analyse</RouterLink>
+      <!-- "Actualités" (06/11/2026, demande explicite : juste ici, entre
+           Analyse et Fiabilité) — voir NewsView.vue. -->
+      <RouterLink to="/actualites">Actualités</RouterLink>
       <!-- Comparateur retiré du menu le 09/09/2026 (décision produit : pas
            d'utilité claire identifiée, design pas à niveau avec le reste du
            site après sa refonte). La route /comparateur, son contrôleur et
@@ -127,6 +130,7 @@ onMounted(() => {
     <Transition name="mobile-nav">
       <nav v-if="mobileMenuOpen" class="mobile-nav">
         <RouterLink to="/matchs" @click="closeMobileMenu">Analyse</RouterLink>
+        <RouterLink to="/actualites" @click="closeMobileMenu">Actualités</RouterLink>
         <!-- Comparateur retiré du menu (voir le même commentaire dans
              nav-desktop ci-dessus). -->
         <RouterLink to="/fiabilite" @click="closeMobileMenu">Fiabilité</RouterLink>

@@ -13,6 +13,7 @@ import AdminMatchAnalysisView from '@/views/admin/AdminMatchAnalysisView.vue'
 import AdminSubscribersView from '@/views/admin/AdminSubscribersView.vue'
 import AdminReviewsView from '@/views/admin/AdminReviewsView.vue'
 import ModelReliabilityView from '@/views/ModelReliabilityView.vue'
+import NewsView from '@/views/NewsView.vue'
 import PlayerListView from '@/views/PlayerListView.vue'
 import PlayerProfileView from '@/views/PlayerProfileView.vue'
 import TournamentDetailView from '@/views/TournamentDetailView.vue'
@@ -35,6 +36,11 @@ const router = createRouter({
     { path: '/mot-de-passe-oublie', name: 'forgot-password', component: ForgotPasswordView, meta: { title: 'Mot de passe oublié | Tennly', description: 'Réinitialise ton mot de passe Tennly.' } },
     { path: '/reinitialiser-mot-de-passe', name: 'reset-password', component: ResetPasswordView, meta: { title: 'Réinitialiser le mot de passe | Tennly', description: 'Choisis un nouveau mot de passe pour ton compte Tennly.' } },
     { path: '/fiabilite', name: 'model-reliability', component: ModelReliabilityView, meta: { title: 'Fiabilité du modèle | Tennly', description: 'Statistiques de fiabilité et méthodologie du modèle de prédiction Tennly.' } },
+    // Page "Actualités" (06/11/2026, demande explicite : lien dans le header
+    // entre Analyse et Fiabilité) — agrège de vraies actus tennis depuis des
+    // flux RSS publics, voir NewsView.vue et App\Command\ImportTennisNewsCommand
+    // côté backend.
+    { path: '/actualites', name: 'news', component: NewsView, meta: { title: 'Actualités tennis | Tennly', description: "Les dernières actualités ATP et WTA, sélectionnées automatiquement depuis de grands médias sportifs." } },
     // Comparateur de joueurs : compare deux joueurs (classement, Elo global
     // + par surface, main dominante) hors contexte d'un match précis, et
     // propose une analyse complète à la demande — voir ComparateurView.vue.

@@ -1,0 +1,209 @@
+<?php
+
+namespace App\Command;
+
+use App\Entity\NewsArticle;
+use App\Repository\NewsArticleRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * Page "Actualités" (06/11/2026, demande explicite : lien "Actualités" dans
+ * le header à côté d'Analyse/Fiabilité, "l'actualité en général sur le
+ * tennis", design premium) — JAMAIS d'article inventé, JAMAIS un article
+ * recopié en entier (droit d'auteur) : on agrège titre + résumé + image +
+ * date depuis de vrais flux RSS de médias reconnus, chaque carte renvoyant
+ * ensuite vers l'article original (NewsArticle::$sourceUrl) pour le lire en
+ * entier — exactement le même principe qu'un agrégateur d'actualités
+ * légitime (Google Actualités, Flipboard...).
+ *
+ * Lancée chaque jour par cron (voir scripts/import_news_cron.sh), comme les
+ * autres imports automatiques du projet (voir
+ * scripts/import_matches_cron.sh) — un script shell appelle directement
+ * cette commande dans le conteneur `app`, pas de tâche planifiée Symfony.
+ *
+ * Dédoublonnage par NewsArticle::$sourceUrl : un article déjà importé lors
+ * d'une exécution précédente n'est jamais recréé, seul son contenu est
+ * rafraîchi (titre/image/résumé peuvent légèrement bouger côté éditeur dans
+ * les minutes qui suivent une publication).
+ */
+#[AsCommand(
+    name: 'app:import-tennis-news',
+    description: "Importe les dernières actualités tennis depuis des flux RSS publics (L'Équipe, Le Figaro, RFI, France Info).",
+)]
+final class ImportTennisNewsCommand extends Command
+{
+    /**
+     * Un nom + une URL de flux par source. Chacune vérifiée manuellement
+     * comme un vrai flux RSS actif avant d'être ajoutée ici (06/11/2026) —
+     * jamais une URL de flux devinée au hasard. Un flux mort ou temporairement
+     * inaccessible ne fait échouer l'import QUE pour cette source (voir
+     * fetchFeed, appelée dans un try/catch par source dans execute()) : les
+     * autres continuent de se mettre à jour normalement.
+     */
+    private const FEEDS = [
+        ['name' => "L'Équipe", 'url' => 'https://dwh.lequipe.fr/api/edito/rss?path=/Tennis/'],
+        ['name' => 'Le Figaro', 'url' => 'https://www.lefigaro.fr/rss/figaro_tennis.xml'],
+        ['name' => 'RFI', 'url' => 'https://www.rfi.fr/fr/tag/tennis/rss'],
+        ['name' => 'France Info', 'url' => 'https://www.franceinfo.fr/sports/tennis.rss'],
+    ];
+
+    /**
+     * Au-delà de cette ancienneté (sur NewsArticle::$publishedAt), un
+     * article est supprimé à chaque import — garde la page "actualités"
+     * vraiment à l'actualité plutôt que de s'empiler indéfiniment, voir
+     * purgeOldArticles() ci-dessous.
+     */
+    private const MAX_AGE_DAYS = 30;
+
+    /**
+     * Longueur maximale du résumé affiché (voir fetchFeed) — assez pour
+     * donner un vrai aperçu sans jamais reproduire l'article complet.
+     */
+    private const EXCERPT_MAX_LENGTH = 220;
+
+    public function __construct(
+        private readonly HttpClientInterface $httpClient,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly NewsArticleRepository $newsArticleRepository,
+    ) {
+        parent::__construct();
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $io = new SymfonyStyle($input, $output);
+        $created = 0;
+        $updated = 0;
+        $skipped = 0;
+
+        foreach (self::FEEDS as $feed) {
+            try {
+                $items = $this->fetchFeed($feed['url']);
+            } catch (\Throwable $e) {
+                $io->warning(sprintf('Flux %s inaccessible (%s) — ignoré pour cet import.', $feed['name'], $e->getMessage()));
+                continue;
+            }
+
+            foreach ($items as $item) {
+                if (null === $item['sourceUrl'] || '' === $item['title']) {
+                    ++$skipped;
+                    continue;
+                }
+
+                $existing = $this->newsArticleRepository->findOneBy(['sourceUrl' => $item['sourceUrl']]);
+                $article = $existing ?? new NewsArticle();
+
+                $article->setTitle($item['title']);
+                $article->setExcerpt($item['excerpt']);
+                $article->setSourceName($feed['name']);
+                $article->setSourceUrl($item['sourceUrl']);
+                $article->setImageUrl($item['imageUrl']);
+                $article->setPublishedAt($item['publishedAt']);
+                $article->setFetchedAt(new \DateTimeImmutable());
+
+                if (null === $existing) {
+                    $this->entityManager->persist($article);
+                    ++$created;
+                } else {
+                    ++$updated;
+                }
+            }
+        }
+
+        $this->entityManager->flush();
+
+        $removed = $this->purgeOldArticles();
+
+        $io->success(sprintf(
+            '%d nouvel(aux) article(s), %d mis à jour, %d ignoré(s), %d supprimé(s) (plus de %d jours).',
+            $created,
+            $updated,
+            $skipped,
+            $removed,
+            self::MAX_AGE_DAYS,
+        ));
+
+        return Command::SUCCESS;
+    }
+
+    /**
+     * @return array<int, array{title: string, excerpt: ?string, sourceUrl: ?string, imageUrl: ?string, publishedAt: \DateTimeImmutable}>
+     */
+    private function fetchFeed(string $url): array
+    {
+        $response = $this->httpClient->request('GET', $url, [
+            'timeout' => 10,
+            'headers' => ['User-Agent' => 'TennlyNewsBot/1.0 (+https://tennly.fr)'],
+        ]);
+
+        $xml = @simplexml_load_string($response->getContent());
+        if (false === $xml || !isset($xml->channel->item)) {
+            return [];
+        }
+
+        $items = [];
+        foreach ($xml->channel->item as $entry) {
+            // Espace de noms "media" (media:content / media:thumbnail,
+            // utilisé par Le Figaro/RFI pour l'image) — 2e argument `true` :
+            // 'media' est traité comme le PRÉFIXE déclaré dans le document
+            // (xmlns:media="..."), pas comme une URI littérale.
+            $media = $entry->children('media', true);
+            $rawDescription = (string) $entry->description;
+
+            $imageUrl = null;
+            if (isset($entry->enclosure['url']) && '' !== (string) $entry->enclosure['url']) {
+                $imageUrl = (string) $entry->enclosure['url'];
+            } elseif (isset($media->content['url']) && '' !== (string) $media->content['url']) {
+                $imageUrl = (string) $media->content['url'];
+            } elseif (isset($media->thumbnail['url']) && '' !== (string) $media->thumbnail['url']) {
+                $imageUrl = (string) $media->thumbnail['url'];
+            } elseif (preg_match('/<img[^>]+src="([^"]+)"/i', $rawDescription, $m)) {
+                // Repli (ex. L'Équipe) : la description CDATA contient elle-même
+                // une balise <img> en tête — on récupère juste son URL, jamais
+                // le HTML lui-même (strip_tags ci-dessous nettoie le texte).
+                $imageUrl = $m[1];
+            }
+
+            $excerptText = trim(strip_tags($rawDescription));
+            $excerptText = preg_replace('/\s+/', ' ', $excerptText) ?? $excerptText;
+            if (mb_strlen($excerptText) > self::EXCERPT_MAX_LENGTH) {
+                $excerptText = mb_substr($excerptText, 0, self::EXCERPT_MAX_LENGTH - 3).'...';
+            }
+
+            $pubDateRaw = trim((string) $entry->pubDate);
+            try {
+                $publishedAt = '' !== $pubDateRaw ? new \DateTimeImmutable($pubDateRaw) : new \DateTimeImmutable();
+            } catch (\Throwable) {
+                $publishedAt = new \DateTimeImmutable();
+            }
+
+            $items[] = [
+                'title' => trim((string) $entry->title),
+                'excerpt' => '' !== $excerptText ? $excerptText : null,
+                'sourceUrl' => '' !== (string) $entry->link ? trim((string) $entry->link) : null,
+                'imageUrl' => $imageUrl,
+                'publishedAt' => $publishedAt,
+            ];
+        }
+
+        return $items;
+    }
+
+    private function purgeOldArticles(): int
+    {
+        $cutoff = (new \DateTimeImmutable())->modify(sprintf('-%d days', self::MAX_AGE_DAYS));
+
+        $qb = $this->entityManager->createQueryBuilder();
+        $qb->delete(NewsArticle::class, 'n')
+            ->where('n.publishedAt < :cutoff')
+            ->setParameter('cutoff', $cutoff);
+
+        return (int) $qb->getQuery()->execute();
+    }
+}
