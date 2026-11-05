@@ -81,6 +81,16 @@ final class ImportTennisNewsCommand extends Command
         $created = 0;
         $updated = 0;
         $skipped = 0;
+        $failed = 0;
+
+        // Constaté en production (06/11/2026, flux L'Équipe) : un flux RSS
+        // peut lister deux fois la même URL dans la même exécution. Sans ce
+        // suivi, les deux items créeraient chacun une NewsArticle avec le
+        // même sourceUrl (ni l'un ni l'autre n'existe encore en base au
+        // moment du findOneBy ci-dessous), et le flush() échouerait sur la
+        // contrainte d'unicité — faisant perdre TOUT l'import, y compris les
+        // autres flux déjà traités avec succès.
+        $seenThisRun = [];
 
         foreach (self::FEEDS as $feed) {
             try {
@@ -96,6 +106,12 @@ final class ImportTennisNewsCommand extends Command
                     continue;
                 }
 
+                if (isset($seenThisRun[$item['sourceUrl']])) {
+                    ++$skipped;
+                    continue;
+                }
+                $seenThisRun[$item['sourceUrl']] = true;
+
                 $existing = $this->newsArticleRepository->findOneBy(['sourceUrl' => $item['sourceUrl']]);
                 $article = $existing ?? new NewsArticle();
 
@@ -109,22 +125,42 @@ final class ImportTennisNewsCommand extends Command
 
                 if (null === $existing) {
                     $this->entityManager->persist($article);
-                    ++$created;
-                } else {
-                    ++$updated;
+                }
+
+                // Flush PAR ARTICLE plutôt qu'un seul flush global à la fin :
+                // si un article viole malgré tout la contrainte d'unicité
+                // (ex. deux URLs complètes différentes mais identiques sur
+                // leurs 255 premiers caractères — la longueur réellement
+                // indexée en base, voir Version20261106000000), seul CET
+                // article est ignoré ; les autres, de ce flux ou des
+                // suivants, continuent d'être importés normalement.
+                try {
+                    $this->entityManager->flush();
+                    if (null === $existing) {
+                        ++$created;
+                    } else {
+                        ++$updated;
+                    }
+                } catch (\Throwable $e) {
+                    // clear() détache tout pour repartir sur un EntityManager
+                    // propre à l'item suivant plutôt que de risquer de
+                    // continuer avec un UnitOfWork dans un état incertain
+                    // après l'échec du flush.
+                    $this->entityManager->clear();
+                    ++$failed;
+                    $io->warning(sprintf('Article ignoré (%s) : %s', $item['sourceUrl'], $e->getMessage()));
                 }
             }
         }
 
-        $this->entityManager->flush();
-
         $removed = $this->purgeOldArticles();
 
         $io->success(sprintf(
-            '%d nouvel(aux) article(s), %d mis à jour, %d ignoré(s), %d supprimé(s) (plus de %d jours).',
+            '%d nouvel(aux) article(s), %d mis à jour, %d ignoré(s), %d en échec, %d supprimé(s) (plus de %d jours).',
             $created,
             $updated,
             $skipped,
+            $failed,
             $removed,
             self::MAX_AGE_DAYS,
         ));
