@@ -485,7 +485,20 @@ function afterVersusIntro() {
     // connecter/inscrire, inutile de lui refaire voir le popup "débloquer
     // l'analyse" : on rouvre directement le vrai popup de paiement.
     paywallOpen.value = true
-  } else if (forbidden.value) {
+  } else if (forbidden.value && match.value?.status !== 'finished' && match.value?.status !== 'walkover') {
+    // Popup plein écran réservée aux matchs PAS encore joués (06/11/2026,
+    // sur demande explicite "sur les images [cartes de victoires de la
+    // semaine] quand je clique ça met juste l'image du vainqueur sans les
+    // analyses, pas de popup qui bloque tout") : pour un match terminé, le
+    // résultat (vainqueur, score — voir la carte "résultat" juste au-dessus
+    // dans le template) est déjà public et n'a rien à cacher, seule
+    // l'analyse (comparatif, confiance du modèle) reste réservée aux
+    // abonnés. On laisse donc simplement la carte repliée inline
+    // (.unlock-inline juste en dessous) s'afficher directement, sans
+    // popup ouverte d'elle-même par-dessus le résultat — contrairement à un
+    // match pas encore joué, où le pronostic LUI-MÊME est le contenu à
+    // vendre et mérite l'invitation immédiate (comportement d'origine,
+    // inchangé ici).
     showUnlockPopup.value = true
   }
 }
@@ -791,12 +804,16 @@ onMounted(async () => {
         <p>Paiement reçu, activation de ton abonnement en cours…</p>
       </div>
 
-      <!-- Repli minimal (16/09/2026) : la vraie invitation à s'abonner vit
-           désormais dans la popup "affiche" (showUnlockPopup, ouverte toute
-           seule juste après l'écran versus — voir onMounted/afterVersusIntro
-           et .unlock-overlay plus bas). Ce lien reste juste au cas où le
-           visiteur ferme la popup sans agir, pour ne pas le laisser bloqué
-           sans aucun moyen de la rouvrir. -->
+      <!-- Carte repliée inline (16/09/2026). Deux rôles selon le statut du
+           match (voir afterVersusIntro) : pour un match PAS encore joué,
+           simple repli — la vraie invitation vit dans la popup plein écran
+           qui s'ouvre toute seule après l'écran versus, ce lien reste juste
+           au cas où le visiteur la ferme sans agir, pour ne pas le laisser
+           bloqué sans moyen de la rouvrir. Pour un match déjà TERMINÉ
+           (06/11/2026, sur demande explicite), c'est l'inverse : aucune
+           popup ne s'ouvre d'elle-même (le résultat au-dessus est déjà
+           public), cette carte repliée est donc l'affichage normal et
+           principal, pas un simple repli. -->
       <div v-else-if="forbidden" class="unlock-inline">
         <button type="button" class="unlock-inline-btn" @click="showUnlockPopup = true">
           <span class="unlock-inline-icon">🔒</span> Débloquer l'analyse complète
