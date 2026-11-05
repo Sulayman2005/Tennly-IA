@@ -636,11 +636,7 @@ async function submitReview() {
     fond blanc) + ".clay-hero" (illustration SVG provisoire) par une seule
     scène immersive : le texte est maintenant surimposé à la photo.
   -->
-  <section
-    class="hero-carousel"
-    :class="{ 'hero-carousel--tall': recentWinMatches.length }"
-    @pointermove="spotlightEnabled && onHeroPointerMove($event)"
-  >
+  <section class="hero-carousel" @pointermove="spotlightEnabled && onHeroPointerMove($event)">
     <div
       v-for="(slide, i) in slides"
       :key="slide.key"
@@ -723,27 +719,31 @@ async function submitReview() {
         ></button>
       </div>
 
-      <!-- "Victoires de la semaine" (05/11/2026, demande explicite, placé "en
-           bas de l'image", puis correction explicite : "pas de nouveau
-           design, juste les matchs avec les images des joueurs comme dans
-           les matchs terminés") : on réutilise MatchCard.vue telle quelle,
-           inchangée — même composant que /matchs pour un match terminé,
-           mêmes photos de joueurs, même design. recentWinMatches vient d'un
-           second appel (voir loadRecentWinMatches) à GET
-           /api/tennis_matches/{id}, déjà public, pour chacun des ids de
-           HomeStatsSummary::$recentWinMatchIds — rien ne s'affiche s'il n'y
-           en a aucun cette semaine, même logique que la section avis plus
-           bas (pas de carte "exemple" pour combler le vide). -->
-      <div v-if="recentWinMatches.length" class="hero-wins">
-        <div class="hero-wins-label"><i></i>VICTOIRES DE LA SEMAINE</div>
-        <div class="hero-wins-row">
-          <MatchCard v-for="m in recentWinMatches" :key="m.id" :match="m" @open="goToWinMatch" />
-        </div>
-      </div>
     </div>
 
     <div class="hero-scrollcue" aria-hidden="true"><i></i></div>
   </section>
+
+  <!-- ================= VICTOIRES DE LA SEMAINE =================
+       D'abord superposé à l'image du hero (05/11/2026), puis déplacé ici
+       (06/11/2026, demande explicite : "pas sur l'image principale",
+       "juste au-dessus de en 3 étapes") — bloc dédié en pleine largeur sur
+       fond clair, entre le hero et "Comment ça marche". Même logique de
+       données qu'avant (voir loadRecentWinMatches plus haut dans ce
+       fichier / HomeStatsSummary::$recentWinMatchIds côté backend, GET
+       /api/tennis_matches/{id} déjà public), mêmes vraies MatchCard.vue
+       inchangées — seul l'emplacement change. Masqué entièrement s'il n'y
+       a aucune victoire cette semaine (même principe "aucune donnée
+       inventée" que le reste de la page). -->
+  <div v-if="recentWinMatches.length" class="section">
+    <div class="section-head center" v-reveal>
+      <div class="eyebrow" style="justify-content: center"><i></i>CETTE SEMAINE</div>
+      <h2>Victoires de la semaine</h2>
+    </div>
+    <div class="wins-row">
+      <MatchCard v-for="m in recentWinMatches" :key="m.id" :match="m" @open="goToWinMatch" />
+    </div>
+  </div>
 
   <!-- ================= COMMENT ÇA MARCHE (09/09/2026) =================
        Section ajoutée sur demande explicite (structure inspirée d'un site
@@ -1881,89 +1881,23 @@ h3 {
   transform: scaleY(1.15);
 }
 
-/* -- "Victoires de la semaine" (05/11/2026, demande explicite, puis
-   correction explicite "pas de nouveau design, les vraies cartes comme dans
-   les matchs terminés") -- Dans .hero-nav, donc avec le même positionnement
-   responsive que la légende/pastilles juste au-dessus (ancré en bas du hero
-   en desktop via .hero-nav, repasse en flux normal sous 820px). Les cartes
-   elles-mêmes sont de vraies MatchCard.vue, inchangées — seul ce wrapper et
-   le label sont spécifiques à cet emplacement. Label même famille que
-   .eyebrow mais réécrit ici : .eyebrow tout seul (hors .hero-content)
-   retomberait sur sa couleur par défaut (--green, illisible sur une photo). */
-.hero-wins-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--lime);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
-  margin-bottom: 10px;
-  animation: fadeUp 0.6s 1.2s ease both;
-}
-.hero-wins-label i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
-}
-.hero-wins-row {
-  /* Largeur (05/11/2026, correctif) : un max-width fixe de 420px cassait le
-     texte des MatchCard (noms/rangs coupés net par son overflow:hidden,
-     surtout côté joueur droit) — MatchCard.vue est pensé pour la largeur que
-     lui donne /matchs (page-gutter de chaque côté), pas pour une boîte plus
-     étroite imposée ici. On reprend donc exactement le même calcul de
-     largeur que le reste du hero (var(--page-gutter), déjà utilisée par
-     .hero-content juste au-dessus), plafonné à 480px pour rester une colonne
-     raisonnable sur grand écran plutôt que de s'étirer avec le hero entier. */
+/* -- "Victoires de la semaine" (05/11/2026, demande explicite, corrigée
+   deux fois : "pas de nouveau design, les vraies cartes comme dans les
+   matchs terminés" puis "pas sur l'image principale, juste au-dessus de
+   en 3 étapes" [06/11/2026] — section dédiée en pleine largeur sur fond
+   clair, voir le bloc .section juste après le hero dans le template, plus
+   .eyebrow/.section-head/h2 déjà définis ailleurs dans ce fichier pour le
+   reste du titre). Colonne simple plutôt qu'une grille : c'est la même
+   largeur (page-gutter de chaque côté, plafonnée) qui a déjà corrigé le
+   texte coupé des MatchCard quand c'était encore dans le hero — une grille
+   à plusieurs colonnes resserrerait chaque carte en dessous de cette
+   largeur minimale et reproduirait le même bug. */
+.wins-row {
   display: flex;
   flex-direction: column;
-  width: min(calc(100vw - 2 * var(--page-gutter)), 480px);
+  gap: 16px;
+  width: min(calc(100vw - 2 * var(--page-gutter)), 560px);
   margin: 0 auto;
-}
-/* Correctif (05/11/2026) : .hero-nav (caption + pastilles + désormais les
-   cartes de victoires) reste ancré en bas du hero via position:absolute en
-   desktop (>820px, voir .hero-nav plus haut), indépendamment du centrage
-   vertical de .hero-content — jusqu'ici ça tenait tout seul parce que
-   caption+pastilles ne mesurent qu'une grosse centaine de pixels de haut.
-   Avec jusqu'à 3 vraies MatchCard en plus, ce bloc devient bien plus haut et
-   venait chevaucher le titre/texte du hero sur une fenêtre de hauteur
-   "normale" (ex. 1280×800) — repéré en testant la maquette avant livraison
-   (une simple augmentation de min-height ne suffit pas : .hero-content reste
-   centré sur TOUTE la boîte, donc l'agrandir repousse aussi son centre vers
-   le bas, vers .hero-nav, au lieu de dégager de la place).
-   On réutilise ici EXACTEMENT la recette déjà en place et déjà vérifiée sans
-   chevauchement pour le mobile (voir @media max-width:820px plus bas) :
-   flex-direction devient column et .hero-nav repasse en flux normal, sous
-   .hero-content, plutôt qu'ancré en absolu — la boîte s'agrandit alors
-   d'elle-même avec son contenu (min-height reste un plancher, jamais une
-   hauteur figée), ce qui élimine le chevauchement par construction, quelle
-   que soit la hauteur de fenêtre. Seulement quand des victoires sont
-   affichées (classe .hero-carousel--tall, posée côté script) : sans victoire,
-   le hero desktop garde exactement son comportement d'origine (pastilles
-   ancrées au ras du bas de la photo). */
-@media (min-width: 821px) {
-  .hero-carousel.hero-carousel--tall {
-    flex-direction: column;
-    padding-bottom: 40px;
-  }
-  .hero-carousel.hero-carousel--tall .hero-nav {
-    position: static;
-    left: auto;
-    bottom: auto;
-    transform: none;
-    margin: 28px 0 0;
-  }
-  /* Repère "scroll down" (voir .hero-scrollcue) pensé pour un hero qui
-     occupe exactement la hauteur de l'écran — n'a plus de sens une fois la
-     boîte simplement aussi haute que son contenu (même raison que le
-     @media max-width:820px plus bas, qui le masque déjà pour mobile), et
-     se retrouverait sinon au ras du coin de la dernière carte de victoire. */
-  .hero-carousel.hero-carousel--tall .hero-scrollcue {
-    display: none;
-  }
 }
 .hero-scrollcue {
   position: absolute;
