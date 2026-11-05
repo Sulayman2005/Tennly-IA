@@ -125,6 +125,29 @@ const resultPronostic = computed(() => {
   }
 })
 
+// Vitrine "pronostic" (06/11/2026, sur demande explicite, capture à l'appui :
+// "je veux que ça mette direct l'image du joueur qui a gagner et pas ça" en
+// visant .face-off, le double-portrait + jauge) — même traitement que
+// .result-showcase une fois le match terminé (voir plus bas) : au lieu de
+// confronter les deux joueurs à égalité, on montre directement, en grand, le
+// joueur donné FAVORI par le modèle — jamais le "vainqueur" puisque le match
+// n'a pas encore eu lieu, seule la probabilité donnée par Prediction existe
+// à ce stade. N'existe que si une prédiction a déjà été calculée pour ce
+// match (favoritePlayer peut être absent juste après l'import, avant le
+// premier calcul) : sans ça, .face-off (ci-dessous, VS simple) reste affiché
+// tel quel plutôt que d'inventer un favori.
+const forecastFavorite = computed(() => match.value?.prediction?.favoritePlayer ?? null)
+const forecastOpponent = computed(() => {
+  const m = match.value
+  const fav = forecastFavorite.value
+  if (!m || !fav) return null
+  return fav.id === m.playerA.id ? m.playerB : m.playerA
+})
+const forecastProbabilityPct = computed(() => {
+  const prob = match.value?.prediction?.probabilityFavorite
+  return prob != null ? Math.round(prob * 100) : null
+})
+
 // Palmarès carrière (table player_career_stats, cf.
 // PlayerCareerStatsController) : réservé aux abonnés comme prediction, donc
 // chargé juste après elle dans loadMatch(). Certains joueurs n'ont pas de
@@ -609,7 +632,11 @@ onMounted(async () => {
            Reste affiché pour 'scheduled'/'live' (avant/pendant le match,
            la confrontation des deux joueurs a du sens), remplacé par
            .result-showcase juste en dessous une fois 'finished'/'walkover'. -->
-      <div v-if="match.status === 'scheduled' || match.status === 'live'" class="card face-off" :style="surfaceCardVars(match.surface)">
+      <div
+        v-if="(match.status === 'scheduled' || match.status === 'live') && !forecastFavorite"
+        class="card face-off"
+        :style="surfaceCardVars(match.surface)"
+      >
         <TourBadge :tour="match.playerA.tour" on-dark class="circuit-badge" />
         <span class="surface-badge">{{ surfaceLabel(match.surface) }}</span>
         <div class="player player-left">
@@ -699,6 +726,76 @@ onMounted(async () => {
             <span v-if="eloForSurface(match.playerB, match.surface) != null" class="chip">Elo {{ Math.round(eloForSurface(match.playerB, match.surface)) }}</span>
             <span v-if="handLabel(match.playerB.dominantHand)" class="chip">{{ handLabel(match.playerB.dominantHand) }}</span>
           </div>
+        </div>
+      </div>
+
+      <!-- Vitrine "pronostic" (06/11/2026, sur demande explicite) : même
+           bannière plein cadre que .result-showcase (voir son commentaire
+           juste en dessous pour l'historique du design), mais pour un match
+           PAS encore joué — la photo mise en avant est celle du joueur
+           FAVORI donné par le modèle, pas un "vainqueur" qui n'existe pas
+           encore. Remplace entièrement .face-off (double portrait + jauge,
+           "je veux que ça mette direct l'image du joueur qui a gagner et
+           pas ça") dès qu'une prédiction existe pour ce match — voir
+           forecastFavorite dans le script. Affichée aussi bien pour
+           'scheduled' que 'live' : le pronostic d'avant-match reste le même
+           pendant le match (pas de ré-analyse en direct). -->
+      <div v-if="(match.status === 'scheduled' || match.status === 'live') && forecastFavorite" class="result-showcase">
+        <div class="result-hairline"></div>
+        <div class="result-bg">
+          <img
+            v-if="showPhoto(forecastFavorite)"
+            :src="forecastFavorite.photoUrl"
+            class="result-photo"
+            alt=""
+            loading="lazy"
+            @error="onPhotoError(forecastFavorite.id)"
+          />
+          <div v-else class="result-photo result-photo-fallback" :style="avatarGradient(forecastFavorite.fullName)">
+            <span class="result-ghost-initials">{{ initials(forecastFavorite.fullName) }}</span>
+          </div>
+        </div>
+        <div class="result-duo"></div>
+        <div class="result-glow result-glow-a"></div>
+        <div class="result-glow result-glow-b"></div>
+        <div class="result-vignette"></div>
+        <div class="result-grain"></div>
+        <div class="result-shine"></div>
+
+        <img
+          v-if="flagUrl(forecastFavorite.countryCode)"
+          :src="flagUrl(forecastFavorite.countryCode)"
+          class="result-flag"
+          alt=""
+          loading="lazy"
+          @error="$event.target.style.display = 'none'"
+        />
+        <span class="result-brand">TENNLY</span>
+
+        <div class="result-inner">
+          <div class="result-body">
+            <div class="result-top-row">
+              <span class="result-eyebrow">{{ match.status === 'live' ? 'Match en cours' : 'Pronostic' }}</span>
+              <span v-if="forecastProbabilityPct != null" class="result-pronostic confirmed">{{ forecastProbabilityPct }}% de chances données par notre modèle</span>
+            </div>
+            <h2 class="result-winner">
+              <RouterLink :to="{ name: 'player-profile', params: { id: forecastFavorite.id } }" class="player-name-link">{{ forecastFavorite.fullName }}</RouterLink>
+            </h2>
+            <p v-if="forecastOpponent" class="result-sub">
+              face à <RouterLink :to="{ name: 'player-profile', params: { id: forecastOpponent.id } }" class="player-name-link">{{ forecastOpponent.fullName }}</RouterLink>
+            </p>
+
+            <div class="result-meta">
+              <RouterLink :to="{ name: 'tournament-detail', params: { name: match.tournamentName } }" class="tournament-link">{{ match.tournamentName }}</RouterLink>
+              {{ match.round && match.round !== '?' ? ' · ' + match.round : '' }} · {{ surfaceLabel(match.surface) }}
+            </div>
+          </div>
+        </div>
+
+        <div class="result-scrollcue" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
         </div>
       </div>
 
