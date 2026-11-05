@@ -5,6 +5,7 @@ namespace App\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use App\Dto\HomeStatsSummary;
+use App\Dto\WeeklyWin;
 use App\Entity\Enum\MatchStatus;
 use App\Entity\Prediction;
 use App\Entity\TennisMatch;
@@ -46,7 +47,10 @@ final class HomeStatsProvider implements ProviderInterface
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): HomeStatsSummary
     {
-        return $this->cache->get('home_stats_summary_v1', function (ItemInterface $item): HomeStatsSummary {
+        // Clé de cache passée en v2 (05/11/2026, ajout de $recentWins) : évite
+        // de servir jusqu'à 10 minutes un payload v1 en cache qui n'aurait pas
+        // ce champ juste après le déploiement de cette fonctionnalité.
+        return $this->cache->get('home_stats_summary_v2', function (ItemInterface $item): HomeStatsSummary {
             $item->expiresAfter(self::CACHE_TTL_SECONDS);
 
             return new HomeStatsSummary(
@@ -55,6 +59,7 @@ final class HomeStatsProvider implements ProviderInterface
                 averageValueEdgePercent: $this->computeAverageValueEdgePercent(),
                 brierScore: $this->computeBrierScore(),
                 yearsOfHistory: $this->computeYearsOfHistory(),
+                recentWins: $this->computeRecentWins(),
             );
         });
     }
@@ -180,5 +185,73 @@ final class HomeStatsProvider implements ProviderInterface
         $days = $latest->diff($earliest)->days;
 
         return round($days / 365.25, 1);
+    }
+
+    /**
+     * "Victoires de la semaine" du hero (05/11/2026, demande explicite) :
+     * jusqu'à 3 pronostics RÉELLEMENT corrects (favori du modèle = vainqueur
+     * réel) parmi les matchs RÉELLEMENT terminés des 7 derniers jours glissants
+     * — jamais de résultat inventé, même logique que computeSuccessRateLast90Days()
+     * ci-dessus (comparaison Prediction::favoritePlayer vs TennisMatch::winner).
+     * `setMaxResults(20)` avant le filtre "pronostic correct" : une marge
+     * raisonnable pour ne pas recharger TOUT l'historique de la semaine quand
+     * un tournoi avec beaucoup de matchs est en cours, tout en restant très
+     * large par rapport aux 3 retenus au final (le volume hebdomadaire de
+     * matchs réellement terminés reste modeste, voir le calendrier ATP/WTA).
+     * Rafraîchi automatiquement chaque semaine par construction (fenêtre
+     * glissante sur scheduledAt, recalculée à chaque expiration du cache
+     * 10 minutes ci-dessus) — pas besoin d'une tâche planifiée séparée.
+     */
+    private function computeRecentWins(): array
+    {
+        $cutoff = (new \DateTimeImmutable('today'))->modify('-6 days');
+
+        /** @var TennisMatch[] $finishedMatches */
+        $finishedMatches = $this->entityManager
+            ->getRepository(TennisMatch::class)
+            ->createQueryBuilder('m')
+            ->addSelect('prediction', 'winner', 'playerA', 'playerB')
+            ->join('m.prediction', 'prediction')
+            ->join('m.winner', 'winner')
+            ->join('m.playerA', 'playerA')
+            ->join('m.playerB', 'playerB')
+            ->andWhere('m.status = :finished')
+            ->andWhere('m.winner IS NOT NULL')
+            ->andWhere('m.scheduledAt >= :cutoff')
+            ->setParameter('finished', MatchStatus::FINISHED)
+            ->setParameter('cutoff', $cutoff, Types::DATETIME_IMMUTABLE)
+            ->orderBy('m.scheduledAt', 'DESC')
+            ->setMaxResults(20)
+            ->getQuery()
+            ->getResult();
+
+        $wins = [];
+        foreach ($finishedMatches as $match) {
+            $prediction = $match->getPrediction();
+            $winner = $match->getWinner();
+            if (null === $prediction || $prediction->getFavoritePlayer() !== $winner) {
+                continue; // pronostic manquant ou faux sur ce match : jamais affiché ici
+            }
+
+            $opponent = $match->getPlayerA() === $winner ? $match->getPlayerB() : $match->getPlayerA();
+
+            $wins[] = new WeeklyWin(
+                matchId: $match->getId(),
+                tournamentName: $match->getTournamentName(),
+                surface: $match->getSurface()->value,
+                winnerName: $winner->getFullName(),
+                winnerPhotoUrl: $winner->getPhotoUrl(),
+                winnerCountryCode: $winner->getCountryCode(),
+                opponentName: $opponent->getFullName(),
+                scoreText: $match->getScoreText(),
+                confidenceLevel: $prediction->getConfidenceLevel()->value,
+            );
+
+            if (count($wins) >= 3) {
+                break;
+            }
+        }
+
+        return $wins;
     }
 }

@@ -28,6 +28,15 @@ use App\State\HomeStatsProvider;
  * commentaire sur Prediction::$marketOddsFavorite). Le jour où ce signal
  * existera réellement, ce endpoint le calculera automatiquement, sans
  * changement de code ici — voir HomeStatsProvider::computeAverageValueEdgePercent().
+ *
+ * `recentWins` (05/11/2026, demande explicite "3 victoires de la semaine" sur
+ * le hero) : liste de WeeklyWin, UNIQUEMENT des pronostics réellement corrects
+ * sur des matchs réellement terminés des 7 derniers jours (voir
+ * HomeStatsProvider::computeRecentWins()) — même principe "aucune donnée
+ * inventée" que le reste de ce DTO. Tableau vide (jamais null) une semaine
+ * sans pronostic correct : c'est au frontend de masquer la section entière
+ * dans ce cas plutôt que d'afficher un placeholder, même logique que la
+ * section avis (voir le commentaire sur Review.php).
  */
 #[ApiResource(
     operations: [
@@ -39,12 +48,16 @@ use App\State\HomeStatsProvider;
 )]
 final class HomeStatsSummary
 {
+    /**
+     * @param WeeklyWin[] $recentWins
+     */
     public function __construct(
         public readonly ?float $successRateLast90Days,
         public readonly int $analyzedMatchesCount,
         public readonly ?float $averageValueEdgePercent,
         public readonly ?float $brierScore,
         public readonly ?float $yearsOfHistory,
+        public readonly array $recentWins,
     ) {
     }
 }

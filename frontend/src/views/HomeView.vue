@@ -2,7 +2,7 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
-import { hasPhoto } from '@/utils/playerVisuals'
+import { hasPhoto, initials, avatarGradient, flagUrl, surfaceLabel } from '@/utils/playerVisuals'
 import { useFreeSampleStore } from '@/stores/freeSample'
 
 const router = useRouter()
@@ -303,6 +303,28 @@ const heroAnalyzedMatches = computed(() => {
   return new Intl.NumberFormat('fr-FR').format(Math.round(animAnalyzedMatches.value))
 })
 
+// "Victoires de la semaine" (05/11/2026, demande explicite) : jusqu'à 3
+// pronostics RÉELLEMENT corrects sur des matchs RÉELLEMENT terminés des 7
+// derniers jours, voir HomeStatsSummary::$recentWins / HomeStatsProvider::
+// computeRecentWins() côté backend — même donnée que /api/stats déjà appelé
+// ci-dessous, pas de requête supplémentaire. Tableau vide = section masquée
+// entièrement (v-if plus bas dans le template), jamais de carte "exemple"
+// ou de placeholder : même principe "aucune donnée inventée" que la section
+// avis juste en dessous sur la page.
+const recentWins = ref([])
+
+// Repli avatar-initiales par carte si la photo Wikimedia ne charge plus —
+// même recette que MatchCard.vue (showPhoto/onPhotoError), clé sur matchId
+// plutôt que l'id joueur : chaque carte "victoire" correspond à un seul
+// match, c'est le grain qui compte ici.
+const winPhotoErrored = reactive(new Set())
+function onWinPhotoError(matchId) {
+  winPhotoErrored.add(matchId)
+}
+function showWinPhoto(w) {
+  return hasPhoto({ photoUrl: w.winnerPhotoUrl }) && !winPhotoErrored.has(w.matchId)
+}
+
 // Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
 // le match gratuit DE CE visiteur (tiré au hasard, une seule fois, parmi
 // les matchs éligibles — voir stores/freeSample.js / GetFreeSampleMatchController
@@ -333,6 +355,7 @@ onMounted(async () => {
     stats.value[1].value = data.analyzedMatchesCount
     stats.value[2].value = data.averageValueEdgePercent
     stats.value[3].value = data.brierScore
+    recentWins.value = Array.isArray(data.recentWins) ? data.recentWins : []
     // Léger décalage pour démarrer le compteur pile quand .hero-stats entre
     // en scène (animation-delay 0.95s côté CSS) plutôt qu'avant, invisible.
     setTimeout(() => {
@@ -690,6 +713,50 @@ async function submitReview() {
           :class="{ active: i === activeSlide }"
           @click="goToSlide(i)"
         ></button>
+      </div>
+
+      <!-- "Victoires de la semaine" (05/11/2026, demande explicite, placé "en
+           bas de l'image") : jusqu'à 3 pronostics RÉELLEMENT corrects des 7
+           derniers jours (voir recentWins/HomeStatsProvider::computeRecentWins
+           côté backend) — rien ne s'affiche s'il n'y en a aucun cette
+           semaine, même logique que la section avis plus bas (pas de carte
+           "exemple" pour combler le vide). Ajouté dans .hero-nav plutôt que
+           dans un bloc à part : hérite tel quel de son positionnement déjà
+           responsive (ancré en bas du hero en desktop, repasse en flux
+           normal sous 820px, voir le CSS). -->
+      <div v-if="recentWins.length" class="hero-wins">
+        <div class="hero-wins-label"><i></i>VICTOIRES DE LA SEMAINE</div>
+        <div class="hero-wins-row">
+          <RouterLink
+            v-for="(w, i) in recentWins"
+            :key="w.matchId"
+            :to="{ name: 'match-detail', params: { id: w.matchId } }"
+            class="win-card"
+            :style="{ animationDelay: 1.3 + i * 0.14 + 's' }"
+          >
+            <span class="win-avatar">
+              <img
+                v-if="showWinPhoto(w)"
+                :src="w.winnerPhotoUrl"
+                :alt="w.winnerName"
+                @error="onWinPhotoError(w.matchId)"
+              />
+              <span v-else class="win-avatar-fallback" :style="avatarGradient(w.winnerName)">{{ initials(w.winnerName) }}</span>
+              <span class="win-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="10" height="10" fill="none">
+                  <path d="M5 12.5l4.5 4.5L19 7" stroke="#0a2c2d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </span>
+            <span class="win-info">
+              <strong class="win-name">
+                <img v-if="flagUrl(w.winnerCountryCode)" :src="flagUrl(w.winnerCountryCode)" class="win-flag" alt="" aria-hidden="true" />
+                {{ w.winnerName }}
+              </strong>
+              <span class="win-meta">{{ w.tournamentName }}<template v-if="w.scoreText"> · {{ w.scoreText }}</template></span>
+            </span>
+          </RouterLink>
+        </div>
       </div>
     </div>
 
@@ -1830,6 +1897,161 @@ h3 {
   /* Petit "pop" au changement de photo (17/09/2026, "avec des animations") :
      renforce visuellement que la pastille active vient de changer. */
   transform: scaleY(1.15);
+}
+
+/* -- "Victoires de la semaine" (05/11/2026, demande explicite) --
+   Rangée de petites cartes cliquables, dans .hero-nav donc avec le même
+   positionnement responsive que la légende/pastilles juste au-dessus (ancré
+   en bas du hero en desktop via .hero-nav, repasse en flux normal sous
+   820px). Label même famille que .eyebrow mais réécrit ici : .eyebrow tout
+   seul (hors .hero-content) retomberait sur sa couleur par défaut
+   (--green, illisible sur une photo). */
+.hero-wins-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--lime);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
+  margin-bottom: 10px;
+  animation: fadeUp 0.6s 1.2s ease both;
+}
+.hero-wins-label i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
+}
+.hero-wins-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.win-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  text-decoration: none;
+  cursor: pointer;
+  /* Entrée en "pop" légèrement décalée carte par carte (voir :style
+     animationDelay dans le template) — même esprit que .hero-dot.active,
+     neutralisée globalement si prefers-reduced-motion (voir tout en haut de
+     ce <style>). */
+  animation: winCardIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+.win-card:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+@keyframes winCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.win-avatar {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: visible;
+}
+.win-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+.win-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+.win-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--lime);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px rgba(10, 20, 20, 0.55);
+  /* Le badge "pop" juste après la carte qui le porte (même délai de base +
+     0.2s, voir animationDelay inline, repris ici via une seconde animation
+     empilée sur l'élément). */
+  animation: winBadgeIn 0.4s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes winBadgeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.win-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 132px;
+  text-align: left;
+}
+.win-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.win-flag {
+  flex: none;
+  width: 13px;
+  height: 10px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+.win-meta {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hero-scrollcue {
   position: absolute;
@@ -3107,6 +3329,13 @@ h3 {
   }
   .hero-stats {
     gap: 16px 22px;
+  }
+  .win-info {
+    max-width: 104px;
+  }
+  .win-card {
+    padding: 5px 11px 5px 5px;
+    gap: 6px;
   }
   .band-inner {
     padding: 0 16px;
