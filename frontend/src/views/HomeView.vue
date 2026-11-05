@@ -1100,10 +1100,13 @@ async function submitReview() {
 
     <div v-else class="review-grid" v-reveal="80">
       <div v-for="r in reviews" :key="r.id" class="review-card">
-        <div class="review-stars" aria-hidden="true">
-          <svg v-for="n in 5" :key="n" :class="{ filled: n <= r.rating }" class="star-icon" viewBox="0 0 24 24">
-            <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
-          </svg>
+        <div class="review-card-head">
+          <span class="review-avatar" aria-hidden="true">{{ (r.authorName || '?')[0].toUpperCase() }}</span>
+          <div class="review-stars" aria-hidden="true">
+            <svg v-for="n in 5" :key="n" :class="{ filled: n <= r.rating }" class="star-icon" viewBox="0 0 24 24">
+              <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
+            </svg>
+          </div>
         </div>
         <p class="review-comment">{{ r.comment }}</p>
         <div class="review-meta">
@@ -2638,6 +2641,39 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* Teinte verte/lime (05/11/2026, retour "mets un minimum de couleurs,
+     que ça soit en harmonie avec le reste de la page") : même dégradé que
+     .feature-card .fi / .tour-mono.* un peu plus haut dans ce fichier,
+     repris très atténué en fond de carte plutôt qu'en aplat plein, pour
+     rester lisible. */
+  background-image: radial-gradient(140px 90px at 100% 0%, rgba(199, 255, 60, 0.1), transparent 70%);
+  border: 1px solid transparent;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+.review-card:hover {
+  border-color: rgba(15, 61, 62, 0.14);
+  transform: translateY(-2px);
+}
+.review-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.review-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--green), var(--lime));
+  color: var(--green2);
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }
 .review-stars {
   display: inline-flex;
@@ -2663,7 +2699,7 @@ h3 {
   color: var(--grey);
 }
 .review-meta strong {
-  color: var(--ink);
+  color: var(--green);
   font-size: 12px;
 }
 
@@ -2671,6 +2707,7 @@ h3 {
   max-width: 440px;
   margin: 0 auto;
   background: var(--card);
+  background-image: radial-gradient(360px 160px at 50% 0%, rgba(199, 255, 60, 0.1), transparent 70%);
   border-radius: 16px;
   padding: 18px 20px 20px;
 }
