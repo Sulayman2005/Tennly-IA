@@ -1092,26 +1092,42 @@ async function submitReview() {
 
     <p v-if="reviewsLoading" class="reviews-loading">Chargement des avis…</p>
 
-    <div v-else-if="reviews.length === 0" class="proof-placeholder" v-reveal="80">
-      <div class="icon">💬</div>
-      <strong>On vient tout juste de commencer</strong>
-      <span>Sois le ou la première à laisser un avis ci-dessous.</span>
-    </div>
-
-    <div v-else class="review-grid" v-reveal="80">
-      <div v-for="r in reviews" :key="r.id" class="review-card">
-        <div class="review-card-head">
-          <span class="review-avatar" aria-hidden="true">{{ (r.authorName || '?')[0].toUpperCase() }}</span>
-          <div class="review-stars" aria-hidden="true">
-            <svg v-for="n in 5" :key="n" :class="{ filled: n <= r.rating }" class="star-icon" viewBox="0 0 24 24">
-              <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
-            </svg>
+    <!-- Défilement façon tour-ribbon plus haut dans ce fichier (même recette :
+         translateX(-50%) sur une piste où la liste est dupliquée une fois,
+         pour une boucle invisible). Rien n'est affiché tant qu'il n'y a aucun
+         avis publié (05/11/2026, retour explicite : pas de placeholder
+         "sois le premier"). -->
+    <div v-else-if="reviews.length" class="review-ribbon" v-reveal="80">
+      <div class="review-ribbon-track">
+        <div v-for="r in reviews" :key="r.id" class="review-card">
+          <div class="review-card-head">
+            <span class="review-avatar" aria-hidden="true">{{ (r.authorName || '?')[0].toUpperCase() }}</span>
+            <div class="review-stars" aria-hidden="true">
+              <svg v-for="n in 5" :key="n" :class="{ filled: n <= r.rating }" class="star-icon" viewBox="0 0 24 24">
+                <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
+              </svg>
+            </div>
+          </div>
+          <p class="review-comment">{{ r.comment }}</p>
+          <div class="review-meta">
+            <strong>{{ r.authorName }}</strong>
+            <span>{{ reviewDateLabel(r.createdAt) }}</span>
           </div>
         </div>
-        <p class="review-comment">{{ r.comment }}</p>
-        <div class="review-meta">
-          <strong>{{ r.authorName }}</strong>
-          <span>{{ reviewDateLabel(r.createdAt) }}</span>
+        <div v-for="r in reviews" :key="r.id + '-dup'" class="review-card" aria-hidden="true">
+          <div class="review-card-head">
+            <span class="review-avatar" aria-hidden="true">{{ (r.authorName || '?')[0].toUpperCase() }}</span>
+            <div class="review-stars" aria-hidden="true">
+              <svg v-for="n in 5" :key="n" :class="{ filled: n <= r.rating }" class="star-icon" viewBox="0 0 24 24">
+                <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
+              </svg>
+            </div>
+          </div>
+          <p class="review-comment">{{ r.comment }}</p>
+          <div class="review-meta">
+            <strong>{{ r.authorName }}</strong>
+            <span>{{ reviewDateLabel(r.createdAt) }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -2628,11 +2644,40 @@ h3 {
   color: var(--grey);
   font-size: 13px;
 }
-.review-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
-  margin-bottom: 20px;
+/* Bandeau défilant (05/11/2026, retour explicite "je veux que les avis
+   défilent") : même recette que .tour-ribbon plus haut dans ce fichier —
+   piste flex en width:max-content, liste dupliquée une fois dans le
+   template pour que translateX(-50%) boucle sans saut visible, mask-image
+   pour un fondu en bord plutôt qu'une coupure nette. */
+.review-ribbon {
+  position: relative;
+  width: 100vw;
+  left: 50%;
+  right: 50%;
+  margin-left: -50vw;
+  margin-right: -50vw;
+  overflow: hidden;
+  padding: 4px 0 24px;
+  mask-image: linear-gradient(90deg, transparent 0, #000 64px, #000 calc(100% - 64px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 64px, #000 calc(100% - 64px), transparent 100%);
+}
+.review-ribbon-track {
+  display: flex;
+  width: max-content;
+  gap: 12px;
+  padding: 0 24px;
+  animation: reviewRibbonScroll 32s linear infinite;
+}
+.review-ribbon:hover .review-ribbon-track {
+  animation-play-state: paused;
+}
+@keyframes reviewRibbonScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 .review-card {
   background: var(--card);
@@ -2641,6 +2686,9 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: none;
+  width: 280px;
+  min-height: 150px;
   /* Teinte verte/lime (05/11/2026, retour "mets un minimum de couleurs,
      que ça soit en harmonie avec le reste de la page") : même dégradé que
      .feature-card .fi / .tour-mono.* un peu plus haut dans ce fichier,
@@ -2689,6 +2737,14 @@ h3 {
      (URL, mot très long) excède la carte — comportement standard du texte
      par défaut, on force le retour plutôt que de laisser déborder la grille. */
   overflow-wrap: anywhere;
+  /* Cartes à largeur fixe dans le bandeau défilant (05/11/2026) : on limite
+     le texte à 4 lignes pour que toutes les cartes gardent une hauteur
+     cohérente côte à côte, plutôt que de laisser un avis long étirer sa
+     carte bien plus haut que ses voisines. */
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .review-meta {
   display: flex;
@@ -2811,6 +2867,9 @@ h3 {
 }
 
 @media (max-width: 640px) {
+  .review-card {
+    width: 240px;
+  }
   .review-form-wrap {
     padding: 16px 16px 18px;
   }
