@@ -639,19 +639,13 @@ async function submitReview() {
            Même action (goToFreeSample) ; le pulse de lancement partagé des
            boutons (ctaLaunchPulse) ne convient plus visuellement à un lien,
            remplacé par un simple effet d'opacité pendant la navigation. -->
-      <!-- Lien raccourci (05/11/2026, retour "page trop chargée en texte") :
-           affichait avant les noms des 2 joueurs du match gratuit du jour
-           ("— Varvara Lepchenko vs Nicole Melichar-Martinez"), ce qui faisait
-           passer ce lien sur 3 lignes en mobile — toute l'info utile (quel
-           match) est de toute façon visible une fois sur /matchs. -->
       <a v-if="freeSampleMatch" class="cta-free-sample-link" :class="{ launching }" @click="goToFreeSample">
-        Essayer un match gratuit <span class="arrow">→</span>
+        Essayer un match gratuit — {{ freeSampleMatch.playerA }} vs {{ freeSampleMatch.playerB }} <span class="arrow">→</span>
       </a>
-      <!-- Stats du hero retirées (05/11/2026, même retour) : doublon exact
-           des 2 premières cases de .stats-band juste en dessous (section
-           "Couverture", mêmes variables heroSuccessRate/heroAnalyzedMatches,
-           voir le commentaire au-dessus de .stats-band) — inutile de les
-           répéter deux fois à quelques centaines de pixels d'écart. -->
+      <div class="hero-stats">
+        <div class="hs"><b>{{ heroSuccessRate }}</b> de pronostics justes ces 3 derniers mois</div>
+        <div class="hs"><b>{{ heroAnalyzedMatches }}</b> matchs déjà étudiés</div>
+      </div>
     </div>
 
     <!--
@@ -3044,14 +3038,6 @@ h3 {
        position absolue, pour que la hauteur s'adapte toujours au contenu
        sans jamais se chevaucher. */
     flex-direction: column;
-    /* Remonté (05/11/2026, retour "remonte le texte plus haut") : le bloc
-       était centré verticalement (justify-content: center hérité de la
-       règle desktop) — une fois le contenu allégé juste au-dessus (lien
-       raccourci, stats retirées), le centrage l'aurait fait paraître encore
-       plus bas (bloc plus court = marge haute et basse qui grandissent
-       toutes les deux). flex-start + le padding-top de .hero-content ancre
-       le texte près du haut quelle que soit sa hauteur. */
-    justify-content: flex-start;
     min-height: 560px;
     /* Revenu à 28px (17/09/2026) : l'essai à 140px pour repousser le bandeau
        hors du premier écran laissait un grand vide visible au milieu de la
