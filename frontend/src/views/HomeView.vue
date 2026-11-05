@@ -2549,18 +2549,23 @@ h3 {
   color: var(--ink);
 }
 
-/* -- Emplacement avis (placeholder honnête, pas de faux témoignages) -- */
+/* -- Emplacement avis (placeholder honnête, pas de faux témoignages) --
+   Resserré le 05/11/2026 (retour "c'est trop gros") : le padding/l'icône
+   d'origine (pensés à l'époque où ce placeholder était seul dans la
+   section) donnaient un bloc disproportionné une fois le vrai formulaire
+   ajouté juste en dessous. */
 .proof-placeholder {
   border: 1.5px dashed rgba(31, 141, 107, 0.3);
-  border-radius: 22px;
-  padding: 40px;
+  border-radius: 16px;
+  padding: 22px;
   text-align: center;
   color: var(--grey);
   background: radial-gradient(600px 200px at 50% 0%, rgba(199, 255, 60, 0.08), transparent 70%);
+  margin-bottom: 20px;
 }
 .proof-placeholder .icon {
-  font-size: 26px;
-  margin-bottom: 10px;
+  font-size: 19px;
+  margin-bottom: 6px;
   display: inline-block;
   animation: gentleBounce 2.4s ease-in-out infinite;
 }
@@ -2576,21 +2581,25 @@ h3 {
 .proof-placeholder strong {
   color: var(--ink);
   display: block;
-  font-size: 15px;
-  margin-bottom: 6px;
+  font-size: 13.5px;
+  margin-bottom: 4px;
 }
 .proof-placeholder span {
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-size: 12.5px;
+  line-height: 1.5;
   display: block;
-  max-width: 440px;
+  max-width: 400px;
   margin: 0 auto;
 }
 
-/* -- Avis clients (04/11/2026) -- */
+/* -- Avis clients (04/11/2026, resserré le 05/11/2026 : retour "c'est trop
+   gros" — tout ce bloc était calibré avec les mêmes dimensions que des
+   cartes pleine-page (.surface-card, .card), beaucoup trop lourd pour un
+   simple formulaire texte. Paddings/tailles de police réduits partout,
+   étoiles nettement plus petites, bouton non étiré en pleine largeur. -- */
 .star-icon {
-  width: 17px;
-  height: 17px;
+  width: 13px;
+  height: 13px;
   fill: var(--line);
   flex: none;
   transition: fill 0.15s ease;
@@ -2602,41 +2611,41 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
 .review-average .stars {
   display: inline-flex;
-  gap: 2px;
+  gap: 1px;
 }
 .reviews-loading {
   text-align: center;
   color: var(--grey);
-  font-size: 14px;
+  font-size: 13px;
 }
 .review-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-  margin-bottom: 36px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
 }
 .review-card {
   background: var(--card);
-  border-radius: var(--radius-card);
-  padding: 22px;
+  border-radius: 14px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 .review-stars {
   display: inline-flex;
-  gap: 2px;
+  gap: 1px;
 }
 .review-comment {
-  font-size: 14.5px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--ink);
   margin: 0;
   flex: 1;
@@ -2649,25 +2658,25 @@ h3 {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 12.5px;
+  gap: 8px;
+  font-size: 11px;
   color: var(--grey);
 }
 .review-meta strong {
   color: var(--ink);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .review-form-wrap {
-  max-width: 560px;
+  max-width: 440px;
   margin: 0 auto;
   background: var(--card);
-  border-radius: var(--radius-card);
-  padding: 30px;
+  border-radius: 16px;
+  padding: 18px 20px 20px;
 }
 .review-form-wrap h3 {
-  margin: 0 0 18px;
-  font-size: 18px;
+  margin: 0 0 12px;
+  font-size: 15px;
   font-weight: 700;
   text-align: center;
 }
@@ -2675,33 +2684,37 @@ h3 {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 .review-form-row {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
+  align-items: flex-end;
 }
 .review-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 4px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--grey);
-  flex: 1 1 200px;
+  flex: 1 1 160px;
 }
 .review-field input[type='text'],
 .review-field textarea {
   border: 1px solid var(--line);
   background: #fff;
-  border-radius: 12px;
-  padding: 11px 14px;
-  font-size: 14px;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 13px;
   font-family: inherit;
   color: var(--ink);
   resize: vertical;
   transition: border-color 0.15s ease;
+}
+.review-field textarea {
+  min-height: 70px;
 }
 .review-field input[type='text']:focus,
 .review-field textarea:focus {
@@ -2710,18 +2723,23 @@ h3 {
 }
 .star-picker {
   display: inline-flex;
-  gap: 4px;
+  gap: 2px;
+  /* Hauteur alignée sur les champs texte voisins (padding 8px + bordure +
+     ~18px de ligne ≈ 36px) pour que la rangée nom/note ne saute pas d'une
+     ligne à l'autre sur desktop. */
+  height: 34px;
+  align-items: center;
 }
 .star-btn {
   background: none;
   border: none;
-  padding: 4px;
+  padding: 2px;
   cursor: pointer;
   line-height: 0;
 }
 .star-btn .star-icon {
-  width: 24px;
-  height: 24px;
+  width: 17px;
+  height: 17px;
 }
 /* Honeypot (voir SubmitReviewController côté backend) : masqué hors écran
    plutôt que display:none — certains bots ignorent les champs non rendus
@@ -2735,7 +2753,9 @@ h3 {
 }
 .review-submit-btn {
   align-self: center;
-  min-width: 200px;
+  padding: 9px 22px;
+  font-size: 13px;
+  min-width: 0;
 }
 .review-submit-btn:disabled {
   opacity: 0.6;
@@ -2743,7 +2763,7 @@ h3 {
 }
 .review-submit-msg {
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
   margin: 0;
 }
 .review-submit-msg.success {
@@ -2755,10 +2775,24 @@ h3 {
 
 @media (max-width: 640px) {
   .review-form-wrap {
-    padding: 22px;
+    padding: 16px 16px 18px;
   }
   .review-form-row {
     flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  /* Bug trouvé le 05/11/2026 (retour "c'est trop gros") : flex-basis
+     (les "160px" de `flex: 1 1 160px` ci-dessus, pensés comme une largeur
+     minimale en rangée horizontale) devient une HAUTEUR minimale dès que
+     flex-direction passe à column — chaque champ se retrouvait étiré à
+     160px de haut, d'où l'immense vide sous le nom et sous les étoiles.
+     flex-basis: auto ici annule ce calcul en colonne. */
+  .review-field {
+    flex-basis: auto;
+  }
+  .star-picker {
+    height: auto;
   }
 }
 
