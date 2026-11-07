@@ -847,36 +847,13 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- Vidéo de démo (07/11/2026, sur demande explicite : remplace le petit
-       séparateur décoratif qui vivait ici, directement après "En 3 étapes")
-       — section supprimée plus bas ("Exemple concret") pour n'avoir la
-       vidéo qu'à un seul endroit de la page.
-       Un premier essai "mockup de téléphone sur fond dégradé vert" a été
-       jugé raté par le client ("fond vert dégueulasse", "sans le
-       téléphone") : remplacé le même jour par une vidéo "kinetic
-       typography" — fond quasi noir sobre, vrai texte des 3 étapes
-       ci-dessus, extraits d'écran réels du site (pas de bezel) dans une
-       carte flottante nette avec zoom Ken Burns, fondus entre les 3 temps,
-       flash de marque en sortie, boucle parfaite — occupant toute la
-       largeur de cette partie de page. -->
-  <div class="demo-video-panel" v-reveal>
-    <video
-      v-if="!reduceMotion"
-      class="demo-video"
-      src="/videos/demo-tennly.mp4"
-      poster="/images/demo-tennly-poster.png"
-      autoplay
-      muted
-      loop
-      playsinline
-    ></video>
-    <img
-      v-else
-      class="demo-video"
-      src="/images/demo-tennly-poster.png"
-      alt="Comment ça marche, Tennly : choisis un match, on analyse 6 points importants, on te donne le favori."
-    />
-  </div>
+  <!-- Vidéo de démo retirée le 07/11/2026 (sur demande explicite, deux
+       essais jugés ratés par le client : mockup téléphone + fond vert,
+       puis version "kinetic typography" — "c'est nul, d'abord supprime
+       moi ça"). On reprendra la vidéo plus tard, construite ensemble avec
+       le client plutôt qu'en itérant seul. Rien ne remplace cet
+       emplacement pour l'instant : "Tous les terrains" suit directement
+       le bandeau des circuits/tournois ci-dessus. -->
 
   <!-- ================= COUVERTURE (surfaces / tournois) ================= -->
   <div class="section">
@@ -2379,33 +2356,6 @@ h3 {
 .comp-badge.us b {
   --ring: rgba(12, 38, 133, 0.32);
   background: #0c2685;
-}
-
-/* -- Vidéo de démo (07/11/2026, remplace .example-panel/.example-demo-video
-   ci-avant : même rôle, placée juste après "En 3 étapes". Retour utilisateur
-   sur un premier essai "mockup téléphone sur fond vert" (jugé "dégueulasse")
-   : remplacée le même jour par une vidéo "web design" sans bezel ni fond
-   vert plein écran — kinetic typography (fond quasi noir, vrai texte des 3
-   étapes, extraits d'écran réels dans une carte flottante nette) qui occupe
-   toute la largeur de cette partie de page, comme demandé ("une vidéo qui
-   prend toute cette partie"). Ratio 4:5 = celui de la vidéo elle-même. */
-.demo-video-panel {
-  position: relative;
-  overflow: hidden;
-  border-radius: 26px;
-  box-shadow: var(--shadow-elevated);
-  aspect-ratio: 4 / 5;
-  width: 100%;
-  max-width: 480px;
-  margin: 4px auto 0;
-  background: #05100e;
-}
-.demo-video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
 }
 
 /* -- Fonctionnalités -- */
