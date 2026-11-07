@@ -793,13 +793,33 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- Vidéo de démo retirée le 07/11/2026 (sur demande explicite, deux
-       essais jugés ratés par le client : mockup téléphone + fond vert,
-       puis version "kinetic typography" — "c'est nul, d'abord supprime
-       moi ça"). On reprendra la vidéo plus tard, construite ensemble avec
-       le client plutôt qu'en itérant seul. Rien ne remplace cet
-       emplacement pour l'instant : "Tous les terrains" suit directement
-       le bandeau des circuits/tournois ci-dessus. -->
+  <!-- Vidéo de démo (remise le 07/11/2026, sur demande explicite : "refais
+       la vidéo comme la première vidéo que j'avais fait" — la toute
+       première tentative "webdesign" avait été rejetée (mockup téléphone +
+       fond vert jugés ratés), remplacée par une version "kinetic
+       typography" elle-même rejetée ("c'est nul"), puis la vidéo avait été
+       retirée entièrement. On revient ici à cette toute première version
+       (mockup téléphone sur fond dégradé Tennly, zoom Ken Burns + fondus
+       sur 3 captures réelles du site) le temps de retravailler le style
+       "webdesign" ensemble avec le client plutôt qu'en itérant seul. -->
+  <div class="demo-video-panel" v-reveal>
+    <video
+      v-if="!reduceMotion"
+      class="demo-video"
+      src="/videos/demo-tennly.mp4"
+      poster="/images/demo-tennly-poster.png"
+      autoplay
+      muted
+      loop
+      playsinline
+    ></video>
+    <img
+      v-else
+      class="demo-video"
+      src="/images/demo-tennly-poster.png"
+      alt="Aperçu Tennly : l'accueil, le tableau des matchs, puis le résultat d'un match terminé avec le favori donné par le modèle."
+    />
+  </div>
 
   <!-- ================= COUVERTURE (surfaces / tournois) ================= -->
   <div class="section">
@@ -2302,6 +2322,29 @@ h3 {
 .comp-badge.us b {
   --ring: rgba(12, 38, 133, 0.32);
   background: #0c2685;
+}
+
+/* -- Vidéo de démo : mockup de téléphone sur fond dégradé Tennly
+   (vert/lime), format vertical compact ("pas trop grand"), centré. Ratio
+   9:16 = celui de la vidéo elle-même (mockup intégré directement dans
+   l'enregistrement). */
+.demo-video-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  box-shadow: var(--shadow-elevated);
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  max-width: 260px;
+  margin: 4px auto 0;
+  background: linear-gradient(165deg, #10221f 0%, #050a09 78%);
+}
+.demo-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 
 /* -- Fonctionnalités -- */
