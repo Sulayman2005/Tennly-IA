@@ -752,62 +752,8 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- ================= COMMENT ÇA MARCHE (09/09/2026) =================
-       Section ajoutée sur demande explicite (structure inspirée d'un site
-       concurrent) : Tennly n'avait jusqu'ici aucun explicatif "en 3 étapes"
-       avant de plonger directement dans la liste des matchs. Les 3 étapes
-       reprennent des faits déjà vrais ailleurs sur cette page (6 signaux
-       réels — voir la section "Sous le capot" plus bas — et le circuit ATP
-       complet — voir .level-row juste en dessous) plutôt que d'inventer un
-       nouveau discours.
-       Allègement (16/09/2026, sur demande explicite "trop de texte") : plus
-       de sous-titre sous le h2, et descriptions des 3 cartes raccourcies en
-       une ligne chacune — le ruban animé (.live-ribbon), qui répétait mot
-       pour mot les mêmes idées que la section "Sous le capot", a aussi été
-       retiré.
-       Retour au padding-top standard (29/09/2026) : le modificateur
-       .section--tight-top compensait la présence du bandeau de tournois +
-       séparateur juste au-dessus (moins d'espace nécessaire par-dessus). Ce
-       bandeau a été déplacé plus bas dans la page (voir plus loin) — cette
-       section suit donc directement le hero et reprend l'espacement standard
-       (.section, 64px) pour ne pas coller au hero. -->
-  <div class="section">
-    <div class="section-head center" v-reveal>
-      <div class="eyebrow" style="justify-content: center"><i></i>EN 3 ÉTAPES</div>
-      <h2>Comment ça marche, Tennly ?</h2>
-    </div>
-    <div class="steps-row">
-      <div class="step-card" v-reveal="0">
-        <div class="step-num">1</div>
-        <h4>Choisis un match</h4>
-        <p>Parmi les matchs en cours et à venir.</p>
-      </div>
-      <div class="step-arrow" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 12h15M13 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </div>
-      <div class="step-card" v-reveal="90">
-        <div class="step-num">2</div>
-        <h4>On analyse 6 points importants</h4>
-        <p>Sur les dernières 4 années de matchs ATP et WTA déjà joués, récupérés via une API tennis de données privées et publiques confirmées.</p>
-        <div class="points-row">
-          <span class="point-chip">Niveau sur la surface</span>
-          <span class="point-chip">Forme récente</span>
-          <span class="point-chip">Service</span>
-          <span class="point-chip">Retour</span>
-          <span class="point-chip">Repos</span>
-          <span class="point-chip">Confrontations directes</span>
-        </div>
-      </div>
-      <div class="step-arrow" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 12h15M13 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </div>
-      <div class="step-card" v-reveal="180">
-        <div class="step-num">3</div>
-        <h4>On te donne le favori</h4>
-        <p>Et les facteurs qui expliquent pourquoi.</p>
-      </div>
-    </div>
-  </div>
+  <!-- Section "Comment ça marche, Tennly ?" (En 3 étapes) supprimée le
+       07/11/2026 sur demande explicite. -->
 
   <!-- Bandeau défilant des circuits/tournois (17/09/2026, "façon Visifoot",
        sur demande explicite) — voir tourMarquee dans le script pour le choix
@@ -2462,80 +2408,6 @@ h3 {
   text-decoration: underline;
 }
 
-/* -- Comment ça marche (09/09/2026) -- */
-.steps-row {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr auto 1fr;
-  gap: 18px;
-  align-items: stretch;
-}
-.step-card {
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 28px 24px;
-  transition:
-    transform 0.45s var(--ease-premium),
-    box-shadow 0.45s var(--ease-premium),
-    border-color 0.3s ease;
-}
-.step-card:hover {
-  transform: translateY(-7px);
-  box-shadow: var(--shadow-elevated);
-  border-color: transparent;
-}
-.step-num {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--green), var(--lime));
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 16px;
-  margin-bottom: 16px;
-  box-shadow: 0 8px 18px rgba(15, 61, 62, 0.3);
-}
-.step-card h4 {
-  font-size: 16px;
-  margin: 0 0 8px;
-  font-weight: 700;
-}
-.step-card p {
-  font-size: 13.5px;
-  color: var(--grey);
-  line-height: 1.55;
-  margin: 0;
-}
-.step-arrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--line);
-}
-
-/* -- Les 6 points, directement dans la carte de l'étape 2 (17/09/2026,
-   demande explicite : les lister sur ce premier écran, sans avoir à
-   descendre plus bas dans la page) -- */
-.points-row {
-  display: flex;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-.point-chip {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--grey);
-}
-
 /* -- Chiffres clés (09/09/2026, remplace l'ancien .method-band à un seul
    chiffre — voir le commentaire dans le <template>) -- */
 .stats-band {
@@ -3100,13 +2972,6 @@ h3 {
   }
   .trust-grid {
     grid-template-columns: repeat(2, 1fr);
-  }
-  .steps-row {
-    grid-template-columns: 1fr;
-  }
-  .step-arrow {
-    transform: rotate(90deg);
-    padding: 2px 0;
   }
   .stats-band {
     grid-template-columns: repeat(2, 1fr);
