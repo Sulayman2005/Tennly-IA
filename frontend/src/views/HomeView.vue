@@ -847,7 +847,33 @@ async function submitReview() {
     </div>
   </div>
 
-  <div class="section-divider" aria-hidden="true"><span></span></div>
+  <!-- Vidéo de démo (07/11/2026, sur demande explicite : remplace le petit
+       séparateur décoratif qui vivait ici, directement après "En 3 étapes")
+       — mockup de téléphone sur fond dégradé Tennly, format vertical
+       compact ("pas trop grand"), même asset que celui qui vivait plus bas
+       dans "Exemple concret" (section supprimée, voir plus loin, pour
+       n'avoir la vidéo qu'à un seul endroit de la page). Vidéo elle-même
+       régénérée le même jour dans un style "webdesign" (zoom Ken Burns +
+       fondus entre 3 temps réels du site, incrustée dans le mockup) plutôt
+       que l'ancien enregistrement d'écran brut. -->
+  <div class="demo-video-panel" v-reveal>
+    <video
+      v-if="!reduceMotion"
+      class="demo-video"
+      src="/videos/demo-tennly.mp4"
+      poster="/images/demo-tennly-poster.png"
+      autoplay
+      muted
+      loop
+      playsinline
+    ></video>
+    <img
+      v-else
+      class="demo-video"
+      src="/images/demo-tennly-poster.png"
+      alt="Aperçu Tennly : l'accueil, le tableau des matchs, puis le résultat d'un match terminé avec le favori donné par le modèle."
+    />
+  </div>
 
   <!-- ================= COUVERTURE (surfaces / tournois) ================= -->
   <div class="section">
@@ -931,45 +957,10 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- ================= EXEMPLE CONCRET ================= -->
-  <div class="section">
-    <div class="section-head" v-reveal>
-      <div class="eyebrow"><i></i>PAR EXEMPLE</div>
-      <h2>Voici à quoi ressemble une analyse Tennly</h2>
-    </div>
-    <!-- Remplace le 04/11/2026 par une vraie video (sur demande explicite,
-         apres un premier essai en animation CSS en direct non retenu, puis
-         sur demande de montrer "quand il lance un match [...] le versus
-         [...] qui gagne [...] un match qui est deja termine" plutot qu'un
-         exemple fictif), puis etendue le meme jour (nouvelle demande :
-         montrer le clic sur "Lancer l'analyse", puis le clic sur un match
-         deja termine, comme une vraie video de prise en main plutot que
-         juste versus+resultat) : la video montre desormais 4 temps -
-         clic sur le bouton "Lancer l'analyse" du hero, clic sur une carte
-         de match (reprise fidele de MatchCard.vue), puis l'ecran "versus"
-         et enfin le resultat - d'un VRAI match deja joue (Shelton bat
-         Norrie, Paris, donnees reelles du site), pas des chiffres
-         inventes. Sans son, comme les versions precedentes. -->
-    <div class="example-panel">
-      <video
-        v-if="!reduceMotion"
-        class="example-demo-video"
-        src="/videos/demo-tennly.mp4"
-        poster="/images/demo-tennly-poster.png"
-        autoplay
-        muted
-        loop
-        playsinline
-      ></video>
-      <img
-        v-else
-        class="example-demo-video"
-        src="/images/demo-tennly-poster.png"
-        alt="Apercu Tennly : lancer une analyse, choisir un match deja joue, puis le versus et le resultat - Ben Shelton battait Cameron Norrie, donne favori a 59 % par le modele."
-      />
-    </div>
-  </div>
-
+  <!-- "Exemple concret" supprimée le 07/11/2026 (sur demande explicite) :
+       elle dupliquait la vidéo de démo, désormais seule, plus haut, juste
+       après "En 3 étapes". Le séparateur ci-dessous est conservé tel quel
+       pour continuer à séparer "Tous les terrains" de "Fonctionnalités". -->
   <div class="section-divider" aria-hidden="true"><span></span></div>
 
   <!-- ================= FONCTIONNALITÉS ================= -->
@@ -2387,21 +2378,24 @@ h3 {
   background: #0c2685;
 }
 
-/* -- Exemple concret --
-   Remplace le 04/11/2026 par une vraie video plutot qu'une boucle CSS en
-   direct (apres un premier essai en animation CSS en direct non retenu :
-   "nn moi je voulais une video pas ca") : la carte affiche l'enregistrement
-   video de l'exemple d'analyse, meme langage visuel sombre que le hero et
-   la carte resultat de match. */
-.example-panel {
+/* -- Vidéo de démo (07/11/2026, remplace .example-panel/.example-demo-video
+   ci-avant : même rôle mais désormais un seul panneau compact, vertical,
+   placé juste après "En 3 étapes" plutôt qu'un gros panneau pleine largeur
+   plus bas dans la page). Ratio 9:16 = celui de la vidéo elle-même (mockup
+   téléphone intégré directement dans l'enregistrement) ; max-width pour
+   rester "pas trop grand" sur desktop comme sur mobile, centré. */
+.demo-video-panel {
   position: relative;
   overflow: hidden;
   border-radius: 26px;
   box-shadow: var(--shadow-elevated);
-  aspect-ratio: 820 / 467;
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  max-width: 260px;
+  margin: 4px auto 0;
   background: linear-gradient(165deg, #10221f 0%, #050a09 78%);
 }
-.example-demo-video {
+.demo-video {
   display: block;
   width: 100%;
   height: 100%;
