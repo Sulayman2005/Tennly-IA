@@ -793,15 +793,13 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- Vidéo de démo (remise le 07/11/2026, sur demande explicite : "refais
-       la vidéo comme la première vidéo que j'avais fait" — la toute
-       première tentative "webdesign" avait été rejetée (mockup téléphone +
-       fond vert jugés ratés), remplacée par une version "kinetic
-       typography" elle-même rejetée ("c'est nul"), puis la vidéo avait été
-       retirée entièrement. On revient ici à cette toute première version
-       (mockup téléphone sur fond dégradé Tennly, zoom Ken Burns + fondus
-       sur 3 captures réelles du site) le temps de retravailler le style
-       "webdesign" ensemble avec le client plutôt qu'en itérant seul. -->
+  <!-- Vidéo de démo (remise le 07/11/2026, sur demande explicite : "je veux
+       la première version que tu m'avais envoyée, pas la vidéo avec le
+       téléphone" — on revient à la version "kinetic typography" envoyée en
+       premier (fond quasi noir, vrai texte des 3 étapes, extraits d'écran
+       réels dans une carte flottante sans bezel, zoom Ken Burns + fondus,
+       flash de marque en sortie), pas au tout premier essai "mockup
+       téléphone + fond vert" qui avait lui aussi été rejeté entre-temps. -->
   <div class="demo-video-panel" v-reveal>
     <video
       v-if="!reduceMotion"
@@ -817,7 +815,7 @@ async function submitReview() {
       v-else
       class="demo-video"
       src="/images/demo-tennly-poster.png"
-      alt="Aperçu Tennly : l'accueil, le tableau des matchs, puis le résultat d'un match terminé avec le favori donné par le modèle."
+      alt="Comment ça marche, Tennly : choisis un match, on analyse 6 points importants, on te donne le favori."
     />
   </div>
 
@@ -2324,20 +2322,19 @@ h3 {
   background: #0c2685;
 }
 
-/* -- Vidéo de démo : mockup de téléphone sur fond dégradé Tennly
-   (vert/lime), format vertical compact ("pas trop grand"), centré. Ratio
-   9:16 = celui de la vidéo elle-même (mockup intégré directement dans
-   l'enregistrement). */
+/* -- Vidéo de démo : "kinetic typography" sans bezel ni fond vert plein
+   écran — fond quasi noir, occupe toute la largeur de cette partie de
+   page. Ratio 4:5 = celui de la vidéo elle-même. */
 .demo-video-panel {
   position: relative;
   overflow: hidden;
   border-radius: 26px;
   box-shadow: var(--shadow-elevated);
-  aspect-ratio: 9 / 16;
+  aspect-ratio: 4 / 5;
   width: 100%;
-  max-width: 260px;
+  max-width: 480px;
   margin: 4px auto 0;
-  background: linear-gradient(165deg, #10221f 0%, #050a09 78%);
+  background: #05100e;
 }
 .demo-video {
   display: block;
