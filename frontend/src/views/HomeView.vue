@@ -849,13 +849,16 @@ async function submitReview() {
 
   <!-- Vidéo de démo (07/11/2026, sur demande explicite : remplace le petit
        séparateur décoratif qui vivait ici, directement après "En 3 étapes")
-       — mockup de téléphone sur fond dégradé Tennly, format vertical
-       compact ("pas trop grand"), même asset que celui qui vivait plus bas
-       dans "Exemple concret" (section supprimée, voir plus loin, pour
-       n'avoir la vidéo qu'à un seul endroit de la page). Vidéo elle-même
-       régénérée le même jour dans un style "webdesign" (zoom Ken Burns +
-       fondus entre 3 temps réels du site, incrustée dans le mockup) plutôt
-       que l'ancien enregistrement d'écran brut. -->
+       — section supprimée plus bas ("Exemple concret") pour n'avoir la
+       vidéo qu'à un seul endroit de la page.
+       Un premier essai "mockup de téléphone sur fond dégradé vert" a été
+       jugé raté par le client ("fond vert dégueulasse", "sans le
+       téléphone") : remplacé le même jour par une vidéo "kinetic
+       typography" — fond quasi noir sobre, vrai texte des 3 étapes
+       ci-dessus, extraits d'écran réels du site (pas de bezel) dans une
+       carte flottante nette avec zoom Ken Burns, fondus entre les 3 temps,
+       flash de marque en sortie, boucle parfaite — occupant toute la
+       largeur de cette partie de page. -->
   <div class="demo-video-panel" v-reveal>
     <video
       v-if="!reduceMotion"
@@ -871,7 +874,7 @@ async function submitReview() {
       v-else
       class="demo-video"
       src="/images/demo-tennly-poster.png"
-      alt="Aperçu Tennly : l'accueil, le tableau des matchs, puis le résultat d'un match terminé avec le favori donné par le modèle."
+      alt="Comment ça marche, Tennly : choisis un match, on analyse 6 points importants, on te donne le favori."
     />
   </div>
 
@@ -2379,21 +2382,23 @@ h3 {
 }
 
 /* -- Vidéo de démo (07/11/2026, remplace .example-panel/.example-demo-video
-   ci-avant : même rôle mais désormais un seul panneau compact, vertical,
-   placé juste après "En 3 étapes" plutôt qu'un gros panneau pleine largeur
-   plus bas dans la page). Ratio 9:16 = celui de la vidéo elle-même (mockup
-   téléphone intégré directement dans l'enregistrement) ; max-width pour
-   rester "pas trop grand" sur desktop comme sur mobile, centré. */
+   ci-avant : même rôle, placée juste après "En 3 étapes". Retour utilisateur
+   sur un premier essai "mockup téléphone sur fond vert" (jugé "dégueulasse")
+   : remplacée le même jour par une vidéo "web design" sans bezel ni fond
+   vert plein écran — kinetic typography (fond quasi noir, vrai texte des 3
+   étapes, extraits d'écran réels dans une carte flottante nette) qui occupe
+   toute la largeur de cette partie de page, comme demandé ("une vidéo qui
+   prend toute cette partie"). Ratio 4:5 = celui de la vidéo elle-même. */
 .demo-video-panel {
   position: relative;
   overflow: hidden;
   border-radius: 26px;
   box-shadow: var(--shadow-elevated);
-  aspect-ratio: 9 / 16;
+  aspect-ratio: 4 / 5;
   width: 100%;
-  max-width: 260px;
+  max-width: 480px;
   margin: 4px auto 0;
-  background: linear-gradient(165deg, #10221f 0%, #050a09 78%);
+  background: #05100e;
 }
 .demo-video {
   display: block;
