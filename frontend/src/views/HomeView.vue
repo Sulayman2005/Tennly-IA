@@ -636,7 +636,11 @@ async function submitReview() {
     fond blanc) + ".clay-hero" (illustration SVG provisoire) par une seule
     scène immersive : le texte est maintenant surimposé à la photo.
   -->
-  <section class="hero-carousel" @pointermove="spotlightEnabled && onHeroPointerMove($event)">
+  <section
+    class="hero-carousel"
+    :class="{ 'hero-carousel--tall': recentWinMatches.length }"
+    @pointermove="spotlightEnabled && onHeroPointerMove($event)"
+  >
     <div
       v-for="(slide, i) in slides"
       :key="slide.key"
@@ -653,22 +657,11 @@ async function submitReview() {
       <button class="cta-main" :class="{ launching }" @click="goToMatches">
         Lancer l'analyse <span class="arrow">→</span>
       </button>
-      <!-- Essai gratuit (31/10/2026, restylé le 29/10/2026) : déplacé du
-           bandeau de fin de page jusqu'ici, juste sous le bouton principal
-           du hero ("en haut pas tout en bas... une seule fois") — un seul
-           point d'entrée sur toute la page, voir le bandeau final plus bas
-           qui a retrouvé son contenu d'origine, inconditionnel.
-           Restylé sur demande explicite : plus un second gros bouton qui
-           fait concurrence au bouton principal, mais un lien discret, même
-           famille que ".unlock-modal-already" (MatchDetailView.vue), avec
-           le texte en vert ("--lime", la couleur "positive/gratuit" du
-           site) pour qu'il reste bien visible malgré sa discrétion.
-           Même action (goToFreeSample) ; le pulse de lancement partagé des
-           boutons (ctaLaunchPulse) ne convient plus visuellement à un lien,
-           remplacé par un simple effet d'opacité pendant la navigation. -->
-      <a v-if="freeSampleMatch" class="cta-free-sample-link" :class="{ launching }" @click="goToFreeSample">
-        Essayer un match gratuit — {{ freeSampleMatch.playerA }} vs {{ freeSampleMatch.playerB }} <span class="arrow">→</span>
-      </a>
+      <!-- Lien "Essayer un match gratuit" retiré du hero le 08/11/2026 (sur
+           demande explicite, capture annotée) : il revenait trop tôt sous
+           le bouton principal, juste par-dessus la photo. goToFreeSample /
+           freeSampleMatch restent utilisés ailleurs (bandeau final de
+           page), seul ce lien ici est retiré. -->
       <div class="hero-stats">
         <div class="hs"><b>{{ heroSuccessRate }}</b> de pronostics justes ces 3 derniers mois</div>
         <div class="hs"><b>{{ heroAnalyzedMatches }}</b> matchs déjà étudiés</div>
@@ -725,35 +718,81 @@ async function submitReview() {
   </section>
 
   <!-- ================= VICTOIRES DE LA SEMAINE =================
-       D'abord superposé à l'image du hero (05/11/2026), puis déplacé ici
-       (06/11/2026, demande explicite : "pas sur l'image principale",
-       "juste au-dessus de en 3 étapes") — bloc dédié en pleine largeur sur
-       fond clair, entre le hero et "Comment ça marche". Même logique de
-       données qu'avant (voir loadRecentWinMatches plus haut dans ce
-       fichier / HomeStatsSummary::$recentWinMatchIds côté backend, GET
-       /api/tennis_matches/{id} déjà public), mêmes vraies MatchCard.vue
-       inchangées — seul l'emplacement change. Masqué entièrement s'il n'y
-       a aucune victoire cette semaine (même principe "aucune donnée
-       inventée" que le reste de la page).
-       Sous-titre (06/11/2026, demande explicite) : préciser que ce sont 3
-       victoires CHOISIES parmi bien d'autres cette semaine (les plus
-       confiantes — voir HomeStatsProvider::computeRecentWinMatchIds(),
-       trié par Prediction::$probabilityFavorite), pas les 3 seules
-       victoires de la semaine — pour que le visiteur ne se méprenne pas
-       sur le nombre réel de pronostics gagnants. -->
+       Redescendue ici le 08/11/2026 (sur demande explicite, "en bas juste
+       ici" - entre le hero et "En 3 étapes") : elle avait été ramenée dans
+       le hero le 07/11/2026, mais ça ne convenait pas non plus - retour à
+       un bloc dédié en pleine largeur sur fond clair, comme avant. Même
+       logique de données qu'avant (recentWinMatches / loadRecentWinMatches
+       plus haut dans ce fichier, HomeStatsSummary::$recentWinMatchIds côté
+       backend), mêmes vraies MatchCard.vue inchangées - seul l'emplacement
+       change. Masqué entièrement s'il n'y a aucune victoire cette semaine
+       (même principe "aucune donnée inventée" que le reste de la page). -->
   <div v-if="recentWinMatches.length" class="section">
     <div class="section-head center" v-reveal>
-      <div class="eyebrow" style="justify-content: center"><i></i>CETTE SEMAINE</div>
+      <div class="eyebrow" style="justify-content: center"><i></i>VICTOIRES DE LA SEMAINE</div>
       <h2>Les 3 meilleures victoires de la semaine</h2>
-      <p>Il y a eu bien d'autres pronostics gagnants cette semaine — voici les 3 où le modèle était le plus confiant.</p>
     </div>
     <div class="wins-row">
       <MatchCard v-for="m in recentWinMatches" :key="m.id" :match="m" @open="goToWinMatch" />
     </div>
   </div>
 
-  <!-- Section "Comment ça marche, Tennly ?" (En 3 étapes) supprimée le
-       07/11/2026 sur demande explicite. -->
+  <!-- ================= COMMENT ÇA MARCHE (09/09/2026) =================
+       Section ajoutée sur demande explicite (structure inspirée d'un site
+       concurrent) : Tennly n'avait jusqu'ici aucun explicatif "en 3 étapes"
+       avant de plonger directement dans la liste des matchs. Les 3 étapes
+       reprennent des faits déjà vrais ailleurs sur cette page (6 signaux
+       réels — voir la section "Sous le capot" plus bas — et le circuit ATP
+       complet — voir .level-row juste en dessous) plutôt que d'inventer un
+       nouveau discours.
+       Allègement (16/09/2026, sur demande explicite "trop de texte") : plus
+       de sous-titre sous le h2, et descriptions des 3 cartes raccourcies en
+       une ligne chacune — le ruban animé (.live-ribbon), qui répétait mot
+       pour mot les mêmes idées que la section "Sous le capot", a aussi été
+       retiré.
+       Retour au padding-top standard (29/09/2026) : le modificateur
+       .section--tight-top compensait la présence du bandeau de tournois +
+       séparateur juste au-dessus (moins d'espace nécessaire par-dessus). Ce
+       bandeau a été déplacé plus bas dans la page (voir plus loin) — cette
+       section suit donc directement le hero et reprend l'espacement standard
+       (.section, 64px) pour ne pas coller au hero. -->
+  <div class="section">
+    <div class="section-head center" v-reveal>
+      <div class="eyebrow" style="justify-content: center"><i></i>EN 3 ÉTAPES</div>
+      <h2>Comment ça marche, Tennly ?</h2>
+    </div>
+    <div class="steps-row">
+      <div class="step-card" v-reveal="0">
+        <div class="step-num">1</div>
+        <h4>Choisis un match</h4>
+        <p>Parmi les matchs en cours et à venir.</p>
+      </div>
+      <div class="step-arrow" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 12h15M13 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </div>
+      <div class="step-card" v-reveal="90">
+        <div class="step-num">2</div>
+        <h4>On analyse 6 points importants</h4>
+        <p>Sur les dernières 4 années de matchs ATP et WTA déjà joués, récupérés via une API tennis de données privées et publiques confirmées.</p>
+        <div class="points-row">
+          <span class="point-chip">Niveau sur la surface</span>
+          <span class="point-chip">Forme récente</span>
+          <span class="point-chip">Service</span>
+          <span class="point-chip">Retour</span>
+          <span class="point-chip">Repos</span>
+          <span class="point-chip">Confrontations directes</span>
+        </div>
+      </div>
+      <div class="step-arrow" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 12h15M13 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </div>
+      <div class="step-card" v-reveal="180">
+        <div class="step-num">3</div>
+        <h4>On te donne le favori</h4>
+        <p>Et les facteurs qui expliquent pourquoi.</p>
+      </div>
+    </div>
+  </div>
 
   <!-- Bandeau défilant des circuits/tournois (17/09/2026, "façon Visifoot",
        sur demande explicite) — voir tourMarquee dans le script pour le choix
@@ -793,11 +832,7 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- Vidéo de démo retirée le 08/11/2026 (sur demande explicite, le client
-       n'aime pas du tout cette version "kinetic typography") : on travaille
-       une nouvelle vidéo en dehors du projet (dans la conversation) avant
-       de la remettre ici une fois validée. Ne pas restaurer sans nouvelle
-       demande explicite. -->
+  <div class="section-divider" aria-hidden="true"><span></span></div>
 
   <!-- ================= COUVERTURE (surfaces / tournois) ================= -->
   <div class="section">
@@ -881,18 +916,20 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- "Exemple concret" remise le 07/11/2026 (sur demande explicite, après
-       suppression le même jour) : ce n'est pas un doublon de la vidéo de
-       démo du haut — c'est la carte "PAR EXEMPLE" qui fait défiler 4 états
-       réels (match terminé → mise en avant "Lancer l'analyse" → carte
-       partage "Matchs récents" → comparatif VS), filmée en vrai sur le
-       site par le client puis reformatée en vertical 4:5 sans aucun
-       recadrage ni ajout graphique (voir public/videos/demo-tennly-exemple.mp4). -->
-  <div class="section">
-    <div class="section-head center" v-reveal>
-      <div class="eyebrow" style="justify-content: center"><i></i>PAR EXEMPLE</div>
-      <h2>Voici à quoi ressemble une analyse Tennly</h2>
-    </div>
+  <!-- ================= EXEMPLE CONCRET ================= -->
+  <!-- Refaite le 07/11/2026 (sur demande explicite) : remplace la version
+       "4 temps" ci-dessus (qui réutilisait /videos/demo-tennly.mp4, la
+       vidéo de la vidéo-démo principale) par la vraie carte "PAR EXEMPLE"
+       que le client a filmée lui-même en vrai sur le site (match terminé
+       Ben Shelton bat Cameron Norris → mise en avant "Lancer l'analyse" →
+       carte partage "Matchs récents" → comparatif VS), reformatée en
+       vertical 4:5 sans aucun recadrage ni ajout graphique — nouveau
+       fichier dédié (voir public/videos/demo-tennly-exemple.mp4), pas de
+       réutilisation du nom de la vidéo principale.
+       Titre "PAR EXEMPLE" / "Voici à quoi ressemble..." retiré le 08/11/2026
+       (sur demande explicite, capture annotée : garder uniquement la carte
+       vidéo, sans le texte autour). -->
+  <div class="section" style="padding-bottom: 24px">
     <div class="example-video-panel" v-reveal="0">
       <video
         v-if="!reduceMotion"
@@ -913,7 +950,10 @@ async function submitReview() {
     </div>
   </div>
 
-  <div class="section-divider" aria-hidden="true"><span></span></div>
+  <!-- Séparateur retiré le 08/11/2026 (sur demande explicite, "entouré" sur
+       une capture) : trop d'espace vide entre la carte "Exemple concret" et
+       "Comment on calcule" — padding du bloc du dessus réduit ci-dessus en
+       complément (64px -> 24px). -->
 
   <!-- ================= FONCTIONNALITÉS ================= -->
   <div class="section band-soft">
@@ -1831,23 +1871,89 @@ h3 {
   transform: scaleY(1.15);
 }
 
-/* -- "Victoires de la semaine" (05/11/2026, demande explicite, corrigée
-   deux fois : "pas de nouveau design, les vraies cartes comme dans les
-   matchs terminés" puis "pas sur l'image principale, juste au-dessus de
-   en 3 étapes" [06/11/2026] — section dédiée en pleine largeur sur fond
-   clair, voir le bloc .section juste après le hero dans le template, plus
-   .eyebrow/.section-head/h2 déjà définis ailleurs dans ce fichier pour le
-   reste du titre). Colonne simple plutôt qu'une grille : c'est la même
-   largeur (page-gutter de chaque côté, plafonnée) qui a déjà corrigé le
-   texte coupé des MatchCard quand c'était encore dans le hero — une grille
-   à plusieurs colonnes resserrerait chaque carte en dessous de cette
-   largeur minimale et reproduirait le même bug. */
-.wins-row {
+/* -- "Victoires de la semaine" (05/11/2026, demande explicite, puis
+   correction explicite "pas de nouveau design, les vraies cartes comme dans
+   les matchs terminés") -- Dans .hero-nav, donc avec le même positionnement
+   responsive que la légende/pastilles juste au-dessus (ancré en bas du hero
+   en desktop via .hero-nav, repasse en flux normal sous 820px). Les cartes
+   elles-mêmes sont de vraies MatchCard.vue, inchangées — seul ce wrapper et
+   le label sont spécifiques à cet emplacement. Label même famille que
+   .eyebrow mais réécrit ici : .eyebrow tout seul (hors .hero-content)
+   retomberait sur sa couleur par défaut (--green, illisible sur une photo). */
+.hero-wins-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--lime);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
+  margin-bottom: 10px;
+  animation: fadeUp 0.6s 1.2s ease both;
+}
+.hero-wins-label i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
+}
+.hero-wins-row {
+  /* Largeur (05/11/2026, correctif) : un max-width fixe de 420px cassait le
+     texte des MatchCard (noms/rangs coupés net par son overflow:hidden,
+     surtout côté joueur droit) — MatchCard.vue est pensé pour la largeur que
+     lui donne /matchs (page-gutter de chaque côté), pas pour une boîte plus
+     étroite imposée ici. On reprend donc exactement le même calcul de
+     largeur que le reste du hero (var(--page-gutter), déjà utilisée par
+     .hero-content juste au-dessus), plafonné à 480px pour rester une colonne
+     raisonnable sur grand écran plutôt que de s'étirer avec le hero entier. */
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  width: min(calc(100vw - 2 * var(--page-gutter)), 560px);
+  width: min(calc(100vw - 2 * var(--page-gutter)), 480px);
   margin: 0 auto;
+}
+/* Correctif (05/11/2026) : .hero-nav (caption + pastilles + désormais les
+   cartes de victoires) reste ancré en bas du hero via position:absolute en
+   desktop (>820px, voir .hero-nav plus haut), indépendamment du centrage
+   vertical de .hero-content — jusqu'ici ça tenait tout seul parce que
+   caption+pastilles ne mesurent qu'une grosse centaine de pixels de haut.
+   Avec jusqu'à 3 vraies MatchCard en plus, ce bloc devient bien plus haut et
+   venait chevaucher le titre/texte du hero sur une fenêtre de hauteur
+   "normale" (ex. 1280×800) — repéré en testant la maquette avant livraison
+   (une simple augmentation de min-height ne suffit pas : .hero-content reste
+   centré sur TOUTE la boîte, donc l'agrandir repousse aussi son centre vers
+   le bas, vers .hero-nav, au lieu de dégager de la place).
+   On réutilise ici EXACTEMENT la recette déjà en place et déjà vérifiée sans
+   chevauchement pour le mobile (voir @media max-width:820px plus bas) :
+   flex-direction devient column et .hero-nav repasse en flux normal, sous
+   .hero-content, plutôt qu'ancré en absolu — la boîte s'agrandit alors
+   d'elle-même avec son contenu (min-height reste un plancher, jamais une
+   hauteur figée), ce qui élimine le chevauchement par construction, quelle
+   que soit la hauteur de fenêtre. Seulement quand des victoires sont
+   affichées (classe .hero-carousel--tall, posée côté script) : sans victoire,
+   le hero desktop garde exactement son comportement d'origine (pastilles
+   ancrées au ras du bas de la photo). */
+@media (min-width: 821px) {
+  .hero-carousel.hero-carousel--tall {
+    flex-direction: column;
+    padding-bottom: 40px;
+  }
+  .hero-carousel.hero-carousel--tall .hero-nav {
+    position: static;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    margin: 28px 0 0;
+  }
+  /* Repère "scroll down" (voir .hero-scrollcue) pensé pour un hero qui
+     occupe exactement la hauteur de l'écran — n'a plus de sens une fois la
+     boîte simplement aussi haute que son contenu (même raison que le
+     @media max-width:820px plus bas, qui le masque déjà pour mobile), et
+     se retrouverait sinon au ras du coin de la dernière carte de victoire. */
+  .hero-carousel.hero-carousel--tall .hero-scrollcue {
+    display: none;
+  }
 }
 .hero-scrollcue {
   position: absolute;
@@ -2330,32 +2436,9 @@ h3 {
   background: #0c2685;
 }
 
-/* -- Vidéo de démo : "kinetic typography" sans bezel ni fond vert plein
-   écran — fond quasi noir, occupe toute la largeur de cette partie de
-   page. Ratio 4:5 = celui de la vidéo elle-même. */
-.demo-video-panel {
-  position: relative;
-  overflow: hidden;
-  border-radius: 26px;
-  box-shadow: var(--shadow-elevated);
-  aspect-ratio: 4 / 5;
-  width: 100%;
-  max-width: 1020px;
-  margin: 4px auto 0;
-  background: #05100e;
-}
-.demo-video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-}
-
-/* -- "Exemple concret" : carte "PAR EXEMPLE" filmée en vrai sur le site,
-   reformatée en vertical 4:5 (même logique que .demo-video-panel
-   ci-dessus, cadre un peu plus étroit car c'est une carte, pas la vidéo
-   principale). */
+/* -- Exemple concret -- carte "PAR EXEMPLE" filmée en vrai sur le site par
+   le client, reformatée en vertical 4:5 (voir commentaire HTML ci-dessus,
+   refaite le 07/11/2026). */
 .example-video-panel {
   position: relative;
   overflow: hidden;
@@ -2373,6 +2456,15 @@ h3 {
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
+}
+
+/* -- Victoires de la semaine (section dédiée, voir commentaire HTML plus
+   haut) : même grille 3 colonnes que .surface-row/.feature-grid, pour
+   rester cohérent avec le reste de la page. */
+.wins-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 }
 
 /* -- Fonctionnalités -- */
@@ -2477,6 +2569,80 @@ h3 {
 }
 .trust-item p a:hover {
   text-decoration: underline;
+}
+
+/* -- Comment ça marche (09/09/2026) -- */
+.steps-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+.step-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 28px 24px;
+  transition:
+    transform 0.45s var(--ease-premium),
+    box-shadow 0.45s var(--ease-premium),
+    border-color 0.3s ease;
+}
+.step-card:hover {
+  transform: translateY(-7px);
+  box-shadow: var(--shadow-elevated);
+  border-color: transparent;
+}
+.step-num {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--green), var(--lime));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 18px rgba(15, 61, 62, 0.3);
+}
+.step-card h4 {
+  font-size: 16px;
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.step-card p {
+  font-size: 13.5px;
+  color: var(--grey);
+  line-height: 1.55;
+  margin: 0;
+}
+.step-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--line);
+}
+
+/* -- Les 6 points, directement dans la carte de l'étape 2 (17/09/2026,
+   demande explicite : les lister sur ce premier écran, sans avoir à
+   descendre plus bas dans la page) -- */
+.points-row {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.point-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--grey);
 }
 
 /* -- Chiffres clés (09/09/2026, remplace l'ancien .method-band à un seul
@@ -3038,11 +3204,19 @@ h3 {
     display: none;
   }
   .surface-row,
-  .feature-grid {
+  .feature-grid,
+  .wins-row {
     grid-template-columns: 1fr;
   }
   .trust-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .steps-row {
+    grid-template-columns: 1fr;
+  }
+  .step-arrow {
+    transform: rotate(90deg);
+    padding: 2px 0;
   }
   .stats-band {
     grid-template-columns: repeat(2, 1fr);
