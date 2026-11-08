@@ -793,31 +793,11 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- Vidéo de démo (remise le 07/11/2026, sur demande explicite : "je veux
-       la première version que tu m'avais envoyée, pas la vidéo avec le
-       téléphone" — on revient à la version "kinetic typography" envoyée en
-       premier (fond quasi noir, vrai texte des 3 étapes, extraits d'écran
-       réels dans une carte flottante sans bezel, zoom Ken Burns + fondus,
-       flash de marque en sortie), pas au tout premier essai "mockup
-       téléphone + fond vert" qui avait lui aussi été rejeté entre-temps. -->
-  <div class="demo-video-panel" v-reveal>
-    <video
-      v-if="!reduceMotion"
-      class="demo-video"
-      src="/videos/demo-tennly.mp4"
-      poster="/images/demo-tennly-poster.png"
-      autoplay
-      muted
-      loop
-      playsinline
-    ></video>
-    <img
-      v-else
-      class="demo-video"
-      src="/images/demo-tennly-poster.png"
-      alt="Comment ça marche, Tennly : choisis un match, on analyse 6 points importants, on te donne le favori."
-    />
-  </div>
+  <!-- Vidéo de démo retirée le 08/11/2026 (sur demande explicite, le client
+       n'aime pas du tout cette version "kinetic typography") : on travaille
+       une nouvelle vidéo en dehors du projet (dans la conversation) avant
+       de la remettre ici une fois validée. Ne pas restaurer sans nouvelle
+       demande explicite. -->
 
   <!-- ================= COUVERTURE (surfaces / tournois) ================= -->
   <div class="section">
@@ -901,10 +881,38 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- "Exemple concret" supprimée le 07/11/2026 (sur demande explicite) :
-       elle dupliquait la vidéo de démo, désormais seule, plus haut, juste
-       après "En 3 étapes". Le séparateur ci-dessous est conservé tel quel
-       pour continuer à séparer "Tous les terrains" de "Fonctionnalités". -->
+  <!-- "Exemple concret" remise le 07/11/2026 (sur demande explicite, après
+       suppression le même jour) : ce n'est pas un doublon de la vidéo de
+       démo du haut — c'est la carte "PAR EXEMPLE" qui fait défiler 4 états
+       réels (match terminé → mise en avant "Lancer l'analyse" → carte
+       partage "Matchs récents" → comparatif VS), filmée en vrai sur le
+       site par le client puis reformatée en vertical 4:5 sans aucun
+       recadrage ni ajout graphique (voir public/videos/demo-tennly-exemple.mp4). -->
+  <div class="section">
+    <div class="section-head center" v-reveal>
+      <div class="eyebrow" style="justify-content: center"><i></i>PAR EXEMPLE</div>
+      <h2>Voici à quoi ressemble une analyse Tennly</h2>
+    </div>
+    <div class="example-video-panel" v-reveal="0">
+      <video
+        v-if="!reduceMotion"
+        class="example-video"
+        src="/videos/demo-tennly-exemple.mp4"
+        poster="/images/demo-tennly-exemple-poster.png"
+        autoplay
+        muted
+        loop
+        playsinline
+      ></video>
+      <img
+        v-else
+        class="example-video"
+        src="/images/demo-tennly-exemple-poster.png"
+        alt="Exemple d'analyse Tennly : de la mise en avant jusqu'au résultat du match."
+      />
+    </div>
+  </div>
+
   <div class="section-divider" aria-hidden="true"><span></span></div>
 
   <!-- ================= FONCTIONNALITÉS ================= -->
@@ -2332,11 +2340,34 @@ h3 {
   box-shadow: var(--shadow-elevated);
   aspect-ratio: 4 / 5;
   width: 100%;
-  max-width: 480px;
+  max-width: 1020px;
   margin: 4px auto 0;
   background: #05100e;
 }
 .demo-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+/* -- "Exemple concret" : carte "PAR EXEMPLE" filmée en vrai sur le site,
+   reformatée en vertical 4:5 (même logique que .demo-video-panel
+   ci-dessus, cadre un peu plus étroit car c'est une carte, pas la vidéo
+   principale). */
+.example-video-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  box-shadow: var(--shadow-elevated);
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  max-width: 420px;
+  margin: 4px auto 0;
+  background: #fff;
+}
+.example-video {
   display: block;
   width: 100%;
   height: 100%;
