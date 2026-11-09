@@ -74,10 +74,14 @@ onMounted(() => {
       Tennly
     </RouterLink>
     <nav class="nav-desktop">
-      <RouterLink to="/matchs">Analyse</RouterLink>
-      <!-- "Actualités" (06/11/2026, demande explicite : juste ici, entre
-           Analyse et Fiabilité) — voir NewsView.vue. -->
+      <!-- Ordre changé le 09/11/2026 (sur demande explicite) : Actualités en
+           premier, puis "Joueurs et compétitions" (pointe vers la page
+           Joueurs existante, /joueurs) à la place d'"Analyse" — voir
+           NewsView.vue et PlayerListView.vue. La route /matchs (et son lien
+           "Lancer l'analyse" ailleurs sur le site) reste intacte, elle
+           disparaît juste de ce menu. -->
       <RouterLink to="/actualites">Actualités</RouterLink>
+      <RouterLink to="/joueurs">Joueurs et compétitions</RouterLink>
       <!-- Comparateur retiré du menu le 09/09/2026 (décision produit : pas
            d'utilité claire identifiée, design pas à niveau avec le reste du
            site après sa refonte). La route /comparateur, son contrôleur et
@@ -129,8 +133,9 @@ onMounted(() => {
          860px, où nav-desktop/header-actions sont masqués en CSS). -->
     <Transition name="mobile-nav">
       <nav v-if="mobileMenuOpen" class="mobile-nav">
-        <RouterLink to="/matchs" @click="closeMobileMenu">Analyse</RouterLink>
+        <!-- Même ordre que nav-desktop ci-dessus (voir son commentaire). -->
         <RouterLink to="/actualites" @click="closeMobileMenu">Actualités</RouterLink>
+        <RouterLink to="/joueurs" @click="closeMobileMenu">Joueurs et compétitions</RouterLink>
         <!-- Comparateur retiré du menu (voir le même commentaire dans
              nav-desktop ci-dessus). -->
         <RouterLink to="/fiabilite" @click="closeMobileMenu">Fiabilité</RouterLink>
