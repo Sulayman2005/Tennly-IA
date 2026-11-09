@@ -2574,7 +2574,7 @@ h3 {
    la vidéo de démo ci-dessus — voir loadFeaturedArticle() dans le <script>) :
    même langage visuel que les cartes de NewsView.vue (dégradé de repli par
    source, pastille + nom, lien "Lire l'article complet" ouvrant toujours
-   l'article original dans un nouvel onglet). -->
+   l'article original dans un nouvel onglet). */
 .news-feature {
   display: grid;
   grid-template-columns: minmax(0, 420px) 1fr;
