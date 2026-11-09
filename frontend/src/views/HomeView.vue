@@ -832,36 +832,9 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- ================= VIDÉO DE DÉMO ================= -->
-  <!-- Remise le 09/11/2026 (sur demande explicite, après validation en
-       conversation) : nouvelle version filmée en vrai sur le site, plein
-       écran continu (pas de bezel de téléphone ni de carte flottante,
-       versions précédentes refusées) — compteur réel qui monte (66,8% /
-       1371 matchs), clic sur "Lancer l'analyse", sélection d'un match,
-       écran VS, puis résultat. Reformatée en vertical 4:5 sans ajout
-       graphique, même logique que .example-video-panel plus bas (voir
-       public/videos/demo-tennly.mp4). Pas de titre autour, même
-       traitement minimal que la carte "PAR EXEMPLE". -->
-  <div class="section" style="padding-bottom: 24px">
-    <div class="demo-video-panel" v-reveal="0">
-      <video
-        v-if="!reduceMotion"
-        class="demo-video"
-        src="/videos/demo-tennly.mp4"
-        poster="/images/demo-tennly-poster.png"
-        autoplay
-        muted
-        loop
-        playsinline
-      ></video>
-      <img
-        v-else
-        class="demo-video"
-        src="/images/demo-tennly-poster.png"
-        alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
-      />
-    </div>
-  </div>
+  <!-- Vidéo de démo retirée le 09/11/2026 (sur demande explicite, "supprime
+       moi ça" après plusieurs allers-retours de déploiement confus) : ne
+       pas la remettre sans nouvelle demande explicite. -->
 
   <div class="section-divider" aria-hidden="true"><span></span></div>
 
@@ -2465,29 +2438,6 @@ h3 {
 .comp-badge.us b {
   --ring: rgba(12, 38, 133, 0.32);
   background: #0c2685;
-}
-
-/* -- Vidéo de démo principale -- plein écran continu filmé en vrai sur le
-   site, reformatée en vertical 4:5 (voir commentaire HTML ci-dessus,
-   remise le 09/11/2026). Fond quasi noir pendant le court chargement de
-   la vidéo (son contenu est déjà sombre sur la plupart des plans). */
-.demo-video-panel {
-  position: relative;
-  overflow: hidden;
-  border-radius: 26px;
-  box-shadow: var(--shadow-elevated);
-  aspect-ratio: 4 / 5;
-  width: 100%;
-  max-width: 440px;
-  margin: 4px auto 0;
-  background: #05100e;
-}
-.demo-video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
 }
 
 /* -- Exemple concret -- carte "PAR EXEMPLE" filmée en vrai sur le site par
