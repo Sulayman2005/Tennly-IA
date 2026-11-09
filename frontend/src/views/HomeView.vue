@@ -832,9 +832,33 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- Vidéo de démo retirée le 09/11/2026 (sur demande explicite, "supprime
-       moi ça" après plusieurs allers-retours de déploiement confus) : ne
-       pas la remettre sans nouvelle demande explicite. -->
+  <!-- ================= VIDÉO DE DÉMO ================= -->
+  <!-- Remise le 09/11/2026 (sur demande explicite, après validation en
+       conversation) : plein écran continu filmé en vrai sur le site — compteur
+       réel qui monte (66,8% / 1371 matchs), clic sur "Lancer l'analyse",
+       sélection d'un match, écran VS, puis résultat. Reformatée en vertical
+       4:5 sans ajout graphique (voir public/videos/demo-tennly.mp4). Pas de
+       titre autour. -->
+  <div class="section" style="padding-bottom: 24px">
+    <div class="demo-video-panel" v-reveal="0">
+      <video
+        v-if="!reduceMotion"
+        class="demo-video"
+        src="/videos/demo-tennly.mp4"
+        poster="/images/demo-tennly-poster.png"
+        autoplay
+        muted
+        loop
+        playsinline
+      ></video>
+      <img
+        v-else
+        class="demo-video"
+        src="/images/demo-tennly-poster.png"
+        alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
+      />
+    </div>
+  </div>
 
   <div class="section-divider" aria-hidden="true"><span></span></div>
 
@@ -920,39 +944,11 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- ================= EXEMPLE CONCRET ================= -->
-  <!-- Refaite le 07/11/2026 (sur demande explicite) : remplace la version
-       "4 temps" ci-dessus (qui réutilisait /videos/demo-tennly.mp4, la
-       vidéo de la vidéo-démo principale) par la vraie carte "PAR EXEMPLE"
-       que le client a filmée lui-même en vrai sur le site (match terminé
-       Ben Shelton bat Cameron Norris → mise en avant "Lancer l'analyse" →
-       carte partage "Matchs récents" → comparatif VS), reformatée en
-       vertical 4:5 sans aucun recadrage ni ajout graphique — nouveau
-       fichier dédié (voir public/videos/demo-tennly-exemple.mp4), pas de
-       réutilisation du nom de la vidéo principale.
-       Titre "PAR EXEMPLE" / "Voici à quoi ressemble..." retiré le 08/11/2026
-       (sur demande explicite, capture annotée : garder uniquement la carte
-       vidéo, sans le texte autour). -->
-  <div class="section" style="padding-bottom: 24px">
-    <div class="example-video-panel" v-reveal="0">
-      <video
-        v-if="!reduceMotion"
-        class="example-video"
-        src="/videos/demo-tennly-exemple.mp4"
-        poster="/images/demo-tennly-exemple-poster.png"
-        autoplay
-        muted
-        loop
-        playsinline
-      ></video>
-      <img
-        v-else
-        class="example-video"
-        src="/images/demo-tennly-exemple-poster.png"
-        alt="Exemple d'analyse Tennly : de la mise en avant jusqu'au résultat du match."
-      />
-    </div>
-  </div>
+  <!-- Carte "Exemple concret" (demo-tennly-exemple.mp4, Ben Shelton bat
+       Cameron Norrie) retirée le 09/11/2026 sur demande explicite — elle
+       prêtait à confusion avec la vidéo de démo principale ci-dessus (même
+       style de texte filmé dans la vidéo). Ne pas la remettre sans nouvelle
+       demande explicite. -->
 
   <!-- Séparateur retiré le 08/11/2026 (sur demande explicite, "entouré" sur
        une capture) : trop d'espace vide entre la carte "Exemple concret" et
@@ -2440,21 +2436,22 @@ h3 {
   background: #0c2685;
 }
 
-/* -- Exemple concret -- carte "PAR EXEMPLE" filmée en vrai sur le site par
-   le client, reformatée en vertical 4:5 (voir commentaire HTML ci-dessus,
-   refaite le 07/11/2026). */
-.example-video-panel {
+/* -- Vidéo de démo principale -- plein écran continu filmé en vrai sur le
+   site, reformatée en vertical 4:5 (voir commentaire HTML ci-dessus,
+   remise le 09/11/2026). Fond quasi noir pendant le court chargement de
+   la vidéo (son contenu est déjà sombre sur la plupart des plans). */
+.demo-video-panel {
   position: relative;
   overflow: hidden;
   border-radius: 26px;
   box-shadow: var(--shadow-elevated);
   aspect-ratio: 4 / 5;
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
   margin: 4px auto 0;
-  background: #fff;
+  background: #05100e;
 }
-.example-video {
+.demo-video {
   display: block;
   width: 100%;
   height: 100%;
