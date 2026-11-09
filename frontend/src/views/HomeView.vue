@@ -760,21 +760,23 @@ async function submitReview() {
        textuel ci-dessous reste en filet de sécurité si une entrée sans
        logo était un jour réajoutée (ex. "Grand Chelem", retiré du ruban à
        la demande du client). -->
+  <!-- Texte des chips retiré le 09/11/2026 (sur demande explicite, "juste
+       les logos", même traitement que .comp-badge plus bas) : label gardé en
+       aria-label pour l'accessibilité, .tour-chip en padding symétrique
+       (voir CSS) puisqu'il n'y a plus de texte à caler à droite. -->
   <div class="tour-ribbon">
     <div class="tour-ribbon-track">
-      <span v-for="t in tourMarquee" :key="t.label" class="tour-chip">
+      <span v-for="t in tourMarquee" :key="t.label" class="tour-chip" :aria-label="t.label">
         <b class="tour-mono" :class="t.cls">
           <img v-if="t.logo" :src="t.logo" :alt="t.label" class="tour-mono-img" :class="{ 'is-full': t.logoFull }" />
           <template v-else>{{ t.mono }}</template>
         </b>
-        {{ t.label }}
       </span>
-      <span v-for="t in tourMarquee" :key="t.label + '-dup'" class="tour-chip">
+      <span v-for="t in tourMarquee" :key="t.label + '-dup'" class="tour-chip" aria-hidden="true">
         <b class="tour-mono" :class="t.cls">
           <img v-if="t.logo" :src="t.logo" :alt="t.label" class="tour-mono-img" :class="{ 'is-full': t.logoFull }" />
           <template v-else>{{ t.mono }}</template>
         </b>
-        {{ t.label }}
       </span>
     </div>
   </div>
@@ -1989,7 +1991,7 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 20px 8px 8px;
+  padding: 8px;
   border-radius: 999px;
   background: var(--card);
   border: 1px solid var(--line);
