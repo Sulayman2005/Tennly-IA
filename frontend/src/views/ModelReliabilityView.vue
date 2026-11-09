@@ -16,12 +16,17 @@ import SurfaceRoseChart from '@/components/admin/SurfaceRoseChart.vue'
 // est retirée du template. Le champ reste renvoyé par l'API (aucun changement
 // backend nécessaire), il n'est simplement plus affiché ici.
 //
-// Refonte "sombre / technique" (15/09/2026) : nouvelle direction visuelle
-// demandée explicitement (thème sombre façon terminal/dashboard de données,
-// typographie monospace pour les chiffres et libellés) — même contenu et
-// mêmes données, présentation entièrement revue. Les autres pages du site
-// restent en thème clair ; cette page seule bascule en sombre (tokens CSS
-// redéfinis localement, voir <style>).
+// Retour au thème clair du site (09/11/2026, sur demande explicite : "pas
+// dans le thème de Tennly") — la refonte sombre/technique façon terminal du
+// 15/09/2026 (fond quasi noir, typographie monospace, "> prompt_", libellés
+// "# nom_variable") tranchait trop avec le reste du site, entièrement en
+// thème clair (voir HomeView.vue/MatchesView.vue/NewsView.vue). Mêmes
+// données, mêmes principes, présentation alignée sur les autres pages
+// publiques : halo de couleur + eyebrow dans le hero (comme MatchesView.vue/
+// NewsView.vue), cartes blanches bordées (comme .feature-card/.block dans
+// HomeView.vue), bandeau vert/lime pour les deux chiffres clés (même recette
+// que .stats-band dans HomeView.vue) plutôt qu'un cadre "terminal". Toujours
+// aucune donnée inventée : seul l'habillage change.
 const summary = ref(null)
 const loading = ref(true)
 const error = ref(null)
@@ -31,9 +36,8 @@ const error = ref(null)
 const LOW_SAMPLE_THRESHOLD = 5
 
 // Révélation au scroll — même langage visuel (fondu + léger déplacement vers
-// le haut + flou) que HomeView.vue et MatchesView.vue, pour que cette page
-// s'inscrive dans la même passe "rendu premium" plutôt que de rester figée
-// dans l'ancien style.
+// le haut) que HomeView.vue/MatchesView.vue/NewsView.vue, pour que cette page
+// reste cohérente avec le reste du site.
 const vReveal = {
   mounted(el, binding) {
     el.classList.add('reveal')
@@ -97,8 +101,9 @@ const heroMatchesCount = computed(() => {
 onMounted(async () => {
   try {
     summary.value = await api.get('/api/model-reliability')
-    // Léger décalage pour démarrer le compteur pile quand .readout entre
-    // en scène (voir animation-delay côté CSS) plutôt qu'avant, invisible.
+    // Léger décalage pour démarrer le compteur pile quand le bandeau de
+    // chiffres entre en scène (voir animation-delay côté CSS) plutôt qu'avant,
+    // invisible.
     setTimeout(() => {
       animateTo(animAccuracy, summary.value.overallAccuracy)
       animateTo(animMatchesCount, summary.value.finishedMatchesWithPredictionCount, 1600)
@@ -112,417 +117,209 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="reliability-page">
-    <div class="rb-grid" aria-hidden="true"></div>
-    <div class="rb-glow" aria-hidden="true"></div>
+  <section class="reliability">
+    <!-- Même halo décoratif que MatchesView.vue/NewsView.vue (taches de
+         couleur qui dérivent très lentement derrière le titre) pour rester
+         dans la même grammaire visuelle que les autres pages publiques. -->
+    <div class="hero-glow" aria-hidden="true">
+      <span class="blob blob-a"></span>
+      <span class="blob blob-b"></span>
+      <span class="blob blob-c"></span>
+    </div>
 
-    <div class="reliability">
-      <section class="hero">
-        <div class="term-tag"><span class="prompt">&gt;</span>fiabilite_du_modele<span class="cursor">_</span></div>
-        <h1>Un modèle qu'on peut <span class="accent">vérifier</span>, pas une boîte noire</h1>
-        <p class="lead">
-          Chaque chiffre de cette page vient de la comparaison réelle entre ce que notre modèle a annoncé et ce qui
-          s'est effectivement passé, sur les matchs déjà terminés. Pas d'exemple choisi, pas de moyenne habillée : soit
-          l'échantillon existe et le chiffre est là, soit il n'existe pas encore et on l'affiche tel quel.
-        </p>
+    <div class="page-head">
+      <div class="eyebrow"><i></i>TENNIS · FIABILITÉ DU MODÈLE</div>
+      <h1>Un modèle qu'on peut <span class="accent">vérifier</span>, pas une boîte noire</h1>
+      <p class="sub">
+        Chaque chiffre de cette page vient de la comparaison réelle entre ce que notre modèle a annoncé et ce qui
+        s'est effectivement passé, sur les matchs déjà terminés. Pas d'exemple choisi, pas de moyenne habillée : soit
+        l'échantillon existe et le chiffre est là, soit il n'existe pas encore et on l'affiche tel quel.
+      </p>
 
-        <div v-if="!loading && !error" class="readout">
-          <div class="readout-bar">
-            <span class="readout-live"><i></i>live</span>
-            <span class="readout-path">reliability_report.log</span>
-          </div>
-          <div class="readout-body">
-            <div class="readout-stat">
-              <div class="rs-value">{{ heroAccuracy }}</div>
-              <div class="rs-label"># taux_de_reussite_global</div>
-            </div>
-            <div class="readout-sep" aria-hidden="true"></div>
-            <div class="readout-stat">
-              <div class="rs-value">{{ heroMatchesCount }}</div>
-              <div class="rs-label"># matchs_termines_analyses</div>
-            </div>
-          </div>
+      <!-- Même recette que .stats-band dans HomeView.vue (bandeau dégradé
+           vert/lime, chiffres en grand) plutôt que l'ancien cadre "terminal"
+           — pour que les deux chiffres clés de cette page restent dans le
+           même langage visuel que ceux déjà mis en avant sur l'accueil. -->
+      <div v-if="!loading && !error" class="readout" v-reveal="0">
+        <div class="readout-cell">
+          <div class="readout-num">{{ heroAccuracy }}</div>
+          <div class="readout-label">Taux de réussite global</div>
         </div>
-      </section>
-
-      <div v-if="loading" class="skeleton-block" aria-hidden="true">
-        <div class="skeleton-tile skeleton-hero"></div>
-        <div class="skeleton-row">
-          <div class="skeleton-tile"></div>
-          <div class="skeleton-tile"></div>
+        <div class="readout-sep" aria-hidden="true"></div>
+        <div class="readout-cell">
+          <div class="readout-num">{{ heroMatchesCount }}</div>
+          <div class="readout-label">Matchs terminés analysés</div>
         </div>
       </div>
-      <p v-else-if="error" class="state-msg error">Impossible de charger les statistiques de fiabilité pour le moment.</p>
+    </div>
+
+    <!-- Squelette de chargement — même recette shimmer que NewsView.vue/
+         MatchesView.vue (imite la forme du contenu réel). -->
+    <div v-if="loading" class="skeleton-block" aria-hidden="true">
+      <div class="skeleton-tile skeleton-readout"></div>
+      <div class="skeleton-row">
+        <div class="skeleton-tile"></div>
+        <div class="skeleton-tile"></div>
+      </div>
+    </div>
+
+    <div v-else-if="error" class="state-empty">
+      <div class="icon">📡</div>
+      <p>Impossible de charger les statistiques de fiabilité pour le moment.</p>
+    </div>
+
+    <template v-else>
+      <div v-if="summary.finishedMatchesWithPredictionCount === 0" class="state-empty" v-reveal>
+        <div class="icon">📊</div>
+        <p>
+          Aucun match terminé avec une analyse associée pour l'instant — ces statistiques apparaîtront dès les
+          premiers résultats enregistrés.
+        </p>
+      </div>
 
       <template v-else>
-        <p v-if="summary.finishedMatchesWithPredictionCount === 0" v-reveal class="empty-note">
-          Aucun match terminé avec une analyse associée pour l'instant — ces statistiques apparaîtront dès les premiers
-          résultats enregistrés.
-        </p>
+        <section class="block" v-reveal>
+          <div class="block-head">
+            <div class="eyebrow"><i></i>PRÉCISION PAR SURFACE</div>
+            <h2>Le modèle est-il aussi fiable partout ?</h2>
+          </div>
+          <p class="block-sub">
+            Chaque surface a son propre historique, donc sa propre fiabilité mesurée séparément.
+          </p>
+          <SurfaceRoseChart :by-surface="summary.accuracyBySurface" :overall="summary.overallAccuracy" />
+        </section>
 
-        <template v-else>
-          <section class="block" v-reveal>
-            <div class="block-head">
-              <span class="block-tag">surface_matrix</span>
-              <h2>Précision par surface</h2>
+        <section class="block" v-reveal="80">
+          <div class="block-head">
+            <div class="eyebrow"><i></i>CALIBRATION</div>
+            <h2>La confiance annoncée correspond-elle au résultat réel ?</h2>
+          </div>
+          <p class="block-sub">
+            Quand le modèle annonce "70 % de confiance" pour un joueur, ce joueur devrait effectivement gagner
+            environ 70 % du temps sur un grand nombre de cas. Ce tableau compare, tranche par tranche, la confiance
+            moyenne annoncée à la victoire réelle du favori.
+          </p>
+
+          <div class="calibration">
+            <div class="calibration-head">
+              <span>Confiance</span>
+              <span>Résultat réel</span>
+              <span>Échantillon</span>
             </div>
-            <p class="sub">
-              Le modèle est-il aussi fiable sur terre battue que sur dur ? Chaque surface a son propre historique, donc
-              sa propre fiabilité mesurée séparément.
-            </p>
-            <SurfaceRoseChart :by-surface="summary.accuracyBySurface" :overall="summary.overallAccuracy" />
-          </section>
-
-          <section class="block" v-reveal="80">
-            <div class="block-head">
-              <span class="block-tag">calibration_log</span>
-              <h2>Calibration : la confiance annoncée correspond-elle au résultat réel ?</h2>
-            </div>
-            <p class="sub">
-              Quand le modèle annonce "70 % de confiance" pour un joueur, ce joueur devrait effectivement gagner
-              environ 70 % du temps sur un grand nombre de cas. Ce tableau compare, tranche par tranche, la confiance
-              moyenne annoncée à la victoire réelle du favori.
-            </p>
-
-            <div class="calibration">
-              <div class="calibration-head">
-                <span>confiance</span>
-                <span>résultat réel</span>
-                <span>échantillon</span>
-              </div>
-              <div v-for="bucket in summary.calibrationBuckets" :key="bucket.rangeLabel" class="calibration-row">
-                <span class="range-label">{{ bucket.rangeLabel }}</span>
-                <div class="bars" v-if="bucket.sampleSize > 0">
+            <div v-for="bucket in summary.calibrationBuckets" :key="bucket.rangeLabel" class="calibration-row">
+              <span class="range-label">{{ bucket.rangeLabel }}</span>
+              <div class="bars" v-if="bucket.sampleSize > 0">
+                <div class="bar-row">
                   <div class="bar-track">
                     <div class="bar predicted" :style="{ width: bucket.predictedAvg + '%' }"></div>
-                    <span class="bar-value">{{ bucket.predictedAvg }}%</span>
                   </div>
+                  <span class="bar-value">{{ bucket.predictedAvg }}%</span>
+                </div>
+                <div class="bar-row">
                   <div class="bar-track">
                     <div class="bar actual" :style="{ width: bucket.actualWinRate + '%' }"></div>
-                    <span class="bar-value">{{ bucket.actualWinRate }}%</span>
                   </div>
+                  <span class="bar-value">{{ bucket.actualWinRate }}%</span>
                 </div>
-                <span v-else class="no-data">pas encore de match</span>
-                <span class="sample" :class="{ low: bucket.sampleSize > 0 && bucket.sampleSize < LOW_SAMPLE_THRESHOLD }">
-                  {{ bucket.sampleSize }}
-                  <span v-if="bucket.sampleSize > 0 && bucket.sampleSize < LOW_SAMPLE_THRESHOLD" class="warn-tag">faible</span>
-                </span>
               </div>
+              <span v-else class="no-data">Pas encore de match</span>
+              <span class="sample" :class="{ low: bucket.sampleSize > 0 && bucket.sampleSize < LOW_SAMPLE_THRESHOLD }">
+                {{ bucket.sampleSize }}
+                <span v-if="bucket.sampleSize > 0 && bucket.sampleSize < LOW_SAMPLE_THRESHOLD" class="warn-tag">faible</span>
+              </span>
             </div>
+          </div>
 
-            <div class="legend">
-              <span><i class="dot predicted"></i>Confiance annoncée par le modèle</span>
-              <span><i class="dot actual"></i>Victoire réelle du favori</span>
-            </div>
-          </section>
-        </template>
+          <div class="legend">
+            <span><i class="dot predicted"></i>Confiance annoncée par le modèle</span>
+            <span><i class="dot actual"></i>Victoire réelle du favori</span>
+          </div>
+        </section>
       </template>
+    </template>
 
-      <section class="method" v-reveal="120">
-        <div class="method-head">
-          <div class="term-tag"><span class="prompt">&gt;</span>methode<span class="cursor">_</span></div>
-          <h2>Comment ces analyses sont calculées</h2>
-          <p class="sub">Trois principes, appliqués sans exception, pour que chaque chiffre plus haut reste vérifiable.</p>
+    <section class="method" v-reveal="120">
+      <div class="section-head center">
+        <div class="eyebrow" style="justify-content: center"><i></i>MÉTHODE</div>
+        <h2>Comment ces analyses sont calculées</h2>
+        <p>Trois principes, appliqués sans exception, pour que chaque chiffre plus haut reste vérifiable.</p>
+      </div>
+
+      <div class="pillar-row">
+        <div class="pillar-card" v-reveal="0">
+          <div class="fi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M4 19V10M10 19V5M16 19V13M22 19V8" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h3>Un Elo réel, par joueur et par surface</h3>
+          <p>Recalculé chronologiquement sur l'historique ATP — jamais une estimation générique.</p>
         </div>
-
-        <div class="pillar-row">
-          <div class="pillar-card" v-reveal="0">
-            <span class="pillar-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 19V10M10 19V5M16 19V13M22 19V8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-            </span>
-            <h3>Un Elo réel, par joueur et par surface</h3>
-            <p>Recalculé chronologiquement sur l'historique ATP — jamais une estimation générique.</p>
+        <div class="pillar-card" v-reveal="90">
+          <div class="fi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M3 12h4l2.5 7L13 5l2.5 7H21" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </div>
-          <div class="pillar-card" v-reveal="90">
-            <span class="pillar-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2.5 7L13 5l2.5 7H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </span>
-            <h3>De vraies statistiques de jeu</h3>
-            <p>Aces, pourcentage de premier service, balles de break — extraites des scores réels, jamais de moyennes de circuit.</p>
-          </div>
-          <div class="pillar-card" v-reveal="180">
-            <span class="pillar-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 3l18 18M10.6 10.6a3 3 0 004.24 4.24M9.9 4.24A9.5 9.5 0 0112 4c5 0 9 4 10 8-.3 1.1-.86 2.2-1.6 3.2M6.1 6.1C4.1 7.5 2.6 9.6 2 12c.6 2 2 3.9 3.9 5.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </span>
-            <h3>Le silence plutôt que l'invention</h3>
-            <p>Quand l'échantillon est trop petit pour un signal donné, il n'apparaît simplement pas dans l'analyse.</p>
-          </div>
+          <h3>De vraies statistiques de jeu</h3>
+          <p>Aces, pourcentage de premier service, balles de break — extraites des scores réels, jamais de moyennes de circuit.</p>
         </div>
+        <div class="pillar-card" v-reveal="180">
+          <div class="fi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M3 3l18 18M10.6 10.6a3 3 0 004.24 4.24M9.9 4.24A9.5 9.5 0 0112 4c5 0 9 4 10 8-.3 1.1-.86 2.2-1.6 3.2M6.1 6.1C4.1 7.5 2.6 9.6 2 12c.6 2 2 3.9 3.9 5.3" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h3>Le silence plutôt que l'invention</h3>
+          <p>Quand l'échantillon est trop petit pour un signal donné, il n'apparaît simplement pas dans l'analyse.</p>
+        </div>
+      </div>
 
-        <p class="disclaimer">
-          // ces analyses sont un outil d'aide à la compréhension du jeu, pas une garantie de résultat — aucune
-          analyse, aussi fiable soit-elle historiquement, ne prédit un match individuel avec certitude.
-        </p>
-      </section>
-    </div>
-  </div>
+      <p class="disclaimer">
+        Ces analyses sont un outil d'aide à la compréhension du jeu, pas une garantie de résultat — aucune analyse,
+        aussi fiable soit-elle historiquement, ne prédit un match individuel avec certitude.
+      </p>
+    </section>
+  </section>
 </template>
 
 <style scoped>
 /* ------------------------------------------------------------------
-   Thème local "sombre / technique" — tokens redéfinis uniquement pour
-   cette page (aucun impact sur le reste du site, qui reste en thème
-   clair). SurfaceRoseChart.vue (composant partagé) lit ses couleurs via
-   ces mêmes tokens (--ink, --grey, --admin-bg, --admin-card...), donc
-   il hérite automatiquement du thème sombre ici sans être modifié.
-   ------------------------------------------------------------------ */
-.reliability-page {
-  --ink: #eef6f3;
-  --grey: #7e948f;
-  --line: rgba(255, 255, 255, 0.1);
-  --card: #10171a;
-  --admin-bg: rgba(255, 255, 255, 0.12);
-  --admin-card: #10171a;
-  --green: #8dffc9;
-  --blue: #4da8ff;
-  --amber: #ffb545;
-  --red: #ff6b5e;
-  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-
-  position: relative;
-  width: 100vw;
-  left: 50%;
-  right: 50%;
-  margin-left: -50vw;
-  margin-right: -50vw;
-  margin-top: -1px;
-  background: #05090a;
-  overflow-x: clip;
-}
-
-/* Texture de fond : grille pointillée très discrète, façon papier
-   millimétré, pour renforcer la lecture "outil de données". */
-.rb-grid {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 85%);
-}
-.rb-glow {
-  position: absolute;
-  top: -120px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 900px;
-  max-width: 140vw;
-  height: 460px;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(199, 255, 60, 0.16), transparent 68%);
-  filter: blur(10px);
-}
-
+   SurfaceRoseChart.vue (composant partagé) lit ses couleurs de grille via
+   --admin-bg/--admin-card : ces deux tokens n'existent pas dans tokens.css
+   (ils ne servent qu'au back-office à l'origine), on les redéfinit donc ici,
+   en clair, pour que le radar reste lisible sur fond blanc. Tout le reste
+   (--ink, --grey, --card, --line, --green, --lime, --blue...) vient
+   simplement de tokens.css, comme sur les autres pages publiques — plus de
+   thème local à part. */
 .reliability {
+  --admin-bg: var(--line);
+  --admin-card: #fff;
+
   position: relative;
-  z-index: 1;
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 64px 32px 90px;
-  color: var(--ink);
+  padding: 48px 0 72px;
 }
 
-/* -- Étiquette façon invite de terminal ("> texte_") -- */
-.term-tag {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 2px;
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--grey);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 12px;
-  margin: 0 0 22px;
-}
-.term-tag .prompt {
-  color: var(--lime);
-  margin-right: 7px;
-  font-weight: 700;
-}
-.term-tag .cursor {
-  color: var(--lime);
-  animation: blink 1.1s step-end infinite;
-}
-@keyframes blink {
-  50% {
+@keyframes fadeUp {
+  from {
     opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
-
-.hero {
-  position: relative;
-  text-align: center;
-  margin-bottom: 48px;
-}
-.hero .term-tag {
-  justify-content: center;
-}
-
-.hero h1 {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  margin: 0 0 16px;
-  text-wrap: balance;
-  color: var(--ink);
-}
-.hero h1 .accent {
-  background: linear-gradient(90deg, var(--lime), #34e8b0);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.lead {
-  font-size: 15px;
-  color: var(--grey);
-  line-height: 1.7;
-  max-width: 620px;
-  margin: 0 auto;
-}
-
-/* -- Bloc "readout" du hero : cadre façon terminal, chiffres en mono -- */
-.readout {
-  display: inline-block;
-  text-align: left;
-  margin-top: 36px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.55);
-  animation: fadeUp 0.7s var(--ease-premium) both;
-  animation-delay: 0.15s;
-}
-.readout-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 9px 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid var(--line);
-  font-family: var(--mono);
-  font-size: 11px;
-}
-.readout-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--lime);
-  text-transform: uppercase;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-.readout-live i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.22);
-  animation: pulse 2.4s ease-in-out infinite;
-}
-@keyframes pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.22);
+@keyframes drift {
+  0% {
+    transform: translate(0, 0) scale(1);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(199, 255, 60, 0.1);
+    transform: translate(var(--drift-x, 24px), var(--drift-y, -18px)) scale(1.08);
   }
-}
-.readout-path {
-  color: var(--grey);
-}
-
-.readout-body {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  padding: 22px 30px;
-}
-.readout-stat {
-  text-align: center;
-}
-.rs-value {
-  font-family: var(--mono);
-  font-size: 34px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  text-shadow: 0 0 24px rgba(199, 255, 60, 0.18);
-}
-.rs-label {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--grey);
-  margin-top: 6px;
-}
-.readout-sep {
-  width: 1px;
-  align-self: stretch;
-  background: var(--line);
-}
-
-.state-msg {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  color: var(--grey);
-  font-size: 14px;
-  padding: 12px 0;
-}
-.state-msg.error {
-  color: var(--red);
-}
-
-.empty-note {
-  text-align: center;
-  color: var(--grey);
-  font-size: 14px;
-  padding: 20px;
-}
-
-/* -- Squelette de chargement -- */
-.skeleton-block {
-  position: relative;
-  z-index: 1;
-}
-.skeleton-tile {
-  position: relative;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  animation: fadeUp 0.4s ease both;
-}
-.skeleton-tile.skeleton-hero {
-  height: 96px;
-  margin: 0 0 16px;
-}
-.skeleton-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-.skeleton-row .skeleton-tile {
-  height: 220px;
-}
-.skeleton-tile::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.06) 50%, transparent 70%);
-  transform: translateX(-100%);
-  animation: skeletonShimmer 1.6s ease-in-out infinite;
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
 }
 @keyframes skeletonShimmer {
   to {
@@ -530,68 +327,287 @@ onMounted(async () => {
   }
 }
 
+/* -- Révélation au scroll (v-reveal) — même recette que HomeView.vue -- */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s var(--ease-premium),
+    transform 0.7s var(--ease-premium);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition-duration: 0.001ms !important;
+    opacity: 1;
+    transform: none;
+  }
+  .blob {
+    animation: none !important;
+  }
+  .skeleton-tile::after {
+    animation: none;
+  }
+}
+
+/* -- En-tête -- */
+.hero-glow {
+  position: absolute;
+  top: -60px;
+  left: -10%;
+  right: -10%;
+  height: 340px;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.35;
+  animation: drift 16s ease-in-out infinite;
+}
+.blob-a {
+  width: 320px;
+  height: 320px;
+  top: -80px;
+  left: 2%;
+  background: radial-gradient(circle, var(--lime), transparent 70%);
+  --drift-x: 30px;
+  --drift-y: 14px;
+}
+.blob-b {
+  width: 280px;
+  height: 280px;
+  top: -40px;
+  left: 32%;
+  background: radial-gradient(circle, var(--blue), transparent 70%);
+  animation-duration: 20s;
+  animation-delay: -4s;
+  --drift-x: -26px;
+  --drift-y: 20px;
+}
+.blob-c {
+  width: 260px;
+  height: 260px;
+  top: 10px;
+  right: 6%;
+  background: radial-gradient(circle, var(--green), transparent 70%);
+  animation-duration: 18s;
+  animation-delay: -9s;
+  --drift-x: -20px;
+  --drift-y: -16px;
+}
+
+.page-head {
+  position: relative;
+  z-index: 1;
+  max-width: 660px;
+  margin: 0 auto 0;
+  text-align: center;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green);
+  margin: 0 0 14px;
+}
+.eyebrow i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
+}
+
+.page-head h1 {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+.page-head h1 .accent {
+  background: linear-gradient(90deg, var(--green), #1f8a6b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.page-head .sub {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--grey);
+  margin: 0 auto;
+}
+
+/* -- Bandeau des deux chiffres clés — même recette que .stats-band dans
+   HomeView.vue (dégradé vert profond, chiffres en lime) pour rester dans le
+   même langage que l'accueil plutôt qu'un cadre "terminal" isolé. */
+.readout {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(120deg, var(--green), var(--green2) 70%, #051616);
+  color: #fff;
+  border-radius: 24px;
+  padding: 32px 36px;
+  margin: 36px auto 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 40px;
+  box-shadow: var(--shadow-elevated);
+}
+.readout::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(700px 260px at 85% -10%, rgba(199, 255, 60, 0.16), transparent 65%);
+}
+.readout-cell {
+  text-align: center;
+}
+.readout-num {
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.readout-label {
+  margin-top: 9px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.4;
+}
+.readout-sep {
+  width: 1px;
+  align-self: stretch;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.state-empty {
+  position: relative;
+  z-index: 1;
+  border: 1.5px dashed var(--line);
+  border-radius: 22px;
+  padding: 52px 20px;
+  text-align: center;
+  color: var(--grey);
+  max-width: 560px;
+  margin: 40px auto 0;
+}
+.state-empty .icon {
+  font-size: 26px;
+  margin-bottom: 10px;
+}
+.state-empty p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* -- Squelette de chargement -- */
+.skeleton-block {
+  position: relative;
+  z-index: 1;
+  margin-top: 36px;
+}
+.skeleton-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  animation: fadeUp 0.4s ease both;
+}
+.skeleton-tile.skeleton-readout {
+  height: 110px;
+  max-width: 440px;
+  margin: 0 auto 20px;
+}
+.skeleton-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 20px;
+}
+.skeleton-row .skeleton-tile {
+  height: 240px;
+}
+.skeleton-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
+}
+
+/* -- Cartes "bloc" (précision par surface / calibration) — même recette que
+   .feature-card dans HomeView.vue (carte blanche bordée, légère élévation au
+   survol) plutôt que l'ancien panneau sombre. */
 .block {
   position: relative;
   z-index: 1;
-  background: var(--card);
+  background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 28px;
-  margin-bottom: 24px;
+  border-radius: 22px;
+  padding: 32px;
+  margin: 24px auto 0;
+  max-width: 760px;
   transition:
-    box-shadow 0.35s var(--ease-premium),
-    transform 0.35s var(--ease-premium),
-    border-color 0.35s ease;
+    box-shadow 0.45s var(--ease-premium),
+    transform 0.45s var(--ease-premium),
+    border-color 0.3s ease;
 }
 .block:hover {
-  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.6);
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: var(--shadow-elevated);
+  transform: translateY(-4px);
+  border-color: transparent;
 }
 
 .block-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
+  text-align: left;
 }
-.block-tag {
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--lime);
-  background: rgba(199, 255, 60, 0.1);
-  border: 1px solid rgba(199, 255, 60, 0.25);
-  border-radius: 6px;
-  padding: 3px 8px;
-  text-transform: lowercase;
+.block-head .eyebrow {
+  margin-bottom: 10px;
 }
-
 .block h2 {
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   margin: 0;
-  color: var(--ink);
+  text-wrap: balance;
 }
-
-.block .sub {
-  font-size: 13px;
+.block-sub {
+  font-size: 14px;
   color: var(--grey);
   line-height: 1.6;
-  margin: 10px 0 20px;
+  margin: 10px 0 24px;
   max-width: 560px;
 }
 
 .calibration-head {
   display: grid;
-  grid-template-columns: 90px 1fr 100px;
+  grid-template-columns: 76px 1fr 90px;
   gap: 16px;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--grey);
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
@@ -599,79 +615,76 @@ onMounted(async () => {
 
 .calibration-row {
   display: grid;
-  grid-template-columns: 90px 1fr 100px;
+  grid-template-columns: 76px 1fr 90px;
   gap: 16px;
   align-items: center;
   padding: 14px 10px;
   margin: 0 -10px;
-  border-radius: 10px;
+  border-radius: 12px;
   border-bottom: 1px solid var(--line);
   transition: background 0.25s ease;
 }
 .calibration-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--card);
 }
-
 .calibration-row:last-child {
   border-bottom: none;
 }
 
 .range-label {
-  font-family: var(--mono);
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: 700;
+  font-size: 13.5px;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .bars {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
-
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .bar-track {
   position: relative;
-  height: 18px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 4px;
+  flex: 1;
+  height: 8px;
+  background: var(--card);
+  border-radius: 999px;
   overflow: hidden;
 }
-
 .bar {
   height: 100%;
-  border-radius: 4px;
+  border-radius: 999px;
   transition: width 1s var(--ease-premium);
 }
-
 .bar.predicted {
   background: var(--blue);
 }
-
 .bar.actual {
-  background: var(--lime);
+  background: var(--green);
 }
-
 .bar-value {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-family: var(--mono);
-  font-size: 10px;
+  flex: none;
+  width: 38px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: #04110b;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .no-data {
-  font-family: var(--mono);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--grey);
   font-style: italic;
 }
 
 .sample {
-  font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--grey);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -679,77 +692,73 @@ onMounted(async () => {
 
 .warn-tag {
   display: inline-block;
-  margin-left: 6px;
-  font-family: var(--mono);
-  font-size: 9px;
+  margin-left: 4px;
+  font-size: 9.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--amber);
-  background: rgba(255, 181, 69, 0.14);
-  border: 1px solid rgba(255, 181, 69, 0.3);
-  border-radius: 5px;
-  padding: 1px 5px;
+  background: rgba(255, 159, 10, 0.14);
+  border: 1px solid rgba(255, 159, 10, 0.3);
+  border-radius: 6px;
+  padding: 1px 6px;
 }
 
 .legend {
   display: flex;
   gap: 20px;
-  margin-top: 16px;
-  font-family: var(--mono);
-  font-size: 11px;
+  margin-top: 18px;
+  font-size: 12.5px;
   color: var(--grey);
   flex-wrap: wrap;
 }
-
 .legend span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-
 .dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
   display: inline-block;
+  flex: none;
 }
-
 .dot.predicted {
   background: var(--blue);
 }
-
 .dot.actual {
-  background: var(--lime);
+  background: var(--green);
 }
 
+/* -- Méthode -- */
 .method {
   position: relative;
   z-index: 1;
-  padding: 36px 0 0;
+  padding: 56px 0 0;
 }
-
-.method-head {
+.section-head {
+  max-width: 600px;
+  margin: 0 0 40px;
+}
+.section-head.center {
+  margin-left: auto;
+  margin-right: auto;
   text-align: center;
-  max-width: 560px;
-  margin: 0 auto 28px;
 }
-.method-head .term-tag {
-  justify-content: center;
-}
-
-.method h2 {
-  font-size: 22px;
-  margin: 0 0 8px;
+.section-head h2 {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 0 0 12px;
   text-wrap: balance;
-  color: var(--ink);
 }
-
-.method .sub {
-  font-size: 13px;
+.section-head p {
+  font-size: 15px;
   color: var(--grey);
-  line-height: 1.6;
   margin: 0;
+  line-height: 1.55;
 }
 
 .pillar-row {
@@ -758,129 +767,79 @@ onMounted(async () => {
   gap: 16px;
   margin-bottom: 28px;
 }
-
 .pillar-card {
-  background: var(--card);
+  background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 24px;
   transition:
-    box-shadow 0.35s var(--ease-premium),
-    transform 0.35s var(--ease-premium),
-    border-color 0.35s ease;
+    transform 0.45s var(--ease-premium),
+    box-shadow 0.45s var(--ease-premium),
+    border-color 0.3s ease;
 }
 .pillar-card:hover {
-  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.6);
-  transform: translateY(-3px);
-  border-color: rgba(199, 255, 60, 0.3);
+  transform: translateY(-7px);
+  box-shadow: var(--shadow-elevated);
+  border-color: transparent;
 }
-
-.pillar-icon {
-  display: inline-flex;
+.pillar-card .fi {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--green), var(--lime));
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: rgba(199, 255, 60, 0.12);
-  color: var(--lime);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
+.pillar-card:hover .fi {
+  transform: scale(1.1) rotate(-6deg);
+}
 .pillar-card h3 {
   font-size: 15px;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   text-wrap: balance;
-  color: var(--ink);
 }
-
 .pillar-card p {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--grey);
-  line-height: 1.6;
+  line-height: 1.55;
   margin: 0;
 }
 
 .disclaimer {
-  font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--grey);
   text-align: center;
-  max-width: 640px;
+  max-width: 620px;
   margin: 0 auto;
   line-height: 1.6;
 }
 
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* -- Révélation au scroll (v-reveal) -- */
-.reveal {
-  opacity: 0;
-  transform: translateY(26px);
-  filter: blur(6px);
-  transition:
-    opacity 0.7s var(--ease-premium),
-    transform 0.6s var(--ease-premium),
-    filter 0.6s var(--ease-premium),
-    box-shadow 0.3s ease,
-    border-color 0.3s ease;
-}
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
-  filter: blur(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-  .term-tag .cursor {
-    animation: none !important;
-    opacity: 1 !important;
-  }
-}
-
 @media (max-width: 860px) {
   .reliability {
-    padding: 56px 20px 70px;
+    padding: 40px 0 60px;
   }
 }
 
 @media (max-width: 720px) {
-  .hero h1 {
-    font-size: 26px;
+  .page-head h1 {
+    font-size: 27px;
   }
   .readout {
     width: 100%;
-  }
-  .readout-body {
-    padding: 20px 18px;
-    gap: 18px;
-  }
-  .rs-value {
-    font-size: 26px;
+    padding: 26px 20px;
   }
   .block {
-    padding: 22px 18px;
+    padding: 24px 20px;
   }
   .calibration-head {
     display: none;
   }
   .calibration-row {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 10px;
     padding: 16px 10px;
   }
   .sample {
@@ -895,12 +854,10 @@ onMounted(async () => {
 }
 
 @media (max-width: 480px) {
-  .reliability {
-    padding: 40px 16px 60px;
-  }
-  .readout-body {
+  .readout {
     flex-direction: column;
-    gap: 14px;
+    gap: 18px;
+    padding: 24px;
   }
   .readout-sep {
     display: none;
