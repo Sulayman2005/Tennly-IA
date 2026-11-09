@@ -626,6 +626,51 @@ async function submitReview() {
     reviewSubmitting.value = false
   }
 }
+
+// Actualité du jour (09/11/2026, demande explicite : remplace, à l'emplacement
+// qu'elle occupait entre le ruban de logos et "Tous les terrains", la vidéo
+// de démo — déplacée plus bas sous les 4 logos, voir COUVERTURE). "La plus
+// intéressante du jour" n'a pas de sens mesurable côté données (pas de score
+// d'engagement ni de champ "mis en avant" sur NewsArticle) : on affiche donc
+// honnêtement le DERNIER article réellement importé par
+// App\Command\ImportTennisNewsCommand, même source que /actualites (voir
+// NewsView.vue) — c'est la seule définition qui ne soit pas inventée. Reste
+// `null` (section masquée entièrement, voir v-if dans le <template>) si
+// aucun article n'existe encore ou si l'appel échoue, même principe "aucune
+// donnée inventée" que loadReviews() ci-dessus.
+const featuredArticle = ref(null)
+const FEATURED_ARTICLE_SOURCE_DOT = {
+  "L'Équipe": 'var(--green)',
+  'Le Figaro': '#0c2685',
+  RFI: 'var(--amber)',
+  'France Info': 'var(--clay)',
+}
+function featuredArticleDot(sourceName) {
+  return FEATURED_ARTICLE_SOURCE_DOT[sourceName] ?? 'var(--grey)'
+}
+// Même recette de date relative courte que NewsView.vue (formatDate), pour
+// rester cohérent avec la page "Actualités" complète.
+function featuredArticleDate(iso) {
+  const date = new Date(iso)
+  const diffHours = (Date.now() - date.getTime()) / 3_600_000
+  if (diffHours < 1) return 'À l’instant'
+  if (diffHours < 24) return `Il y a ${Math.floor(diffHours)} h`
+  const diffDays = diffHours / 24
+  if (diffDays < 7) return `Il y a ${Math.floor(diffDays)} j`
+  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+}
+async function loadFeaturedArticle() {
+  try {
+    const data = await api.get('/api/news_articles?itemsPerPage=1')
+    const list = data['hydra:member'] ?? data['member'] ?? data
+    featuredArticle.value = list?.[0] ?? null
+  } catch {
+    // Silencieux, même logique que loadReviews() ci-dessus : la section
+    // reste simplement masquée.
+    featuredArticle.value = null
+  }
+}
+onMounted(loadFeaturedArticle)
 </script>
 
 <template>
@@ -781,31 +826,58 @@ async function submitReview() {
     </div>
   </div>
 
-  <!-- ================= VIDÉO DE DÉMO ================= -->
-  <!-- Remise le 09/11/2026 (sur demande explicite, après validation en
-       conversation) : plein écran continu filmé en vrai sur le site — compteur
-       réel qui monte (66,8% / 1371 matchs), clic sur "Lancer l'analyse",
-       sélection d'un match, écran VS, puis résultat. Reformatée en vertical
-       4:5 sans ajout graphique (voir public/videos/demo-tennly.mp4). Pas de
-       titre autour. -->
-  <div class="section" style="padding-bottom: 24px">
-    <div class="demo-video-panel" v-reveal="0">
-      <video
-        v-if="!reduceMotion"
-        class="demo-video"
-        src="/videos/demo-tennly.mp4"
-        poster="/images/demo-tennly-poster.png"
-        autoplay
-        muted
-        loop
-        playsinline
-      ></video>
-      <img
-        v-else
-        class="demo-video"
-        src="/images/demo-tennly-poster.png"
-        alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
-      />
+  <!-- ================= ACTUALITÉ DU JOUR ================= -->
+  <!-- Ajoutée le 09/11/2026 (sur demande explicite) à l'emplacement laissé
+       libre par la vidéo de démo, déplacée plus bas sous les 4 logos (voir
+       COUVERTURE) — voir loadFeaturedArticle() dans le <script> pour
+       pourquoi "le plus intéressant du jour" veut dire ici "le dernier
+       article réellement importé". Masquée entièrement si aucun article
+       n'est encore disponible (featuredArticle reste alors `null`). -->
+  <div class="section" style="padding-bottom: 24px" v-if="featuredArticle">
+    <div class="news-feature" v-reveal="0">
+      <a
+        class="news-feature-media"
+        :href="featuredArticle.sourceUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        :aria-label="`Lire « ${featuredArticle.title} » sur ${featuredArticle.sourceName}`"
+      >
+        <img
+          v-if="featuredArticle.imageUrl"
+          :src="featuredArticle.imageUrl"
+          :alt="featuredArticle.title"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        />
+        <div v-else class="news-feature-fallback">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" stroke="#fff" stroke-width="1.6" opacity="0.85" />
+            <path d="M7 8h10M7 12h10M7 16h6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.85" />
+          </svg>
+        </div>
+      </a>
+      <div class="news-feature-body">
+        <div class="eyebrow"><i></i>TENNIS · À LA UNE</div>
+        <a
+          class="news-feature-title"
+          :href="featuredArticle.sourceUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ featuredArticle.title }}</a>
+        <p v-if="featuredArticle.excerpt" class="news-feature-excerpt">{{ featuredArticle.excerpt }}</p>
+        <div class="news-feature-meta">
+          <span class="news-feature-source">
+            <i :style="{ background: featuredArticleDot(featuredArticle.sourceName) }"></i>{{ featuredArticle.sourceName }}
+          </span>
+          <time :datetime="featuredArticle.publishedAt">{{ featuredArticleDate(featuredArticle.publishedAt) }}</time>
+        </div>
+        <RouterLink to="/actualites" class="news-feature-more">
+          Toute l'actualité
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </RouterLink>
+      </div>
     </div>
   </div>
 
@@ -894,6 +966,34 @@ async function submitReview() {
       <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Roland-Garros' } }" class="comp-badge rg" aria-label="Roland-Garros"><b><img src="/logos/rg.png" alt="Roland-Garros" class="comp-badge-img is-full" /></b></RouterLink>
       <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Wimbledon' } }" class="comp-badge wm" aria-label="Wimbledon"><b><img src="/logos/wm.png" alt="Wimbledon" class="comp-badge-img is-full" /></b></RouterLink>
       <RouterLink :to="{ name: 'tournament-detail', params: { name: 'US Open' } }" class="comp-badge us" aria-label="US Open"><b><img src="/logos/us.png" alt="US Open" class="comp-badge-img" /></b></RouterLink>
+    </div>
+  </div>
+
+  <!-- ================= VIDÉO DE DÉMO ================= -->
+  <!-- Déplacée le 09/11/2026 (sur demande explicite) sous les 4 logos
+       ci-dessus — plein écran continu filmé en vrai sur le site : compteur
+       réel qui monte (66,8% / 1371 matchs), clic sur "Lancer l'analyse",
+       sélection d'un match, écran VS, puis résultat. Reformatée en vertical
+       4:5 sans ajout graphique (voir public/videos/demo-tennly.mp4). Pas de
+       titre autour. -->
+  <div class="section" style="padding: 24px 0">
+    <div class="demo-video-panel" v-reveal="0">
+      <video
+        v-if="!reduceMotion"
+        class="demo-video"
+        src="/videos/demo-tennly.mp4"
+        poster="/images/demo-tennly-poster.png"
+        autoplay
+        muted
+        loop
+        playsinline
+      ></video>
+      <img
+        v-else
+        class="demo-video"
+        src="/images/demo-tennly-poster.png"
+        alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
+      />
     </div>
   </div>
 
@@ -2468,6 +2568,126 @@ h3 {
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
+}
+
+/* -- Actualité du jour (bandeau "à la une", prend l'emplacement laissé par
+   la vidéo de démo ci-dessus — voir loadFeaturedArticle() dans le <script>) :
+   même langage visuel que les cartes de NewsView.vue (dégradé de repli par
+   source, pastille + nom, lien "Lire l'article complet" ouvrant toujours
+   l'article original dans un nouvel onglet). -->
+.news-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) 1fr;
+  align-items: stretch;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  overflow: hidden;
+  transition: box-shadow 0.45s var(--ease-premium);
+}
+.news-feature:hover {
+  box-shadow: var(--shadow-elevated);
+}
+.news-feature-media {
+  position: relative;
+  display: block;
+  min-height: 240px;
+  background: #05100e;
+  overflow: hidden;
+}
+.news-feature-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s var(--ease-premium);
+}
+.news-feature:hover .news-feature-media img {
+  transform: scale(1.04);
+}
+.news-feature-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--green), var(--green2));
+}
+.news-feature-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 30px 34px 30px 4px;
+}
+.news-feature-title {
+  display: block;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.news-feature-excerpt {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--grey);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-feature-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--grey);
+}
+.news-feature-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.news-feature-source i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.news-feature-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--green);
+}
+.news-feature-more svg {
+  transition: transform 0.25s var(--ease-premium);
+}
+.news-feature-more:hover svg {
+  transform: translateX(3px);
+}
+@media (max-width: 820px) {
+  .news-feature {
+    grid-template-columns: 1fr;
+  }
+  .news-feature-media,
+  .news-feature-fallback {
+    min-height: 220px;
+  }
+  .news-feature-body {
+    padding: 24px 24px 28px;
+  }
+  .news-feature-title {
+    font-size: 20px;
+  }
 }
 
 /* -- Victoires de la semaine (section dédiée, voir commentaire HTML plus
