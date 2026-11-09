@@ -1963,7 +1963,7 @@ h3 {
   margin-left: -50vw;
   margin-right: -50vw;
   overflow: hidden;
-  padding: 22px 0;
+  padding: 32px 0;
   margin-top: -1px;
   margin-bottom: 8px;
   mask-image: linear-gradient(90deg, transparent 0, #000 64px, #000 calc(100% - 64px), transparent 100%);
@@ -1972,8 +1972,8 @@ h3 {
 .tour-ribbon-track {
   display: flex;
   width: max-content;
-  gap: 14px;
-  animation: tourRibbonScroll 26s linear infinite;
+  gap: 20px;
+  animation: tourRibbonScroll 38s linear infinite;
 }
 .tour-ribbon:hover .tour-ribbon-track {
   animation-play-state: paused;
@@ -1986,12 +1986,18 @@ h3 {
     transform: translateX(-50%);
   }
 }
+/* Agrandis + animés "façon Visifoot" (09/11/2026, sur demande explicite) :
+   chaque logo lévite doucement à son propre rythme (tourChipFloat), comme
+   .comp-badge/badgeFloat plus bas dans ce fichier, et se détache au survol
+   (scale + ombre) — l'animation de lévitation se met en pause pendant ce
+   temps pour laisser le hover reprendre la main sur `transform` proprement,
+   plutôt que de se battre avec la keyframe à chaque frame. */
 .tour-chip {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  padding: 8px;
+  padding: 10px;
   border-radius: 999px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -2001,6 +2007,57 @@ h3 {
   letter-spacing: 0.02em;
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(15, 61, 62, 0.06);
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.tour-chip:hover {
+  animation-play-state: paused;
+  transform: scale(1.1);
+  z-index: 2;
+  box-shadow: 0 14px 26px -10px rgba(15, 61, 62, 0.35);
+}
+@keyframes tourChipFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.tour-chip:nth-child(7n + 1) {
+  animation: tourChipFloat 3.3s ease-in-out infinite;
+  animation-delay: 0s;
+}
+.tour-chip:nth-child(7n + 2) {
+  animation: tourChipFloat 3.8s ease-in-out infinite;
+  animation-delay: -0.6s;
+}
+.tour-chip:nth-child(7n + 3) {
+  animation: tourChipFloat 3.5s ease-in-out infinite;
+  animation-delay: -1.4s;
+}
+.tour-chip:nth-child(7n + 4) {
+  animation: tourChipFloat 4.1s ease-in-out infinite;
+  animation-delay: -2.1s;
+}
+.tour-chip:nth-child(7n + 5) {
+  animation: tourChipFloat 3.6s ease-in-out infinite;
+  animation-delay: -0.3s;
+}
+.tour-chip:nth-child(7n + 6) {
+  animation: tourChipFloat 4s ease-in-out infinite;
+  animation-delay: -1.8s;
+}
+.tour-chip:nth-child(7n + 7) {
+  animation: tourChipFloat 3.4s ease-in-out infinite;
+  animation-delay: -2.6s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-chip {
+    animation: none !important;
+  }
 }
 /* Rond écusson/"seal" (29/09/2026, sur demande explicite) : double anneau
    (blanc puis teinté) autour du rond, relief intérieur (inset) et légère
@@ -2017,8 +2074,8 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  height: 36px;
+  min-width: 58px;
+  height: 58px;
   padding: 0 7px;
   border-radius: 50%;
   color: #fff;
@@ -2027,17 +2084,18 @@ h3 {
   letter-spacing: -0.01em;
   flex: none;
   box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 3px var(--ring),
+    0 0 0 3px #fff,
+    0 0 0 4.5px var(--ring),
     inset 0 1px 1px rgba(255, 255, 255, 0.4),
     inset 0 -2px 3px rgba(0, 0, 0, 0.3),
-    0 3px 7px rgba(15, 25, 25, 0.16);
+    0 4px 10px rgba(15, 25, 25, 0.18);
 }
 /* Largeur figee (04/11/2026, passe "vrais logos") : chaque badge qui
    affiche une vraie image (voir .tour-mono-img) reste un cercle parfait,
    jamais une pastille ovale. 'gc' (Grand Chelem) a ete retire du ruban
    (2e lot de logos, meme date) donc plus besoin de garder un gabarit
-   ovale a part pour un monogramme texte. */
+   ovale a part pour un monogramme texte.
+   Agrandi 36px -> 58px (09/11/2026, sur demande explicite). */
 .tour-mono.atp,
 .tour-mono.wta,
 .tour-mono.ao,
@@ -2045,7 +2103,7 @@ h3 {
 .tour-mono.wm,
 .tour-mono.us,
 .tour-mono.m1000 {
-  width: 36px;
+  width: 58px;
   padding: 0;
   overflow: hidden;
 }
@@ -3119,14 +3177,23 @@ h3 {
     padding: 0 16px;
   }
   .tour-chip {
-    padding: 6px 16px 6px 6px;
+    padding: 8px;
     gap: 10px;
     font-size: 12.5px;
   }
   .tour-mono {
-    min-width: 32px;
-    height: 32px;
+    min-width: 48px;
+    height: 48px;
     font-size: 10.5px;
+  }
+  .tour-mono.atp,
+  .tour-mono.wta,
+  .tour-mono.ao,
+  .tour-mono.rg,
+  .tour-mono.wm,
+  .tour-mono.us,
+  .tour-mono.m1000 {
+    width: 48px;
   }
   .section {
     padding: 48px 0;
