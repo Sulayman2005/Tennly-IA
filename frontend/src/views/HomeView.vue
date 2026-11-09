@@ -883,11 +883,15 @@ async function submitReview() {
          casse/tirets ignorés, voir TournamentDetailProvider côté backend) —
          et affiche un état "pas encore de données" plutôt qu'une erreur
          tant qu'aucun match de l'édition en cours n'est encore importé. -->
+    <!-- Texte des badges retiré le 09/11/2026 (sur demande explicite, "juste
+         les logos") : alt conservé sur chaque <img> pour l'accessibilité,
+         .comp-badge en padding symétrique (voir CSS) puisqu'il n'y a plus de
+         texte à caler à droite. -->
     <div class="comp-row" v-reveal="280">
-      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Australian Open' } }" class="comp-badge ao"><b><img src="/logos/ao.png" alt="" class="comp-badge-img" /></b>Australian Open</RouterLink>
-      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Roland-Garros' } }" class="comp-badge rg"><b><img src="/logos/rg.png" alt="" class="comp-badge-img is-full" /></b>Roland-Garros</RouterLink>
-      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Wimbledon' } }" class="comp-badge wm"><b><img src="/logos/wm.png" alt="" class="comp-badge-img is-full" /></b>Wimbledon</RouterLink>
-      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'US Open' } }" class="comp-badge us"><b><img src="/logos/us.png" alt="" class="comp-badge-img" /></b>US Open</RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Australian Open' } }" class="comp-badge ao" aria-label="Australian Open"><b><img src="/logos/ao.png" alt="Australian Open" class="comp-badge-img" /></b></RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Roland-Garros' } }" class="comp-badge rg" aria-label="Roland-Garros"><b><img src="/logos/rg.png" alt="Roland-Garros" class="comp-badge-img is-full" /></b></RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'Wimbledon' } }" class="comp-badge wm" aria-label="Wimbledon"><b><img src="/logos/wm.png" alt="Wimbledon" class="comp-badge-img is-full" /></b></RouterLink>
+      <RouterLink :to="{ name: 'tournament-detail', params: { name: 'US Open' } }" class="comp-badge us" aria-label="US Open"><b><img src="/logos/us.png" alt="US Open" class="comp-badge-img" /></b></RouterLink>
     </div>
   </div>
 
@@ -2274,7 +2278,7 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px 8px 8px;
+  padding: 8px;
   border-radius: 999px;
   background: var(--card);
   font-size: 12.5px;
