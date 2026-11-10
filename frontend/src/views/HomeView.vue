@@ -62,41 +62,55 @@ const freeSampleStore = useFreeSampleStore()
 // loadShowcaseFavorites() ci-dessous boucle sur CHAQUE entrée du tableau, pas
 // sur chaque surface unique, donc ça fonctionne sans changement à cette
 // fonction.
+//
+// Quatrième passe le 10/11/2026 (demande explicite, nouvelle direction "bord
+// de mer / Côte d'Azur") : 5 photos proposées pour cette passe, mais 3
+// écartées après vérification des droits — une vraie photo de presse
+// (joueur ATP identifiable, même risque que les captures écartées le
+// 29/09/2026 ci-dessus), une avec filigrane Getty Images explicite, et une
+// qui était en réalité une publicité sponsorisée Instagram (marque tierce,
+// voir conversation). Remplacées par 3 photos Pexels (licence libre, mêmes
+// conditions que plus haut) dans le même esprit "club de luxe, bord de mer,
+// golden hour". Les 2 photos restantes (terre-1 et dur-1) sont les photos
+// personnelles envoyées explicitement par le client, droits confirmés en
+// conversation — copiées localement dans public/images/ (contrairement aux
+// autres entrées ci-dessous, toujours hotlinkées depuis le CDN Pexels)
+// puisqu'elles n'existent nulle part ailleurs en ligne.
 const SHOWCASE_FALLBACK = [
   {
     key: 'terre-1',
     apiSurface: 'terre_battue',
     label: 'Terre battue',
-    place: 'Roland-Garros',
-    img: 'https://images.pexels.com/photos/26841963/pexels-photo-26841963.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    place: 'Court en terre battue, bord de mer',
+    img: '/images/hero-terre-montecarlo.jpg',
   },
   {
     key: 'terre-2',
     apiSurface: 'terre_battue',
     label: 'Terre battue',
     place: 'Court en terre battue',
-    img: 'https://images.pexels.com/photos/37693849/pexels-photo-37693849.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    img: 'https://images.pexels.com/photos/30617588/pexels-photo-30617588.jpeg?auto=compress&cs=tinysrgb&w=1920',
   },
   {
     key: 'gazon',
     apiSurface: 'gazon',
     label: 'Gazon',
-    place: 'Wimbledon',
-    img: 'https://images.unsplash.com/photo-1717869835053-bc3f150e105f?w=1920&fm=jpg&q=80&auto=format&fit=crop',
+    place: 'Court en gazon',
+    img: 'https://images.pexels.com/photos/34116480/pexels-photo-34116480.jpeg?auto=compress&cs=tinysrgb&w=1920',
   },
   {
     key: 'dur-1',
     apiSurface: 'dur',
     label: 'Dur',
-    place: 'US Open',
-    img: 'https://images.pexels.com/photos/171568/pexels-photo-171568.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    place: 'Court en dur, golden hour',
+    img: '/images/hero-dur-coucher-soleil.jpg',
   },
   {
     key: 'dur-2',
     apiSurface: 'dur',
     label: 'Dur',
-    place: "Open d'Australie",
-    img: 'https://images.pexels.com/photos/29893721/pexels-photo-29893721.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    place: 'Court en dur',
+    img: 'https://images.pexels.com/photos/5751696/pexels-photo-5751696.jpeg?auto=compress&cs=tinysrgb&w=1920',
   },
 ]
 const slides = ref(SHOWCASE_FALLBACK.map((s) => ({ ...s, hasRealTournament: false })))
