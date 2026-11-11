@@ -195,6 +195,22 @@ function openMatch(match) {
   searchOpen.value = false
   router.push({ name: 'match-detail', params: { id: match.id } })
 }
+// Bouton principal du hero : petit effet de "lancement" (~420 ms) avant de
+// changer de page, comme sur l'ancienne version. Navigation immédiate si
+// l'utilisateur préfère réduire les animations.
+const launching = ref(false)
+function goToMatches() {
+  if (launching.value) return
+  if (prefersReducedMotion()) {
+    router.push('/matchs')
+    return
+  }
+  launching.value = true
+  setTimeout(() => {
+    router.push('/matchs')
+  }, 420)
+}
+
 function onSearchSubmit() {
   if (searchResults.value.length && query.value.trim()) {
     openMatch(searchResults.value[0])
@@ -462,48 +478,10 @@ onUnmounted(() => {
           sur chaque match, avant même le coup d'envoi.
         </p>
 
-        <div ref="searchRoot" class="vf-search" v-reveal="240" @keydown="onSearchKeydown">
-          <form class="vf-search-box" role="search" @submit.prevent="onSearchSubmit">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
-              <path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-            <input
-              v-model="query"
-              type="search"
-              inputmode="search"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="Joueur ou tournoi…"
-              aria-label="Chercher un joueur ou un tournoi"
-              aria-controls="vf-results"
-              :aria-expanded="searchOpen"
-              @focus="searchOpen = true"
-              @input="searchOpen = true"
-            />
-            <button type="submit" class="vf-search-go">
-              <span>Lancer l'analyse</span>
-              <span class="vf-go-arrow" aria-hidden="true">→</span>
-            </button>
-          </form>
-
-          <div v-if="searchOpen" id="vf-results" class="vf-results" role="listbox">
-            <p class="vf-results-head">{{ searchHeading }}</p>
-            <p v-if="matchesLoading" class="vf-results-empty">Chargement des matchs…</p>
-            <p v-else-if="!searchResults.length" class="vf-results-empty">Aucun match à venir ne correspond à ta recherche.</p>
-            <button
-              v-for="m in searchResults"
-              :key="m.id"
-              type="button"
-              role="option"
-              class="vf-result"
-              @click="openMatch(m)"
-            >
-              <span class="vf-result-names">{{ m.playerA.fullName }} <i>vs</i> {{ m.playerB.fullName }}</span>
-              <span class="vf-result-meta">{{ m.tournamentName }} · {{ shortDate(m.scheduledAt) }}</span>
-            </button>
-            <RouterLink v-if="!matchesLoading" to="/matchs" class="vf-results-all">Voir tous les matchs →</RouterLink>
-          </div>
+        <div class="vf-cta-wrap" v-reveal="240">
+          <button type="button" class="vf-cta" :class="{ launching }" @click="goToMatches">
+            Lancer l'analyse <span class="vf-cta-arrow" aria-hidden="true">→</span>
+          </button>
         </div>
 
         <p class="vf-proof" v-reveal="320">
@@ -1158,6 +1136,77 @@ onUnmounted(() => {
   font-size: clamp(16px, 2.3vw, 20px);
   line-height: 1.55;
   color: #cfe0dc;
+}
+
+/* -- Gros bouton du hero -- */
+.vf-cta-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 34px;
+  position: relative;
+  z-index: 5;
+}
+.vf-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: min(100%, 340px);
+  padding: 20px 40px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vf-lime);
+  color: #06201f;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 16px 40px -12px rgba(199, 255, 60, 0.55);
+  transition:
+    transform 0.3s var(--ease-premium),
+    box-shadow 0.3s var(--ease-premium);
+}
+.vf-cta:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 22px 48px -12px rgba(199, 255, 60, 0.7);
+}
+.vf-cta:active {
+  transform: translateY(-1px) scale(1.005);
+  transition-duration: 0.1s;
+}
+.vf-cta:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.vf-cta-arrow {
+  transition: transform 0.15s;
+}
+.vf-cta:hover .vf-cta-arrow {
+  transform: translateX(4px);
+}
+.vf-cta.launching {
+  animation: vfCtaLaunch 0.42s var(--ease-premium) both;
+  pointer-events: none;
+}
+@keyframes vfCtaLaunch {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(199, 255, 60, 0.55);
+  }
+  45% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 24px rgba(199, 255, 60, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vf-cta,
+  .vf-cta-arrow {
+    transition: none;
+  }
 }
 
 /* -- Recherche -- */
