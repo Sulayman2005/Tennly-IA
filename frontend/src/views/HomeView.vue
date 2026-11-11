@@ -212,6 +212,46 @@ function goToMatches() {
   }, 1050)
 }
 
+// Actualités tennis (défilement sous le téléphone). Vrais articles importés
+// automatiquement côté serveur, les mêmes que sur la page /actualites. Chaque
+// carte ouvre l'article d'origine dans un nouvel onglet. Section masquée s'il
+// n'y en a aucun ou si l'appel échoue.
+const newsArticles = ref([])
+const newsFailed = ref({})
+const NEWS_DOTS = {
+  "L'Équipe": '#1f9d7a',
+  'Le Figaro': '#4c6fff',
+  RFI: '#f0a020',
+  'France Info': '#e0653a',
+}
+function newsDot(sourceName) {
+  return NEWS_DOTS[sourceName] ?? '#9db4b0'
+}
+function newsDate(iso) {
+  const date = new Date(iso)
+  const diffHours = (Date.now() - date.getTime()) / 3_600_000
+  if (diffHours < 1) return 'À l’instant'
+  if (diffHours < 24) return `Il y a ${Math.floor(diffHours)} h`
+  const diffDays = diffHours / 24
+  if (diffDays < 7) return `Il y a ${Math.floor(diffDays)} j`
+  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+}
+function onNewsImgError(id) {
+  newsFailed.value = { ...newsFailed.value, [id]: true }
+}
+// La liste est doublée pour que la boucle du défilement soit continue.
+const newsLoop = computed(() => (newsArticles.value.length ? [...newsArticles.value, ...newsArticles.value] : []))
+async function loadNews() {
+  try {
+    const data = await api.get('/api/news_articles?itemsPerPage=12')
+    const list = data['hydra:member'] ?? data['member'] ?? data
+    newsArticles.value = Array.isArray(list) ? list.filter((a) => a && a.title && a.sourceUrl) : []
+  } catch {
+    newsArticles.value = []
+  }
+}
+onMounted(loadNews)
+
 function onSearchSubmit() {
   if (searchResults.value.length && query.value.trim()) {
     openMatch(searchResults.value[0])
@@ -615,6 +655,55 @@ onUnmounted(() => {
               {{ Math.round(featured.prediction.probabilityFavorite * 100) }} %
             </span>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ACTUALITÉ TENNIS (défilement sous le téléphone) ================= -->
+    <section v-if="newsArticles.length" class="vf-section vf-news">
+      <div class="vf-wrap">
+        <p class="vf-kicker vf-center" v-reveal><i class="vf-live" aria-hidden="true"></i>Actualité tennis</p>
+        <h2 class="vf-h2 vf-center" v-reveal="60">L'actu tennis <span>du moment</span></h2>
+      </div>
+
+      <div class="vf-news-marquee" v-reveal="120">
+        <div class="vf-news-track" :style="{ '--n': newsArticles.length }">
+          <a
+            v-for="(a, i) in newsLoop"
+            :key="a.id + '-' + i"
+            class="vf-news-card"
+            :href="a.sourceUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            :aria-hidden="i >= newsArticles.length ? 'true' : null"
+            :tabindex="i >= newsArticles.length ? -1 : null"
+          >
+            <span class="vf-news-media">
+              <img
+                v-if="a.imageUrl && !newsFailed[a.id]"
+                :src="a.imageUrl"
+                alt=""
+                loading="lazy"
+                referrerpolicy="no-referrer"
+                @error="onNewsImgError(a.id)"
+              />
+              <span v-else class="vf-news-fallback" aria-hidden="true"></span>
+            </span>
+            <span class="vf-news-body">
+              <span class="vf-news-meta">
+                <i :style="{ background: newsDot(a.sourceName) }"></i>{{ a.sourceName }}
+                <span aria-hidden="true">·</span>
+                <time :datetime="a.publishedAt">{{ newsDate(a.publishedAt) }}</time>
+              </span>
+              <span class="vf-news-title">{{ a.title }}</span>
+            </span>
+          </a>
+        </div>
+      </div>
+
+      <div class="vf-wrap">
+        <div class="vf-center" v-reveal="160">
+          <RouterLink to="/actualites" class="vf-news-more">Toute l'actualité <span aria-hidden="true">→</span></RouterLink>
         </div>
       </div>
     </section>
@@ -1881,6 +1970,140 @@ onUnmounted(() => {
   display: block;
   font-size: 13.5px;
   color: var(--vf-ink);
+}
+
+/* ===================== Actualité tennis (défilement) ===================== */
+.vf-news {
+  background: var(--vf-bg);
+}
+.vf-news-marquee {
+  margin-top: 40px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+}
+.vf-news-track {
+  display: flex;
+  width: max-content;
+  padding: 6px 0;
+  animation: vfNews calc(var(--n, 10) * 5s) linear infinite;
+}
+.vf-news-marquee:hover .vf-news-track {
+  animation-play-state: paused;
+}
+@keyframes vfNews {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.vf-news-card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 270px;
+  margin-right: 16px;
+  overflow: hidden;
+  border: 1px solid var(--vf-line);
+  border-radius: 18px;
+  background: var(--vf-card);
+  color: var(--vf-ink);
+  text-decoration: none;
+  transition:
+    transform 0.25s var(--ease-premium),
+    border-color 0.25s ease;
+}
+.vf-news-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(199, 255, 60, 0.45);
+}
+.vf-news-card:focus-visible {
+  outline: 2px solid var(--vf-lime);
+  outline-offset: 2px;
+}
+.vf-news-media {
+  display: block;
+  height: 150px;
+  overflow: hidden;
+  background: #0a2c2d;
+}
+.vf-news-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vf-news-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(120px 90px at 70% 30%, rgba(199, 255, 60, 0.28), transparent 70%),
+    linear-gradient(135deg, #0f3d3e, #072326);
+}
+.vf-news-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 18px;
+}
+.vf-news-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--vf-mute);
+}
+.vf-news-meta i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.vf-news-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.vf-news-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 30px;
+  color: var(--vf-lime);
+  font-weight: 700;
+  text-decoration: none;
+}
+.vf-news-more:hover {
+  text-decoration: underline;
+}
+@media (min-width: 821px) {
+  .vf-news-card {
+    width: 300px;
+  }
+  .vf-news-media {
+    height: 168px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vf-news-marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .vf-news-track {
+    animation: none;
+    padding-left: var(--page-gutter);
+  }
+  .vf-news-card[aria-hidden='true'] {
+    display: none;
+  }
 }
 
 /* ===================== 4. AVIS ===================== */
