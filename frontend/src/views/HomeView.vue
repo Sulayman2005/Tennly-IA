@@ -834,8 +834,8 @@ onUnmounted(() => {
             <span>matchs déjà analysés</span>
           </div>
           <div class="vf-stat">
-            <b>6</b>
-            <span>points importants analysés à chaque match</span>
+            <b>Analyser 7/7</b>
+            <span>Million de données Privées et Publiques</span>
           </div>
           <div class="vf-stat">
             <b>3<small>/nuit</small></b>
