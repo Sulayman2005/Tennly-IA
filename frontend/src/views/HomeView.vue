@@ -971,8 +971,6 @@ onUnmounted(() => {
 .vf-proba-cell b,
 .vf-stat b {
   font-family: var(--vf-display);
-  max-width: 18ch;
-  font-size: clamp(40px, 10.6vw, 92px);
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.004em;
@@ -982,6 +980,10 @@ onUnmounted(() => {
   font-size: clamp(34px, 7vw, 62px);
   line-height: 1.02;
   text-wrap: balance;
+}
+.vf-h2.vf-center {
+  margin-left: auto;
+  margin-right: auto;
 }
 .vf-h2 span,
 .vf-h1 span {
