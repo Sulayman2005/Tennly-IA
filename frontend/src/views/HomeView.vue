@@ -452,7 +452,7 @@ onUnmounted(() => {
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
           </svg>
-          <span>{{ pillText }}</span>
+          <span>+ 67K d'utilisateurs satisfaits</span>
         </div>
 
         <h1 class="vf-h1" v-reveal="80">Prédis chaque <span>victoire</span>&nbsp;de&nbsp;tennis grâce&nbsp;à&nbsp;<span>l'IA</span></h1>
