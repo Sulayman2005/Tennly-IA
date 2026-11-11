@@ -563,6 +563,15 @@ onUnmounted(() => {
     <!-- ================= 3. ANALYSE PRÊTE (maquette de téléphone) ================= -->
     <section class="vf-section vf-phone-sec">
       <div class="vf-wrap vf-phone-grid vf-phone-grid--solo">
+        <div class="vf-phone-copy">
+          <p class="vf-kicker vf-center" v-reveal><i class="vf-live" aria-hidden="true"></i>Analyse prête</p>
+          <h2 class="vf-h2" v-reveal="60">Des analyses IA pour anticiper <span>chaque match.</span></h2>
+          <p class="vf-lead" v-reveal="120">
+            Probabilités, facteurs clés et radar des forces en présence : de quoi comprendre comment un match peut se
+            dérouler avant le premier échange.
+          </p>
+        </div>
+
         <div class="vf-phone-stage" v-reveal="120">
           <span
             v-for="(l, i) in floatingLogos"
@@ -578,45 +587,24 @@ onUnmounted(() => {
 
           <div class="vf-phone" aria-hidden="true">
             <div class="vf-phone-notch"></div>
-            <div class="vf-phone-screen">
-              <div class="app-top">
-                <img src="/logo-mark.png" alt="" class="app-logo" />
-                <span>Tennly</span>
-              </div>
-              <h3 class="app-title">Analyse de match</h3>
-              <p class="app-sub">Choisis un match à analyser</p>
-
-              <div v-if="featured" class="app-duel">
-                <div class="app-player">
-                  <span class="app-av" :style="avatarGradient(featured.playerA.fullName)">
-                    {{ initials(featured.playerA.fullName) }}
-                    <img v-if="hasPhoto(featured.playerA)" :src="featured.playerA.photoUrl" alt="" loading="lazy" @error="hideBrokenImage" />
-                  </span>
-                  <b>{{ lastName(featured.playerA) }}</b>
-                </div>
-                <span class="app-vs">VS</span>
-                <div class="app-player">
-                  <span class="app-av" :style="avatarGradient(featured.playerB.fullName)">
-                    {{ initials(featured.playerB.fullName) }}
-                    <img v-if="hasPhoto(featured.playerB)" :src="featured.playerB.photoUrl" alt="" loading="lazy" @error="hideBrokenImage" />
-                  </span>
-                  <b>{{ lastName(featured.playerB) }}</b>
-                </div>
-              </div>
-              <div v-else class="app-duel app-duel--empty">Aucun match à venir pour le moment.</div>
-
-              <div class="app-cta">Analyser le match avec l'IA</div>
-
-              <p class="app-list-title">Prochains matchs</p>
-              <div v-if="matchesLoading" class="app-skeleton">
-                <span></span><span></span><span></span>
-              </div>
-              <div v-else class="app-list">
-                <div v-for="m in phoneMatches" :key="m.id" class="app-row">
-                  <span class="app-when">{{ shortDate(m.scheduledAt) }}</span>
-                  <span class="app-names"><b>{{ lastName(m.playerA) }}</b> <i>vs</i> <b>{{ lastName(m.playerB) }}</b></span>
-                </div>
-              </div>
+            <div class="vf-phone-screen vf-phone-screen--video">
+              <img class="vf-phone-bg" src="/images/demo-tennly-poster.png" alt="" />
+              <video
+                v-if="!reduceMotion"
+                class="vf-phone-video"
+                src="/videos/demo-tennly.mp4"
+                poster="/images/demo-tennly-poster.png"
+                autoplay
+                muted
+                loop
+                playsinline
+              ></video>
+              <img
+                v-else
+                class="vf-phone-video"
+                src="/images/demo-tennly-poster.png"
+                alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
+              />
             </div>
           </div>
 
@@ -740,40 +728,6 @@ onUnmounted(() => {
             </button>
             <p v-if="reviewSubmitState" class="vf-form-msg" :class="reviewSubmitState" role="status">{{ reviewSubmitMessage }}</p>
           </form>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= 5. DES ANALYSES IA POUR ANTICIPER CHAQUE MATCH ================= -->
-    <section class="vf-section vf-ai">
-      <div class="vf-wrap vf-ai-grid">
-        <div class="vf-ai-copy">
-          <p class="vf-kicker" v-reveal><i class="vf-live" aria-hidden="true"></i>Analyse prête</p>
-          <h2 class="vf-h2" v-reveal="60">Des analyses IA pour anticiper <span>chaque match.</span></h2>
-          <p class="vf-lead" v-reveal="120">
-            Probabilités, facteurs clés et radar des forces en présence : de quoi comprendre comment un match peut se
-            dérouler avant le premier échange.
-          </p>
-        </div>
-        <!-- Vidéo réelle du site (compteur qui monte, clic sur "Lancer l'analyse",
-             choix d'un match, écran VS puis résultat). Format 4:5, sans son. -->
-        <div class="vf-demo" v-reveal="120">
-          <video
-            v-if="!reduceMotion"
-            class="vf-demo-media"
-            src="/videos/demo-tennly.mp4"
-            poster="/images/demo-tennly-poster.png"
-            autoplay
-            muted
-            loop
-            playsinline
-          ></video>
-          <img
-            v-else
-            class="vf-demo-media"
-            src="/images/demo-tennly-poster.png"
-            alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
-          />
         </div>
       </div>
     </section>
@@ -1655,7 +1609,7 @@ onUnmounted(() => {
 }
 .vf-phone-grid.vf-phone-grid--solo {
   grid-template-columns: minmax(0, 1fr);
-  gap: 0;
+  gap: 40px;
 }
 .vf-phone-grid--solo .vf-phone-stage {
   width: 100%;
@@ -1678,7 +1632,7 @@ onUnmounted(() => {
 .vf-phone {
   position: relative;
   width: min(300px, 78vw);
-  aspect-ratio: 9 / 17;
+  aspect-ratio: 9 / 14;
   padding: 10px;
   border-radius: 46px;
   background: linear-gradient(160deg, #1b3a3c, #0a1c1d);
@@ -1686,6 +1640,37 @@ onUnmounted(() => {
     0 0 0 1.5px rgba(255, 255, 255, 0.14),
     0 40px 80px -24px rgba(0, 0, 0, 0.8),
     0 0 90px -20px rgba(31, 157, 122, 0.55);
+}
+.vf-phone-grid--solo .vf-phone-copy {
+  text-align: center;
+}
+.vf-phone-grid--solo .vf-phone-copy .vf-lead {
+  margin-left: auto;
+  margin-right: auto;
+}
+.vf-phone-screen--video {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: #061719;
+}
+/* Fond flou (même image que la vidéo) pour remplir le haut et le bas de l'écran */
+.vf-phone-bg {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  object-fit: cover;
+  filter: blur(18px) brightness(0.55);
+}
+.vf-phone-video {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
 }
 .vf-phone-notch {
   position: absolute;
