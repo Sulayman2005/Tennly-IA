@@ -1986,7 +1986,7 @@ onUnmounted(() => {
   display: flex;
   width: max-content;
   padding: 6px 0;
-  animation: vfNews calc(var(--n, 10) * 5s) linear infinite;
+  animation: vfNews calc(var(--n, 10) * 12s) linear infinite;
 }
 .vf-news-marquee:hover .vf-news-track {
   animation-play-state: paused;
