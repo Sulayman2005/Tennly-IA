@@ -483,9 +483,7 @@ onUnmounted(() => {
             />
             <button type="submit" class="vf-search-go">
               <span>Lancer l'analyse</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <span class="vf-go-arrow" aria-hidden="true">→</span>
             </button>
           </form>
 
@@ -1178,7 +1176,7 @@ onUnmounted(() => {
   padding: 0 8px 0 20px;
   height: 62px;
   border: 2px solid transparent;
-  border-radius: 20px;
+  border-radius: 999px;
   background:
     linear-gradient(var(--vf-bg), var(--vf-bg)) padding-box,
     linear-gradient(100deg, #2fa8ff, var(--vf-teal) 55%, var(--vf-lime)) border-box;
@@ -1214,19 +1212,22 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   height: 46px;
-  padding: 0 18px;
+  padding: 0 24px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--vf-lime);
   color: #06201f;
   font: inherit;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 0.2s var(--ease-premium);
+  box-shadow: 0 10px 26px -10px rgba(199, 255, 60, 0.6);
+  transition:
+    transform 0.2s var(--ease-premium),
+    box-shadow 0.2s ease;
 }
 .vf-search-go:hover {
   transform: scale(1.06);
@@ -2285,7 +2286,7 @@ onUnmounted(() => {
 }
 
 @media (max-width: 390px) {
-  .vf-search-go svg,
+  .vf-search-go .vf-go-arrow,
   .vf-search-box > svg {
     display: none;
   }
@@ -2306,7 +2307,7 @@ onUnmounted(() => {
     gap: 8px;
   }
   .vf-search-go {
-    padding: 0 14px;
+    padding: 0 16px;
     font-size: 14px;
   }
   .vf-float .tour-mono {
