@@ -455,11 +455,11 @@ onUnmounted(() => {
           <span>{{ pillText }}</span>
         </div>
 
-        <h1 class="vf-h1" v-reveal="80">Prédit chaque VICTOIRE de tennis <span>grâce à l'IA.</span></h1>
+        <h1 class="vf-h1" v-reveal="80">Prédis chaque <span>victoire</span> de tennis grâce à <span>l'IA</span></h1>
 
         <p class="vf-sub" v-reveal="160">
-          Probabilités, facteurs clés et analyse IA pour comprendre qui a l'avantage sur chaque match ATP et WTA, avant
-          même que la balle soit lancée.
+          Analyse IA, statistiques et facteurs clés pour comprendre qui a l'avantage
+          sur chaque match, avant même le coup d'envoi.
         </p>
 
         <div ref="searchRoot" class="vf-search" v-reveal="240" @keydown="onSearchKeydown">
@@ -981,6 +981,8 @@ onUnmounted(() => {
 .vf-proba-cell b,
 .vf-stat b {
   font-family: var(--vf-display);
+  max-width: 18ch;
+  font-size: clamp(40px, 10.6vw, 92px);
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.004em;
