@@ -474,16 +474,17 @@ onUnmounted(() => {
               inputmode="search"
               autocomplete="off"
               spellcheck="false"
-              placeholder="Cherche un joueur ou un tournoi…"
+              placeholder="Joueur ou tournoi…"
               aria-label="Chercher un joueur ou un tournoi"
               aria-controls="vf-results"
               :aria-expanded="searchOpen"
               @focus="searchOpen = true"
               @input="searchOpen = true"
             />
-            <button type="submit" class="vf-search-go" aria-label="Voir les matchs">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            <button type="submit" class="vf-search-go">
+              <span>Lancer l'analyse</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </button>
           </form>
@@ -1210,14 +1211,20 @@ onUnmounted(() => {
 }
 .vf-search-go {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   height: 46px;
+  padding: 0 18px;
   border: 0;
   border-radius: 14px;
   background: var(--vf-lime);
   color: #06201f;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
   transition: transform 0.2s var(--ease-premium);
 }
@@ -2277,6 +2284,13 @@ onUnmounted(() => {
   }
 }
 
+@media (max-width: 390px) {
+  .vf-search-go svg,
+  .vf-search-box > svg {
+    display: none;
+  }
+}
+
 @media (max-width: 480px) {
   .vf-hero {
     padding-top: 40px;
@@ -2287,6 +2301,13 @@ onUnmounted(() => {
   }
   .vf-search-box input {
     font-size: 15px;
+  }
+  .vf-search-box {
+    gap: 8px;
+  }
+  .vf-search-go {
+    padding: 0 14px;
+    font-size: 14px;
   }
   .vf-float .tour-mono {
     width: 52px;
