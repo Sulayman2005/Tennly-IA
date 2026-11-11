@@ -455,7 +455,7 @@ onUnmounted(() => {
           <span>{{ pillText }}</span>
         </div>
 
-        <h1 class="vf-h1" v-reveal="80">Anticipe chaque match avant le <span>premier service.</span></h1>
+        <h1 class="vf-h1" v-reveal="80">Prédit chaque VICTOIRE de tennis <span>grâce à l'IA.</span></h1>
 
         <p class="vf-sub" v-reveal="160">
           Probabilités, facteurs clés et analyse IA pour comprendre qui a l'avantage sur chaque match ATP et WTA, avant
