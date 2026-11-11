@@ -2285,7 +2285,7 @@ onUnmounted(() => {
   }
 }
 
-@media (max-width: 390px) {
+@media (max-width: 430px) {
   .vf-search-go .vf-go-arrow,
   .vf-search-box > svg {
     display: none;
