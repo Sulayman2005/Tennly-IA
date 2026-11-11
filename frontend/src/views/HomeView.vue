@@ -588,12 +588,11 @@ onUnmounted(() => {
           <div class="vf-phone" aria-hidden="true">
             <div class="vf-phone-notch"></div>
             <div class="vf-phone-screen vf-phone-screen--video">
-              <img class="vf-phone-bg" src="/images/demo-tennly-poster.png" alt="" />
               <video
                 v-if="!reduceMotion"
                 class="vf-phone-video"
-                src="/videos/demo-tennly.mp4"
-                poster="/images/demo-tennly-poster.png"
+                src="/videos/demo-tennly-phone.mp4"
+                poster="/images/demo-tennly-phone-poster.png"
                 autoplay
                 muted
                 loop
@@ -602,7 +601,7 @@ onUnmounted(() => {
               <img
                 v-else
                 class="vf-phone-video"
-                src="/images/demo-tennly-poster.png"
+                src="/images/demo-tennly-phone-poster.png"
                 alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
               />
             </div>
@@ -1632,7 +1631,7 @@ onUnmounted(() => {
 .vf-phone {
   position: relative;
   width: min(300px, 78vw);
-  aspect-ratio: 9 / 14;
+  aspect-ratio: 9 / 17;
   padding: 10px;
   border-radius: 46px;
   background: linear-gradient(160deg, #1b3a3c, #0a1c1d);
@@ -1648,28 +1647,17 @@ onUnmounted(() => {
   margin-left: auto;
   margin-right: auto;
 }
+/* Écran = la vidéo au format téléphone. Le bandeau blanc du haut (là où se
+   trouve l'encoche) se fond avec l'en-tête blanc du site dans la vidéo. */
 .vf-phone-screen--video {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  background: #061719;
-}
-/* Fond flou (même image que la vidéo) pour remplir le haut et le bas de l'écran */
-.vf-phone-bg {
-  position: absolute;
-  inset: -24px;
-  width: calc(100% + 48px);
-  height: calc(100% + 48px);
-  object-fit: cover;
-  filter: blur(18px) brightness(0.55);
+  padding: 36px 0 0;
+  background: #fff;
 }
 .vf-phone-video {
-  position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  height: 100%;
   object-fit: cover;
 }
 .vf-phone-notch {
