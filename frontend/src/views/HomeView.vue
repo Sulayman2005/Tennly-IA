@@ -872,8 +872,15 @@ onUnmounted(() => {
       <div class="vf-wrap">
         <h2 class="vf-h2 vf-center" v-reveal>Prêt à anticiper <span>ta prochaine victoire ?</span></h2>
         <p class="vf-lead vf-center" v-reveal="80">C'est gratuit à découvrir, pas besoin de carte bancaire.</p>
-        <div class="vf-center" v-reveal="140">
-          <RouterLink to="/matchs" class="vf-btn">Lancer l'analyse <span aria-hidden="true">→</span></RouterLink>
+        <div class="vf-cta-wrap" v-reveal="140">
+          <button type="button" class="vf-cta" :class="{ launching }" @click="goToMatches">
+            Lancer l'analyse <span class="vf-cta-arrow" aria-hidden="true">→</span>
+            <svg class="vf-ball" viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="16" r="14.5" fill="#d9ff3c" stroke="#0f3d3e" stroke-width="1.5" />
+              <path d="M4.5 9c6.5 3.2 9.6 9.4 8.4 17.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M27.5 9c-6.5 3.2-9.6 9.4-8.4 17.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </button>
         </div>
       </div>
     </section>
