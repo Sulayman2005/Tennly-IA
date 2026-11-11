@@ -92,7 +92,7 @@ onMounted(() => {
            site après sa refonte). La route /comparateur, son contrôleur et
            ses données restent tous intacts — seul le lien de navigation
            disparaît, décision facilement réversible si besoin. -->
-      <RouterLink to="/fiabilite">Fiabilité</RouterLink>
+      <RouterLink to="/matchs">Analyse</RouterLink>
 
     </nav>
 
@@ -143,7 +143,7 @@ onMounted(() => {
         <RouterLink to="/joueurs" @click="closeMobileMenu">Joueurs et compétitions</RouterLink>
         <!-- Comparateur retiré du menu (voir le même commentaire dans
              nav-desktop ci-dessus). -->
-        <RouterLink to="/fiabilite" @click="closeMobileMenu">Fiabilité</RouterLink>
+        <RouterLink to="/matchs" @click="closeMobileMenu">Analyse</RouterLink>
         <RouterLink v-if="auth.isAdmin" to="/admin" class="mobile-dashboard" @click="closeMobileMenu">
           Dashboard admin
         </RouterLink>
