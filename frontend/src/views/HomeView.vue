@@ -516,6 +516,17 @@ onUnmounted(() => {
       </div>
     </section>
 
+    <!-- Victoires de la semaine : juste sous les logos du hero. Vraies MatchCard, masquées s'il n'y en a pas. -->
+    <section v-if="recentWinMatches.length" class="vf-section vf-wins">
+      <div class="vf-wrap">
+        <p class="vf-kicker vf-center" v-reveal>Victoires de la semaine</p>
+        <h2 class="vf-h2 vf-center" v-reveal="60">Les 3 dernières victoires <span>de la semaine</span></h2>
+        <div class="vf-wins-row">
+          <MatchCard v-for="m in recentWinMatches.slice(0, 3)" :key="m.id" :match="m" @open="goToWinMatch" />
+        </div>
+      </div>
+    </section>
+
     <!-- ================= 2. DUEL (probabilités du prochain match) ================= -->
     <section v-if="featured" ref="duelRef" class="vf-section vf-duel">
       <div class="vf-wrap">
@@ -798,17 +809,6 @@ onUnmounted(() => {
             <b>3<small>/nuit</small></b>
             <span>mises à jour automatiques</span>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Victoires de la semaine : vraies MatchCard, masquées s'il n'y en a pas. -->
-    <section v-if="recentWinMatches.length" class="vf-section vf-wins">
-      <div class="vf-wrap">
-        <p class="vf-kicker vf-center" v-reveal>Victoires de la semaine</p>
-        <h2 class="vf-h2 vf-center" v-reveal="60">Les 3 meilleures victoires <span>de la semaine</span></h2>
-        <div class="vf-wins-row">
-          <MatchCard v-for="m in recentWinMatches" :key="m.id" :match="m" @open="goToWinMatch" />
         </div>
       </div>
     </section>
@@ -2196,8 +2196,8 @@ onUnmounted(() => {
 }
 
 .vf-wins {
-  background: var(--vf-bg2);
-  padding-top: 0;
+  background: var(--vf-bg);
+  padding-top: clamp(16px, 4vw, 40px);
 }
 .vf-wins-row {
   display: grid;
