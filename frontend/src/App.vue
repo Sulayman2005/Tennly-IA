@@ -32,6 +32,11 @@ watch(
 // (voir ConnexionView.vue) pour qu'un utilisateur qui cliquait sur un match
 // précis y retourne après connexion, plutôt que d'atterrir systématiquement
 // sur la liste générique des matchs.
+// Page d'accueil en thème sombre (11/11/2026, refonte façon Visifoot — voir
+// HomeView.vue) : le header suit, pour ne pas laisser une barre blanche
+// au-dessus d'un hero sombre. Toutes les autres pages gardent le header clair.
+const isDarkPage = computed(() => route.name === 'home')
+
 const loginTarget = computed(() => ({
   name: 'connexion',
   query: route.name === 'connexion' ? {} : { redirect: route.fullPath },
@@ -60,7 +65,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <header class="topbar">
+  <header class="topbar" :class="{ 'topbar--dark': isDarkPage }">
     <RouterLink to="/" class="logo">
       <!-- Logo remplacé le 17/09/2026 (demande directe du CEO) : nouvelle
            icône "balle de tennis" fournie telle quelle, à la place de
@@ -171,6 +176,42 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(12px);
   z-index: 20;
+}
+
+/* Variante sombre du header (page d'accueil uniquement, voir isDarkPage). */
+.topbar {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+.topbar--dark {
+  background: rgba(4, 24, 26, 0.94);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.topbar--dark .logo {
+  color: #fff;
+}
+.topbar--dark nav {
+  color: rgba(255, 255, 255, 0.68);
+}
+.topbar--dark nav a:hover {
+  color: #fff;
+}
+.topbar--dark .cta-mini {
+  color: #fff;
+}
+.topbar--dark .account-email {
+  color: rgba(255, 255, 255, 0.6);
+}
+.topbar--dark .logout-btn {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+.topbar--dark .logout-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.topbar--dark .menu-toggle span {
+  background: #fff;
 }
 
 .logo {
@@ -365,6 +406,27 @@ main {
     border-radius: 999px;
     background: var(--btn);
     color: #fff;
+  }
+
+  /* Panneau mobile en variante sombre (page d'accueil). */
+  .topbar--dark .mobile-nav {
+    background: #061c1e;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.45);
+  }
+  .topbar--dark .mobile-nav a {
+    color: #fff;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+  }
+  .topbar--dark .mobile-nav a.mobile-login {
+    background: var(--lime);
+    color: #06201f;
+  }
+  .topbar--dark .mobile-nav .mobile-dashboard {
+    color: var(--lime);
+  }
+  .topbar--dark .mobile-account .account-email {
+    color: rgba(255, 255, 255, 0.6);
   }
 }
 
