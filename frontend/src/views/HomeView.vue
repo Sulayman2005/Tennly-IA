@@ -455,7 +455,7 @@ onUnmounted(() => {
           <span>{{ pillText }}</span>
         </div>
 
-        <h1 class="vf-h1" v-reveal="80">Prédis chaque <span>victoire</span> de tennis grâce à <span>l'IA</span></h1>
+        <h1 class="vf-h1" v-reveal="80">Prédis chaque <span>victoire</span>&nbsp;de&nbsp;tennis grâce&nbsp;à&nbsp;<span>l'IA</span></h1>
 
         <p class="vf-sub" v-reveal="160">
           Analyse IA, statistiques et facteurs clés pour comprendre qui a l'avantage
