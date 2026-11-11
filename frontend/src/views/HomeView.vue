@@ -870,7 +870,7 @@ onUnmounted(() => {
     <!-- ================= 9. APPEL À L'ACTION FINAL + PIED DE PAGE ================= -->
     <section class="vf-final">
       <div class="vf-wrap">
-        <h2 class="vf-h2 vf-center" v-reveal>Prêt à anticiper <span>ton prochain match ?</span></h2>
+        <h2 class="vf-h2 vf-center" v-reveal>Prêt à anticiper <span>ta prochaine victoire ?</span></h2>
         <p class="vf-lead vf-center" v-reveal="80">C'est gratuit à découvrir, pas besoin de carte bancaire.</p>
         <div class="vf-center" v-reveal="140">
           <RouterLink to="/matchs" class="vf-btn">Lancer l'analyse <span aria-hidden="true">→</span></RouterLink>
