@@ -560,6 +560,78 @@ onUnmounted(() => {
       </div>
     </section>
 
+    <!-- ================= 3. ANALYSE PRÊTE (maquette de téléphone) ================= -->
+    <section class="vf-section vf-phone-sec">
+      <div class="vf-wrap vf-phone-grid vf-phone-grid--solo">
+        <div class="vf-phone-stage" v-reveal="120">
+          <span
+            v-for="(l, i) in floatingLogos"
+            :key="l.label"
+            class="vf-float"
+            :class="'vf-float-' + (i + 1)"
+            aria-hidden="true"
+          >
+            <b class="tour-mono" :class="l.cls">
+              <img :src="l.logo" alt="" class="tour-mono-img" :class="{ 'is-full': l.logoFull }" />
+            </b>
+          </span>
+
+          <div class="vf-phone" aria-hidden="true">
+            <div class="vf-phone-notch"></div>
+            <div class="vf-phone-screen">
+              <div class="app-top">
+                <img src="/logo-mark.png" alt="" class="app-logo" />
+                <span>Tennly</span>
+              </div>
+              <h3 class="app-title">Analyse de match</h3>
+              <p class="app-sub">Choisis un match à analyser</p>
+
+              <div v-if="featured" class="app-duel">
+                <div class="app-player">
+                  <span class="app-av" :style="avatarGradient(featured.playerA.fullName)">
+                    {{ initials(featured.playerA.fullName) }}
+                    <img v-if="hasPhoto(featured.playerA)" :src="featured.playerA.photoUrl" alt="" loading="lazy" @error="hideBrokenImage" />
+                  </span>
+                  <b>{{ lastName(featured.playerA) }}</b>
+                </div>
+                <span class="app-vs">VS</span>
+                <div class="app-player">
+                  <span class="app-av" :style="avatarGradient(featured.playerB.fullName)">
+                    {{ initials(featured.playerB.fullName) }}
+                    <img v-if="hasPhoto(featured.playerB)" :src="featured.playerB.photoUrl" alt="" loading="lazy" @error="hideBrokenImage" />
+                  </span>
+                  <b>{{ lastName(featured.playerB) }}</b>
+                </div>
+              </div>
+              <div v-else class="app-duel app-duel--empty">Aucun match à venir pour le moment.</div>
+
+              <div class="app-cta">Analyser le match avec l'IA</div>
+
+              <p class="app-list-title">Prochains matchs</p>
+              <div v-if="matchesLoading" class="app-skeleton">
+                <span></span><span></span><span></span>
+              </div>
+              <div v-else class="app-list">
+                <div v-for="m in phoneMatches" :key="m.id" class="app-row">
+                  <span class="app-when">{{ shortDate(m.scheduledAt) }}</span>
+                  <span class="app-names"><b>{{ lastName(m.playerA) }}</b> <i>vs</i> <b>{{ lastName(m.playerB) }}</b></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="featured" class="vf-toast" aria-hidden="true">
+            <i class="vf-live"></i>
+            <span>
+              <b>Analyse prête</b>
+              {{ featured.prediction.favoritePlayer.fullName.split(' ').at(-1) }} favori ·
+              {{ Math.round(featured.prediction.probabilityFavorite * 100) }} %
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= 4. AVIS DES UTILISATEURS ================= -->
     <section class="vf-section vf-reviews">
       <div class="vf-wrap">
@@ -1580,6 +1652,15 @@ onUnmounted(() => {
   grid-template-columns: 1fr;
   gap: 56px;
   align-items: center;
+}
+.vf-phone-grid.vf-phone-grid--solo {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.vf-phone-grid--solo .vf-phone-stage {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
 }
 .vf-phone-copy {
   text-align: center;
