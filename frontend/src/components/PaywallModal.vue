@@ -170,7 +170,7 @@ async function choosePlan() {
   }
 }
 .modal {
-  background: #fff;
+  background: var(--card);
   border-radius: 24px;
   max-width: 520px;
   width: 100%;
@@ -340,8 +340,8 @@ async function choosePlan() {
   color: var(--grey);
 }
 .error {
-  background: #fdecea;
-  color: #b3261e;
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff7b72;
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 13px;

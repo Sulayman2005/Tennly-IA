@@ -173,8 +173,8 @@ const favoriteName = computed(() => (props.favoriteIndex === 0 ? props.labelA : 
   background: rgba(15, 61, 62, 0.1);
 }
 .legend .tag.win {
-  color: #1f7d33;
-  background: #e6f9ea;
+  color: #5fe08a;
+  background: rgba(52, 199, 89, 0.16);
 }
 
 .verdict {
@@ -201,11 +201,11 @@ const favoriteName = computed(() => (props.favoriteIndex === 0 ? props.labelA : 
   border-radius: 999px;
 }
 .verdict-badge.ok {
-  color: #1f7d33;
-  background: #e6f9ea;
+  color: #5fe08a;
+  background: rgba(52, 199, 89, 0.16);
 }
 .verdict-badge.bad {
-  color: #b3261e;
-  background: #fdecea;
+  color: #ff7b72;
+  background: rgba(255, 69, 58, 0.16);
 }
 </style>

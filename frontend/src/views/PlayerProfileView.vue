@@ -629,7 +629,7 @@ function formatDate(iso) {
   gap: 2px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.06);
 }
 .form-tile-value {
   font-size: 20px;
@@ -779,7 +779,7 @@ function formatDate(iso) {
   transition: background 0.15s ease;
 }
 .match-row:hover {
-  background: #fff;
+  background: rgba(255, 255, 255, 0.06);
 }
 .match-row:last-child {
   border-bottom: none;
@@ -796,12 +796,12 @@ function formatDate(iso) {
   font-weight: 800;
 }
 .result-chip.win {
-  background: #e6f9ea;
-  color: #1f7d33;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
 }
 .result-chip.loss {
-  background: #fdecea;
-  color: #b3261e;
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff7b72;
 }
 .result-chip.pending {
   background: var(--line);

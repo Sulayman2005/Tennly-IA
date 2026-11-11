@@ -264,18 +264,18 @@ h1 {
   flex: none;
 }
 .badge.approved {
-  background: #e6f9ea;
-  color: #1f7d33;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
   border-color: rgba(31, 125, 51, 0.2);
 }
 .badge.pending {
-  background: #fff3cd;
-  color: #8a6100;
+  background: rgba(255, 159, 10, 0.16);
+  color: #ffc766;
   border-color: rgba(138, 97, 0, 0.2);
 }
 .badge.rejected {
-  background: #fdecea;
-  color: #b3261e;
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff7b72;
   border-color: rgba(179, 38, 30, 0.2);
 }
 .actions {
@@ -286,7 +286,7 @@ h1 {
 }
 .act {
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   border-radius: var(--adm-radius-sm);
   padding: 7px 12px;
   font-size: 12px;
@@ -302,15 +302,15 @@ h1 {
   cursor: default;
 }
 .act.approve:hover:not(:disabled) {
-  background: #e6f9ea;
+  background: rgba(52, 199, 89, 0.16);
   border-color: rgba(31, 125, 51, 0.3);
 }
 .act.reject:hover:not(:disabled) {
-  background: #fff3cd;
+  background: rgba(255, 159, 10, 0.16);
   border-color: rgba(138, 97, 0, 0.3);
 }
 .act.delete:hover:not(:disabled) {
-  background: #fdecea;
+  background: rgba(255, 69, 58, 0.16);
   border-color: rgba(179, 38, 30, 0.3);
 }
 

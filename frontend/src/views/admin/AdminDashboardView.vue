@@ -530,7 +530,7 @@ const monthLabel = computed(() => today.toLocaleDateString('fr-FR', { month: 'lo
 /* .perf-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--ink), #1a3a2e);
+  background: linear-gradient(135deg, #0f3d3e, #1a3a2e);
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -542,7 +542,7 @@ const monthLabel = computed(() => today.toLocaleDateString('fr-FR', { month: 'lo
 .card.perf-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--ink), #1a3a2e);
+  background: linear-gradient(135deg, #0f3d3e, #1a3a2e);
   border-color: transparent;
   color: #fff;
   display: flex;
@@ -642,7 +642,7 @@ const monthLabel = computed(() => today.toLocaleDateString('fr-FR', { month: 'lo
 
 /* INSIGHT */
 .insight {
-  background: #f5faf6;
+  background: rgba(31, 157, 122, 0.1);
   border-left: 3px solid var(--green);
 }
 .insight-head {
@@ -669,7 +669,7 @@ const monthLabel = computed(() => today.toLocaleDateString('fr-FR', { month: 'lo
   font-size: 13px;
   line-height: 1.6;
   margin: 8px 0 0;
-  color: #1c3a2a;
+  color: #bfe9d6;
 }
 
 /* Lien vers la page publique /fiabilite, depuis la carte "Précision par surface" */
@@ -896,12 +896,12 @@ const monthLabel = computed(() => today.toLocaleDateString('fr-FR', { month: 'lo
   visibility: hidden;
 }
 .cal-n.match {
-  background: #eef7f1;
+  background: rgba(52, 199, 89, 0.16);
   color: var(--green);
   font-weight: 700;
 }
 .cal-n.today {
-  background: var(--ink);
+  background: var(--green);
   color: #fff;
   font-weight: 700;
 }

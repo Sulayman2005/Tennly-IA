@@ -371,7 +371,7 @@ const statusLabel = {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.06);
   border-radius: var(--radius-pill);
   padding: 6px 12px 6px 6px;
   font-size: 13px;

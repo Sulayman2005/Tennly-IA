@@ -306,16 +306,16 @@ label input:disabled {
   justify-content: center;
 }
 .success {
-  background: #e6f7ec;
-  color: #1a7a3e;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 13px;
   margin: 0;
 }
 .error {
-  background: #fdecea;
-  color: #b3261e;
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff7b72;
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 13px;
@@ -346,12 +346,12 @@ label input:disabled {
   letter-spacing: 0.04em;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  background: #e6f7ec;
-  color: #1a7a3e;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
 }
 .status-pill.past_due {
-  background: #fff4e0;
-  color: #a6650a;
+  background: rgba(255, 159, 10, 0.16);
+  color: #ffc766;
 }
 .status-pill.canceled {
   background: var(--line);
@@ -365,7 +365,7 @@ label input:disabled {
 .cancel-notice {
   font-size: 13px;
   color: var(--amber);
-  background: #fff4e0;
+  background: rgba(255, 159, 10, 0.16);
   padding: 10px 14px;
   border-radius: 10px;
   margin: 0 0 14px;
@@ -385,11 +385,11 @@ label input:disabled {
   padding: 0;
 }
 .cancel-confirm {
-  background: #fdecea;
+  background: rgba(255, 69, 58, 0.16);
   border-radius: 12px;
   padding: 16px;
   font-size: 13px;
-  color: #7a2a24;
+  color: #ffb3ad;
 }
 .cancel-confirm p {
   margin: 0 0 12px;

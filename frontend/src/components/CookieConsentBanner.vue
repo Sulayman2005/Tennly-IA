@@ -43,7 +43,8 @@ const detailsOpen = ref(false)
   right: 0;
   bottom: 0;
   z-index: 100;
-  background: var(--ink);
+  border-top: 1px solid var(--line);
+  background: #0b2528;
   color: #fff;
   padding: 18px 32px;
   display: flex;

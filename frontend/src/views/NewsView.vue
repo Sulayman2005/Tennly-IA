@@ -452,7 +452,7 @@ const vReveal = {
 }
 .retry-btn {
   margin-top: 14px;
-  background: var(--ink);
+  background: var(--green);
   color: #fff;
   border: none;
   border-radius: 999px;
@@ -527,7 +527,7 @@ const vReveal = {
   backdrop-filter: blur(6px);
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--ink);
+  color: #0b2528;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 .news-source-badge i {

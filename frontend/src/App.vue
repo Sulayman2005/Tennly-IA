@@ -35,7 +35,8 @@ watch(
 // Page d'accueil en thème sombre (11/11/2026, refonte façon Visifoot — voir
 // HomeView.vue) : le header suit, pour ne pas laisser une barre blanche
 // au-dessus d'un hero sombre. Toutes les autres pages gardent le header clair.
-const isDarkPage = computed(() => route.name === 'home')
+// Thème sombre sur toutes les pages (comme la page d'accueil).
+const isDarkPage = computed(() => true)
 
 const loginTarget = computed(() => ({
   name: 'connexion',
@@ -178,7 +179,7 @@ onMounted(() => {
   z-index: 20;
 }
 
-/* Variante sombre du header (page d'accueil uniquement, voir isDarkPage). */
+/* Variante sombre du header (toutes les pages, voir isDarkPage). */
 .topbar {
   transition:
     background-color 0.25s ease,

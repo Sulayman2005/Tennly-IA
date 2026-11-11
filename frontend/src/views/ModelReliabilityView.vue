@@ -293,8 +293,8 @@ onMounted(async () => {
    simplement de tokens.css, comme sur les autres pages publiques — plus de
    thème local à part. */
 .reliability {
-  --admin-bg: var(--line);
-  --admin-card: #fff;
+  --admin-bg: var(--bg);
+  --admin-card: var(--card);
 
   position: relative;
   padding: 48px 0 72px;

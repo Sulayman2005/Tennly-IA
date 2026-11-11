@@ -204,18 +204,18 @@ h1 {
 }
 .badge.active,
 .badge.trialing {
-  background: #e6f9ea;
-  color: #1f7d33;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
   border-color: rgba(31, 125, 51, 0.2);
 }
 .badge.past_due {
-  background: #fff3cd;
-  color: #8a6100;
+  background: rgba(255, 159, 10, 0.16);
+  color: #ffc766;
   border-color: rgba(138, 97, 0, 0.2);
 }
 .badge.canceled {
-  background: #fdecea;
-  color: #b3261e;
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff7b72;
   border-color: rgba(179, 38, 30, 0.2);
 }
 .period {

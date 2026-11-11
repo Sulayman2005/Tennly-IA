@@ -117,11 +117,11 @@ function formatDay(dateStr) {
   gap: 4px;
 }
 .growth-badge.up {
-  background: #eef7f1;
-  color: #1f8a4d;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
 }
 .growth-badge.down {
-  background: #fdecea;
+  background: rgba(255, 69, 58, 0.16);
   color: var(--red);
 }
 .growth-badge.flat {

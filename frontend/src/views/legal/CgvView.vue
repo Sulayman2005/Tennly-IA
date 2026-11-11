@@ -105,8 +105,8 @@ h1 {
 }
 
 .warning {
-  background: #fff8e6;
-  border: 1px solid #f0d98c;
+  background: rgba(255, 159, 10, 0.16);
+  border: 1px solid rgba(255, 159, 10, 0.35);
   border-radius: 12px;
   padding: 14px 18px;
   font-size: 13px;

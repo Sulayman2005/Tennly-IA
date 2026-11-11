@@ -1411,7 +1411,7 @@ onMounted(async () => {
   padding: 56px 28px 44px;
   margin-bottom: 18px;
   border-radius: var(--radius-card);
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   text-align: center;
   animation: fadeUp 0.4s ease both;
@@ -2256,7 +2256,7 @@ onMounted(async () => {
   position: relative;
   width: 100%;
   max-width: 360px;
-  background: #fff;
+  background: var(--card);
   border-radius: 24px;
   overflow: hidden;
   box-shadow: 0 32px 64px -20px rgba(2, 14, 14, 0.45);
@@ -2327,7 +2327,7 @@ onMounted(async () => {
   border: none;
   border-radius: 12px;
   padding: 13px;
-  background: var(--ink);
+  background: var(--green);
   color: #fff;
   font-size: 14.5px;
   font-weight: 700;
@@ -2392,8 +2392,8 @@ h3 {
   margin-top: 1px;
 }
 .factors .tag.ok {
-  background: #e6f9ea;
-  color: #1f7d33;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
 }
 .factor-text {
   display: block;
@@ -2407,8 +2407,8 @@ h3 {
   white-space: nowrap;
 }
 .factors .tag.warn {
-  background: #fff3cd;
-  color: #8a6100;
+  background: rgba(255, 159, 10, 0.16);
+  color: #ffc766;
 }
 
 /* -- Comparatif critère par critère (31/10/2026, refonte visuelle) : 3e

@@ -403,7 +403,7 @@ async function submitSignup() {
   width: calc(50% - 4px);
   height: calc(100% - 8px);
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--green);
   transition: transform 0.35s var(--ease-premium);
   z-index: 0;
 }
@@ -486,8 +486,8 @@ label input[type='password']:focus {
   line-height: 1.5;
 }
 .error {
-  background: #fdecea;
-  color: #b3261e;
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff7b72;
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 13px;

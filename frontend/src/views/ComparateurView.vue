@@ -702,9 +702,9 @@ h1 .accent {
 .cross-tour-note {
   margin: 0 0 18px;
   font-size: 13px;
-  color: #8a6100;
-  background: #fff8e6;
-  border: 1px solid #f0d98c;
+  color: #ffc766;
+  background: rgba(255, 159, 10, 0.16);
+  border: 1px solid rgba(255, 159, 10, 0.35);
   border-radius: 12px;
   padding: 12px 16px;
   line-height: 1.5;
@@ -1020,12 +1020,12 @@ h1 .accent {
   font-size: 11px;
 }
 .tag.ok {
-  background: #e6f9ea;
-  color: #1f7d33;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
 }
 .tag.warn {
-  background: #fff3cd;
-  color: #8a6100;
+  background: rgba(255, 159, 10, 0.16);
+  color: #ffc766;
 }
 
 .factor-label {

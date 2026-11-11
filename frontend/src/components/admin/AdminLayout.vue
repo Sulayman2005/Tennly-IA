@@ -150,10 +150,10 @@ watch(
  * --blue) : ils héritent du nouveau thème sans être modifiés eux-mêmes.
  */
 .admin-shell {
-  --admin-bg: #f7f7f4;
-  --admin-card: #ffffff;
-  --grey: #6b7178;
-  --line: #e3e3df;
+  --admin-bg: #04181a;
+  --admin-card: #0b2528;
+  --grey: #9db4b0;
+  --line: rgba(255, 255, 255, 0.12);
   --adm-radius: 12px;
   --adm-radius-sm: 8px;
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;

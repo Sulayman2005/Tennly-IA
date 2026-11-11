@@ -401,7 +401,7 @@ function scheduledLabel(iso) {
   font-variant-numeric: tabular-nums;
 }
 .stat b.pos {
-  color: #1f7d33;
+  color: #5fe08a;
 }
 .stat b.neg {
   color: var(--red);
@@ -424,7 +424,7 @@ function scheduledLabel(iso) {
   font-size: 12px;
 }
 .tlab {
-  color: #444;
+  color: var(--grey);
 }
 .ttrack {
   position: relative;
@@ -485,13 +485,13 @@ function scheduledLabel(iso) {
   margin-top: 1px;
 }
 .tag.ok {
-  background: #e6f9ea;
-  color: #1f7d33;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
   border: 1px solid rgba(31, 125, 51, 0.2);
 }
 .tag.warn {
-  background: #fff3cd;
-  color: #8a6100;
+  background: rgba(255, 159, 10, 0.16);
+  color: #ffc766;
   border: 1px solid rgba(138, 97, 0, 0.2);
 }
 
@@ -531,13 +531,13 @@ function scheduledLabel(iso) {
   font-weight: 700;
 }
 .result-badge.ok {
-  background: #e6f9ea;
-  color: #1f7d33;
+  background: rgba(52, 199, 89, 0.16);
+  color: #5fe08a;
   border: 1px solid rgba(31, 125, 51, 0.2);
 }
 .result-badge.bad {
-  background: #fdecea;
-  color: #b3261e;
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff7b72;
   border: 1px solid rgba(179, 38, 30, 0.2);
 }
 

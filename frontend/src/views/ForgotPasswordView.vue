@@ -135,8 +135,8 @@ label input:focus {
   }
 }
 .error {
-  background: #fdecea;
-  color: #b3261e;
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff7b72;
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 13px;
