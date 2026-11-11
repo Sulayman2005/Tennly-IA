@@ -195,7 +195,8 @@ function openMatch(match) {
   searchOpen.value = false
   router.push({ name: 'match-detail', params: { id: match.id } })
 }
-// Bouton principal du hero : petit effet de "lancement" (~420 ms) avant de
+// Bouton principal du hero : au clic, une balle de tennis jaillit, rebondit puis
+// s'envole (~1 s) avant de
 // changer de page, comme sur l'ancienne version. Navigation immédiate si
 // l'utilisateur préfère réduire les animations.
 const launching = ref(false)
@@ -208,7 +209,7 @@ function goToMatches() {
   launching.value = true
   setTimeout(() => {
     router.push('/matchs')
-  }, 420)
+  }, 1050)
 }
 
 function onSearchSubmit() {
@@ -481,6 +482,11 @@ onUnmounted(() => {
         <div class="vf-cta-wrap" v-reveal="240">
           <button type="button" class="vf-cta" :class="{ launching }" @click="goToMatches">
             Lancer l'analyse <span class="vf-cta-arrow" aria-hidden="true">→</span>
+            <svg class="vf-ball" viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="16" r="14.5" fill="#d9ff3c" stroke="#0f3d3e" stroke-width="1.5" />
+              <path d="M4.5 9c6.5 3.2 9.6 9.4 8.4 17.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M27.5 9c-6.5 3.2-9.6 9.4-8.4 17.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
           </button>
         </div>
 
@@ -1148,6 +1154,7 @@ onUnmounted(() => {
   z-index: 5;
 }
 .vf-cta {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1185,21 +1192,97 @@ onUnmounted(() => {
 .vf-cta:hover .vf-cta-arrow {
   transform: translateX(4px);
 }
-.vf-cta.launching {
-  animation: vfCtaLaunch 0.42s var(--ease-premium) both;
+/* Balle de tennis : cachée au repos, elle jaillit du bouton au clic */
+.vf-ball {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  opacity: 0;
   pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
 }
-@keyframes vfCtaLaunch {
+.vf-cta.launching {
+  pointer-events: none;
+  animation: vfCtaPress 1.05s ease both;
+}
+.vf-cta.launching .vf-ball {
+  animation: vfBall 1.05s linear both;
+}
+/* Le bouton s'enfonce à chaque fois que la balle retombe dessus */
+@keyframes vfCtaPress {
   0% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(199, 255, 60, 0.55);
   }
-  45% {
+  6% {
     transform: scale(0.94);
   }
+  16% {
+    transform: scale(1.02);
+  }
+  28% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1);
+  }
+  54% {
+    transform: scale(0.97);
+  }
+  62% {
+    transform: scale(1);
+  }
+  76% {
+    transform: scale(1);
+  }
+  80% {
+    transform: scale(0.985);
+  }
+  90% {
+    transform: scale(1);
+  }
   100% {
-    transform: scale(1.03);
-    box-shadow: 0 0 0 24px rgba(199, 255, 60, 0);
+    transform: scale(1);
+  }
+}
+/* Sort du bouton, monte, rebondit 2 fois sur le dessus, puis file en haut à droite */
+@keyframes vfBall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3) rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  12% {
+    opacity: 1;
+    transform: translate(0, -30px) scale(1) rotate(-60deg);
+    animation-timing-function: ease-out;
+  }
+  32% {
+    opacity: 1;
+    transform: translate(-6px, -105px) scale(1) rotate(-200deg);
+    animation-timing-function: ease-in;
+  }
+  52% {
+    opacity: 1;
+    transform: translate(-12px, -48px) scale(1) rotate(-340deg);
+    animation-timing-function: ease-out;
+  }
+  66% {
+    opacity: 1;
+    transform: translate(-16px, -78px) scale(1) rotate(-430deg);
+    animation-timing-function: ease-in;
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-20px, -48px) scale(1) rotate(-500deg);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(230px, -150px) scale(0.8) rotate(200deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
