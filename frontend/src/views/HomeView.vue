@@ -1167,21 +1167,16 @@ onUnmounted(() => {
      au-dessus du fond du hero mais sous son contenu. */
   isolation: isolate;
   overflow: hidden;
-  padding: 344px 0 0;
+  padding: 34px 0 0;
   text-align: center;
   background: linear-gradient(180deg, #05191b 0%, var(--vf-bg) 100%);
 }
 .vf-hero-photo {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 540px;
+  inset: 0;
   z-index: -2;
-  background: url('/images/hero-trophee.jpg') 74% -30px / auto 580px no-repeat;
-  filter: brightness(0.86) contrast(1.05) saturate(0.92);
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  background: url('/images/hero-trophee.jpg') 64% 6% / cover no-repeat;
+  filter: brightness(0.95) contrast(1.05) saturate(0.95);
 }
 .vf-hero-shade {
   position: absolute;
@@ -1189,37 +1184,13 @@ onUnmounted(() => {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(540px 320px at 50% 0%, rgba(255, 244, 214, 0.22), transparent 72%),
-    radial-gradient(760px 420px at 50% 108%, rgba(31, 157, 122, 0.16), transparent 70%),
-    linear-gradient(180deg, rgba(4, 24, 26, 0.4) 0%, rgba(4, 24, 26, 0) 26%, rgba(4, 24, 26, 0.55) 56%, var(--vf-bg) 84%);
+    radial-gradient(540px 320px at 50% 0%, rgba(255, 244, 214, 0.2), transparent 72%),
+    linear-gradient(180deg, rgba(4, 24, 26, 0.3) 0%, rgba(4, 24, 26, 0.34) 45%, rgba(4, 24, 26, 0.74) 74%, var(--vf-bg) 100%);
 }
 .vf-hero-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-/* Tablette : la photo garde ses proportions, centrée, et ses bords se fondent. */
-@media (min-width: 520px) {
-  .vf-hero {
-    padding-top: 440px;
-  }
-  .vf-hero-photo {
-    height: 640px;
-    left: 50%;
-    right: auto;
-    width: 441px;
-    margin-left: -220px;
-    background-size: cover;
-    background-position: 50% 0;
-    -webkit-mask-image:
-      linear-gradient(90deg, transparent 0, #000 24%, #000 76%, transparent 100%),
-      linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(90deg, transparent 0, #000 24%, #000 76%, transparent 100%),
-      linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
-    mask-composite: intersect;
-  }
 }
 @media (min-width: 900px) {
   .vf-hero {
@@ -1227,12 +1198,10 @@ onUnmounted(() => {
     text-align: left;
   }
   .vf-hero-photo {
-    left: auto;
-    right: 0;
-    margin-left: 0;
+    inset: 0 0 auto auto;
     width: min(54%, 640px);
-    top: 0;
     height: 820px;
+    filter: brightness(0.86) contrast(1.05) saturate(0.92);
     background-size: cover;
     background-position: 62% 10%;
     -webkit-mask-image:
