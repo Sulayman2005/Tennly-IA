@@ -1098,11 +1098,11 @@ onUnmounted(() => {
   filter: brightness(0.95) contrast(1.05) saturate(0.9);
   -webkit-mask-image:
     linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%),
-    linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+    linear-gradient(180deg, transparent 0%, #000 24%, #000 52%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
     linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%),
-    linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+    linear-gradient(180deg, transparent 0%, #000 24%, #000 52%, transparent 100%);
   mask-composite: intersect;
 }
 .vf-hero-shade {
@@ -1111,6 +1111,7 @@ onUnmounted(() => {
   z-index: -1;
   pointer-events: none;
   background:
+    radial-gradient(620px 420px at 50% 170px, rgba(160, 205, 190, 0.13), transparent 78%),
     linear-gradient(180deg, rgba(4, 24, 26, 0.12) 0%, rgba(4, 24, 26, 0.2) 45%, rgba(4, 24, 26, 0.45) 78%, transparent 100%);
 }
 .vf-hero-inner {
