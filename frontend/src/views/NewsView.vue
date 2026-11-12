@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { api } from '@/api/client'
 
 /**
@@ -21,9 +21,11 @@ import { api } from '@/api/client'
 // définie une seule fois côté backend (voir FEEDS dans
 // ImportTennisNewsCommand). Déclarée en JS plutôt qu'inline dans le template
 // pour éviter tout conflit de guillemets avec "L'Équipe".
-const NEWS_SOURCES = ["L'Équipe", 'Le Figaro', 'RFI', 'France Info']
-
 const articles = ref([])
+// Pilules "Sources" : déduites des articles réellement affichés (12/11/2026),
+// plutôt qu'une liste en dur — une source ajoutée côté backend apparaît
+// toute seule, et une source dont le flux ne répond plus disparaît.
+const NEWS_SOURCES = computed(() => [...new Set(articles.value.map((a) => a.sourceName).filter(Boolean))])
 const loading = ref(true)
 const loadingMore = ref(false)
 const error = ref(null)
@@ -49,6 +51,11 @@ const SOURCE_THEMES = {
   'Le Figaro': { dot: '#0c2685', bg: 'linear-gradient(135deg, #0c2685, #091c45)' },
   RFI: { dot: 'var(--amber)', bg: 'linear-gradient(135deg, var(--amber), #a85f00)' },
   'France Info': { dot: 'var(--clay)', bg: 'linear-gradient(135deg, var(--clay), var(--clay2))' },
+  'Le Monde': { dot: '#9aa7b4', bg: 'linear-gradient(135deg, #5d6b78, #2b333b)' },
+  'Le Parisien': { dot: '#2b6fd6', bg: 'linear-gradient(135deg, #2b6fd6, #123a78)' },
+  '20 Minutes': { dot: '#e0483a', bg: 'linear-gradient(135deg, #e0483a, #8f1f17)' },
+  'RMC Sport': { dot: '#e8b923', bg: 'linear-gradient(135deg, #e8b923, #8a6a05)' },
+  Eurosport: { dot: '#2fb4d6', bg: 'linear-gradient(135deg, #2fb4d6, #0f5f78)' },
 }
 const DEFAULT_SOURCE_THEME = { dot: 'var(--grey)', bg: 'linear-gradient(135deg, #9a9aa0, #4a4a4d)' }
 function sourceTheme(name) {

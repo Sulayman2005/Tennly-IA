@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -34,7 +35,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 #[AsCommand(
     name: 'app:import-tennis-news',
-    description: "Importe les dernières actualités tennis depuis des flux RSS publics (L'Équipe, Le Figaro, RFI, France Info).",
+    description: "Importe les dernières actualités tennis depuis des flux RSS publics (L'Équipe, Le Figaro, Le Monde, Le Parisien, 20 Minutes, RMC Sport, Eurosport, RFI, France Info). Option --check : teste chaque flux sans rien écrire en base.",
 )]
 final class ImportTennisNewsCommand extends Command
 {
@@ -51,6 +52,16 @@ final class ImportTennisNewsCommand extends Command
         ['name' => 'Le Figaro', 'url' => 'https://www.lefigaro.fr/rss/figaro_tennis.xml'],
         ['name' => 'RFI', 'url' => 'https://www.rfi.fr/fr/tag/tennis/rss'],
         ['name' => 'France Info', 'url' => 'https://www.franceinfo.fr/sports/tennis.rss'],
+        // Sources ajoutées le 12/11/2026 (page "Actualités" plus à jour, demande
+        // de Sulayman). Même principe : un flux qui ne répond pas (ou dont
+        // l'adresse a changé) est simplement ignoré avec un avertissement, sans
+        // bloquer les autres. Lancer `app:import-tennis-news --check` pour voir
+        // en un coup d'œil quels flux répondent et leur article le plus récent.
+        ['name' => 'Le Monde', 'url' => 'https://www.lemonde.fr/tennis/rss_full.xml'],
+        ['name' => 'Le Parisien', 'url' => 'https://www.leparisien.fr/sports/tennis/rss.xml'],
+        ['name' => '20 Minutes', 'url' => 'https://www.20minutes.fr/feeds/rss-tennis.xml'],
+        ['name' => 'RMC Sport', 'url' => 'https://rmcsport.bfmtv.com/rss/tennis/'],
+        ['name' => 'Eurosport', 'url' => 'https://www.eurosport.fr/tennis/rss.xml'],
     ];
 
     /**
@@ -75,9 +86,47 @@ final class ImportTennisNewsCommand extends Command
         parent::__construct();
     }
 
+    protected function configure(): void
+    {
+        $this->addOption('check', null, InputOption::VALUE_NONE, 'Teste chaque flux (réponse, nombre d\'articles, plus récent) sans rien écrire en base.');
+    }
+
+    /**
+     * Diagnostic : pour chaque flux, indique s'il répond, combien d'articles
+     * il contient et la date du plus récent. Aucune écriture en base.
+     */
+    private function checkFeeds(SymfonyStyle $io): int
+    {
+        $rows = [];
+        foreach (self::FEEDS as $feed) {
+            try {
+                $items = $this->fetchFeed($feed['url']);
+                if ([] === $items) {
+                    $rows[] = [$feed['name'], 'VIDE / format inattendu', 0, '-'];
+                    continue;
+                }
+                $newest = array_reduce(
+                    $items,
+                    static fn (?\DateTimeImmutable $c, array $i) => (null === $c || $i['publishedAt'] > $c) ? $i['publishedAt'] : $c,
+                );
+                $withImage = count(array_filter($items, static fn (array $i) => null !== $i['imageUrl']));
+                $rows[] = [$feed['name'], 'OK', sprintf('%d (%d avec image)', count($items), $withImage), $newest->format('Y-m-d H:i')];
+            } catch (\Throwable $e) {
+                $rows[] = [$feed['name'], 'ERREUR : '.mb_substr($e->getMessage(), 0, 70), 0, '-'];
+            }
+        }
+        $io->table(['Source', 'État', 'Articles', 'Plus récent'], $rows);
+
+        return Command::SUCCESS;
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+
+        if ($input->getOption('check')) {
+            return $this->checkFeeds($io);
+        }
         $created = 0;
         $updated = 0;
         $skipped = 0;
