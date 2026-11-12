@@ -531,7 +531,7 @@ onUnmounted(() => {
         </div>
 
         <p class="vf-proof" v-reveal="320">
-          <b>{{ heroSuccessRate }}</b> de pronostics justes sur les 90 derniers jours
+          <b>{{ heroSuccessRate }}</b> de prédictions justes sur les 90 derniers jours
           <span class="vf-proof-sep" aria-hidden="true"></span>
           <b>{{ heroAnalyzedMatches }}</b> matchs analysés
         </p>
@@ -578,7 +578,7 @@ onUnmounted(() => {
     <!-- ================= 2. DUEL (probabilités du prochain match) ================= -->
     <section v-if="featured" ref="duelRef" class="vf-section vf-duel">
       <div class="vf-wrap">
-        <p class="vf-kicker" v-reveal>Pronostic Tennly · {{ featured.tournamentName }}</p>
+        <p class="vf-kicker" v-reveal>Analyse Tennly · {{ featured.tournamentName }}</p>
         <h2 class="vf-versus" v-reveal="60">
           <span>{{ lastName(featured.playerA) }}</span>
           <i>vs</i>
@@ -835,7 +835,7 @@ onUnmounted(() => {
         <div class="vf-stats" v-reveal="80">
           <div class="vf-stat">
             <b>{{ heroSuccessRate }}</b>
-            <span>de pronostics justes sur 90 jours</span>
+            <span>de prédictions justes sur 90 jours</span>
           </div>
           <div class="vf-stat">
             <b>{{ heroAnalyzedMatches }}</b>

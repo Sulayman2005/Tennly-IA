@@ -123,7 +123,7 @@ const favoriteName = computed(() => (props.favoriteIndex === 0 ? props.labelA : 
         <template v-if="probabilityFavorite !== null">({{ Math.round(probabilityFavorite * 100) }} %)</template>
       </span>
       <span v-if="predictionCorrect !== null" class="verdict-badge" :class="predictionCorrect ? 'ok' : 'bad'">
-        {{ predictionCorrect ? '✓ Pronostic confirmé' : '✗ Le favori n’a pas gagné' }}
+        {{ predictionCorrect ? '✓ Analyse confirmée' : '✗ Le favori n’a pas gagné' }}
       </span>
     </div>
   </div>

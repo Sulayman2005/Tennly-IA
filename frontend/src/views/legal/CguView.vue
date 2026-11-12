@@ -26,7 +26,7 @@ import { RouterLink } from 'vue-router'
         Tennly propose des analyses statistiques de matchs de tennis, calculées à partir de données réelles
         (historique ATP, Elo par surface, statistiques de service/retour). Ces analyses sont fournies à titre
         <b>informatif et pédagogique</b>. Tennly n'est ni un opérateur de paris sportifs, ni un service de
-        pronostics garantissant un résultat : aucune analyse, aussi fiable soit-elle statistiquement (voir notre
+        conseils garantissant un résultat : aucune analyse, aussi fiable soit-elle statistiquement (voir notre
         <RouterLink to="/fiabilite">page de fiabilité du modèle</RouterLink>), ne prédit avec certitude l'issue d'un
         match individuel. Si tu paries sur la base de ces analyses ailleurs que sur notre site, tu le fais sous ta
         seule responsabilité.

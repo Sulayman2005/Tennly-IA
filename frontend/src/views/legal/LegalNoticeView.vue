@@ -64,7 +64,7 @@ import { RouterLink } from 'vue-router'
       <p>
         Tennly propose des analyses statistiques et des estimations de probabilité à visée informative et
         pédagogique sur des rencontres de tennis. Ce n'est ni un service de paris sportifs, ni un service de
-        pronostics garantissant un résultat ou un gain — voir nos
+        conseils garantissant un résultat ou un gain — voir nos
         <RouterLink to="/cgu">conditions générales d'utilisation</RouterLink>.
       </p>
     </section>

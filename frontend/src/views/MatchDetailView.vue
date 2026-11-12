@@ -775,7 +775,7 @@ onMounted(async () => {
         <div class="result-inner">
           <div class="result-body">
             <div class="result-top-row">
-              <span class="result-eyebrow">{{ match.status === 'live' ? 'Match en cours' : 'Pronostic' }}</span>
+              <span class="result-eyebrow">{{ match.status === 'live' ? 'Match en cours' : 'Analyse avant-match' }}</span>
               <span v-if="forecastProbabilityPct != null" class="result-pronostic confirmed">{{ forecastProbabilityPct }}% de chances données par notre modèle</span>
             </div>
             <h2 class="result-winner">
