@@ -573,10 +573,10 @@ onUnmounted(() => {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
             <RouterLink to="/fiabilite">Méthode et fiabilité détaillées</RouterLink>
           </li>
-          <li>
+          <!-- <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
             Aucune promesse de gain
-          </li>
+          </li> -->
           <li v-if="reviewAverage !== null && reviews.length >= 3">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
             Note {{ reviewAverage.toFixed(1).replace('.', ',') }}/5 · {{ reviews.length }} avis d'utilisateurs
