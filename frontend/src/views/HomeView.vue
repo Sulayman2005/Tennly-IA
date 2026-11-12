@@ -816,28 +816,6 @@ onUnmounted(() => {
             <span>matchs analysés depuis le lancement</span>
           </div>
         </div>
-
-        <RouterLink to="/fiabilite" class="vf-readybar" v-reveal="200">
-          <span class="vf-readyball" aria-hidden="true">
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <defs>
-                <radialGradient id="tbG20" cx="36%" cy="30%" r="78%">
-                  <stop offset="0" stop-color="#f3ff85" />
-                  <stop offset="0.55" stop-color="#cdee2f" />
-                  <stop offset="1" stop-color="#8fb414" />
-                </radialGradient>
-                <clipPath id="tbC20"><circle cx="32" cy="32" r="29" /></clipPath>
-              </defs>
-              <circle cx="32" cy="32" r="29" fill="url(#tbG20)" />
-              <g clip-path="url(#tbC20)" fill="none" stroke="#fbfff0" stroke-width="3.4" stroke-linecap="round">
-                <path d="M5 12 C 27 22, 27 42, 5 52" />
-                <path d="M59 12 C 37 22, 37 42, 59 52" />
-              </g>
-              <ellipse cx="22" cy="17" rx="10" ry="5.5" fill="#fff" opacity="0.3" transform="rotate(-28 22 17)" />
-            </svg>
-          </span>
-          <span class="vf-readypill">Fiabilité du modèle</span>
-        </RouterLink>
       </div>
     </section>
 
