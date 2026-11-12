@@ -548,7 +548,7 @@ onUnmounted(() => {
           <span> + 68K d'utilisateurs satisfaits</span>
         </div>
 
-        <h1 class="vf-h1" v-reveal="80">Prédis chaque <span>victoire</span> de tennis grâce à <span>l'IA</span></h1>
+        <h1 class="vf-h1" v-reveal="80">Prédis chaque<br class="vf-br" /> <span>victoire</span> de tennis<br class="vf-br" /> grâce à <span>l'IA</span></h1>
 
         <p class="vf-sub" v-reveal="160">
           Analyse IA en continu des facteurs clés, statistiques et des données privées de Tennis
@@ -2216,6 +2216,10 @@ onUnmounted(() => {
   }
 }
 
+/* Retours à la ligne du titre : seulement sur mobile (sur bureau le titre se coupe tout seul) */
+.vf-br {
+  display: none;
+}
 /* -- Hero mobile : mêmes respirations que Visifoot (grands espaces verticaux,
       sous-titre plus grand, plus blanc et plus étroit) -- */
 @media (max-width: 899px) {
@@ -2227,7 +2231,13 @@ onUnmounted(() => {
     font-size: 15px;
   }
   .vf-hero .vf-h1 {
+    max-width: none;
     margin-top: 44px;
+    font-size: min(10.8vw, 56px);
+    white-space: nowrap;
+  }
+  .vf-hero .vf-br {
+    display: inline;
   }
   .vf-hero .vf-sub {
     max-width: 17.5em;
