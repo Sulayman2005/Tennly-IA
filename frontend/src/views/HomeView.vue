@@ -500,7 +500,6 @@ function toggleFaq(i) {
 onMounted(async () => {
   document.addEventListener('pointerdown', onDocumentPointerDown)
   loadUpcomingMatches()
-  loadReviews()
   loadConfidentRate()
 
   try {
@@ -596,10 +595,6 @@ onUnmounted(() => {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
             Aucune promesse de gain
           </li> -->
-          <li v-if="reviewAverage !== null && reviews.length >= 3">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
-            Note {{ reviewAverage.toFixed(1).replace('.', ',') }}/5 · {{ reviews.length }} avis d'utilisateurs
-          </li>
         </ul>
       </div>
 
@@ -778,118 +773,6 @@ onUnmounted(() => {
       <div class="vf-wrap">
         <div class="vf-center" v-reveal="160">
           <RouterLink to="/actualites" class="vf-news-more">Toute l'actualité <span aria-hidden="true">→</span></RouterLink>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= 4. AVIS DES UTILISATEURS ================= -->
-    <section class="vf-section vf-reviews">
-      <div class="vf-wrap">
-        <div v-if="reviewAvatars.length" class="vf-avatars" v-reveal aria-hidden="true">
-          <span v-for="r in reviewAvatars" :key="r.id">{{ (r.authorName || '?')[0].toUpperCase() }}</span>
-        </div>
-        <h2 class="vf-h2 vf-center" v-reveal="40">Ce que pensent les utilisateurs de <span>Tennly</span></h2>
-        <p class="vf-lead vf-center" v-reveal="100">
-          Des passionnés de tennis utilisent Tennly pour comprendre les matchs. Chaque avis est lu et validé avant
-          d'être publié.
-        </p>
-        <p v-if="reviewAverage" class="vf-review-average vf-center" v-reveal="140">
-          <span class="stars" aria-hidden="true">
-            <svg v-for="n in 5" :key="n" :class="{ filled: n <= Math.round(reviewAverage) }" class="star-icon" viewBox="0 0 24 24">
-              <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
-            </svg>
-          </span>
-          {{ reviewAverage.toFixed(1).replace('.', ',') }}/5 sur {{ reviews.length }} avis
-        </p>
-
-        <p v-if="reviewsLoading" class="vf-muted vf-center">Chargement des avis…</p>
-
-        <!-- Piste défilante (liste dupliquée une fois pour une boucle sans saut).
-             Rien n'est affiché tant qu'aucun avis n'est publié : pas de faux avis
-             et pas de placeholder. -->
-        <div v-else-if="reviews.length" class="vf-review-ribbon" v-reveal="160">
-          <div class="vf-review-track" :class="{ 'is-static': reviews.length < 3 }">
-            <article v-for="r in reviews" :key="r.id" class="vf-review-card">
-              <div class="vf-review-stars" aria-hidden="true">
-                <svg v-for="n in 5" :key="n" :class="{ filled: n <= r.rating }" class="star-icon" viewBox="0 0 24 24">
-                  <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
-                </svg>
-              </div>
-              <p>{{ r.comment }}</p>
-              <footer>
-                <span class="vf-review-av" aria-hidden="true">{{ (r.authorName || '?')[0].toUpperCase() }}</span>
-                <span><strong>{{ r.authorName }}</strong><small>{{ reviewDateLabel(r.createdAt) }}</small></span>
-              </footer>
-            </article>
-            <template v-if="reviews.length >= 3">
-              <article v-for="r in reviews" :key="r.id + '-dup'" class="vf-review-card" aria-hidden="true">
-                <div class="vf-review-stars" aria-hidden="true">
-                  <svg v-for="n in 5" :key="n" :class="{ filled: n <= r.rating }" class="star-icon" viewBox="0 0 24 24">
-                    <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
-                  </svg>
-                </div>
-                <p>{{ r.comment }}</p>
-                <footer>
-                  <span class="vf-review-av" aria-hidden="true">{{ (r.authorName || '?')[0].toUpperCase() }}</span>
-                  <span><strong>{{ r.authorName }}</strong><small>{{ reviewDateLabel(r.createdAt) }}</small></span>
-                </footer>
-              </article>
-            </template>
-          </div>
-        </div>
-
-        <div class="vf-review-form-wrap" v-reveal="200">
-          <h3>Laisser un avis</h3>
-          <form class="vf-review-form" novalidate @submit.prevent="submitReview">
-            <div class="vf-form-row">
-              <label class="vf-field">
-                Ton nom ou pseudo
-                <input v-model="reviewForm.authorName" type="text" maxlength="80" placeholder="Ex. Camille" required />
-              </label>
-              <div class="vf-field">
-                Ta note
-                <div class="vf-star-picker" role="radiogroup" aria-label="Note de 1 à 5 étoiles">
-                  <button
-                    v-for="n in 5"
-                    :key="n"
-                    type="button"
-                    class="vf-star-btn"
-                    :class="{ filled: n <= (reviewHoverRating || reviewForm.rating) }"
-                    role="radio"
-                    :aria-checked="reviewForm.rating === n"
-                    :aria-label="n + ' étoile' + (n > 1 ? 's' : '')"
-                    @click="reviewForm.rating = n"
-                    @mouseenter="reviewHoverRating = n"
-                    @mouseleave="reviewHoverRating = 0"
-                  >
-                    <svg class="star-icon" viewBox="0 0 24 24">
-                      <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-            <label class="vf-field">
-              Ton avis
-              <textarea
-                v-model="reviewForm.comment"
-                maxlength="800"
-                rows="4"
-                placeholder="Qu'est-ce que tu as pensé de Tennly ?"
-                required
-              ></textarea>
-            </label>
-            <div class="vf-honeypot" aria-hidden="true">
-              <label>
-                Site web
-                <input v-model="reviewForm.website" type="text" tabindex="-1" autocomplete="off" />
-              </label>
-            </div>
-            <button type="submit" class="vf-btn vf-btn--form" :disabled="reviewSubmitting">
-              {{ reviewSubmitting ? 'Envoi…' : 'Envoyer mon avis' }}
-            </button>
-            <p v-if="reviewSubmitState" class="vf-form-msg" :class="reviewSubmitState" role="status">{{ reviewSubmitMessage }}</p>
-          </form>
         </div>
       </div>
     </section>
