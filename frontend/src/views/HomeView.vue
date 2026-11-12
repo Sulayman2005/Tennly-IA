@@ -2204,6 +2204,12 @@ onUnmounted(() => {
   }
 }
 
+/* Sous-titre du hero : blanc pur, en gras, léger ombrage pour rester lisible sur la photo */
+.vf-hero .vf-sub {
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.6);
+}
 /* Retours à la ligne du titre : seulement sur mobile (sur bureau le titre se coupe tout seul) */
 .vf-br {
   display: none;
@@ -2228,11 +2234,10 @@ onUnmounted(() => {
     display: inline;
   }
   .vf-hero .vf-sub {
-    max-width: 17.5em;
+    max-width: 19em;
     margin-top: 40px;
-    font-size: 19px;
-    line-height: 1.34;
-    color: #fff;
+    font-size: 16.5px;
+    line-height: 1.4;
   }
   .vf-hero .vf-cta-wrap {
     margin-top: 46px;
