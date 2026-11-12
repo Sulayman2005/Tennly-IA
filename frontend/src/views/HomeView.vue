@@ -545,7 +545,7 @@ onUnmounted(() => {
         v-for="n in 16"
         :key="'hc' + n"
         class="vf-hero-confetti"
-        :style="{ '--x': (n * 37 + 8) % 96 + '%', '--y': ((n * 61) % 520) + 190 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
+        :style="{ '--x': (n * 37 + 8) % 96 + '%', '--y': ((n * 61) % 520) + 145 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
         aria-hidden="true"
       ></span>
 
@@ -2219,7 +2219,7 @@ onUnmounted(() => {
     position: absolute;
     z-index: -3;
     left: 50%;
-    top: 160px;
+    top: 115px;
     width: 640px;
     height: 640px;
     margin-left: -320px;
@@ -2233,7 +2233,7 @@ onUnmounted(() => {
     z-index: -3;
     left: -30%;
     right: -30%;
-    top: 340px;
+    top: 295px;
     height: 150px;
     transform: rotate(-16deg);
     background: linear-gradient(90deg, transparent 5%, rgba(120, 255, 215, 0.55) 45%, rgba(255, 255, 255, 0.4) 55%, transparent 95%);
@@ -2241,7 +2241,7 @@ onUnmounted(() => {
     pointer-events: none;
   }
   .vf-hero-photo {
-    top: 215px;
+    top: 170px;
     left: 50%;
     width: min(100%, 470px);
     height: 660px;
@@ -2262,7 +2262,7 @@ onUnmounted(() => {
     background: none;
   }
   .vf-hero .vf-hero-inner {
-    padding-bottom: 330px;
+    padding-bottom: 285px;
   }
   .vf-hero-confetti {
     display: block;
