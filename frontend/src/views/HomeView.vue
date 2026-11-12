@@ -934,7 +934,19 @@ onUnmounted(() => {
   margin-right: -50vw;
   margin-top: -1px;
   overflow: hidden;
-  background: var(--vf-bg);
+  /* Un seul dégradé continu pour toute la page (pas de bandes de couleur entre
+     les sections : elles sont toutes transparentes). */
+  background: linear-gradient(
+    180deg,
+    #05191b 0%,
+    #04181a 9%,
+    #08292b 22%,
+    #062022 36%,
+    #0b3532 50%,
+    #06211f 64%,
+    #09302f 80%,
+    #04181a 100%
+  );
   color: var(--vf-ink);
   isolation: isolate;
 }
@@ -1089,7 +1101,6 @@ onUnmounted(() => {
   overflow: hidden;
   padding: 34px 0 0;
   text-align: center;
-  background: linear-gradient(180deg, #05191b 0%, var(--vf-bg) 100%);
 }
 .vf-hero-photo {
   /* Photo "de loin" et légère : tout le cliché visible, plus petit, en haut,
@@ -1120,7 +1131,7 @@ onUnmounted(() => {
   pointer-events: none;
   background:
     radial-gradient(540px 320px at 50% 0%, rgba(255, 244, 214, 0.2), transparent 72%),
-    linear-gradient(180deg, rgba(4, 24, 26, 0.12) 0%, rgba(4, 24, 26, 0.2) 45%, rgba(4, 24, 26, 0.7) 78%, var(--vf-bg) 100%);
+    linear-gradient(180deg, rgba(4, 24, 26, 0.12) 0%, rgba(4, 24, 26, 0.2) 45%, rgba(4, 24, 26, 0.45) 78%, transparent 100%);
 }
 .vf-hero-inner {
   display: flex;
@@ -1154,7 +1165,7 @@ onUnmounted(() => {
     background:
       radial-gradient(520px 340px at 76% 0%, rgba(255, 244, 214, 0.2), transparent 72%),
       linear-gradient(90deg, var(--vf-bg) 0%, rgba(4, 24, 26, 0.78) 38%, rgba(4, 24, 26, 0.05) 74%),
-      linear-gradient(180deg, rgba(4, 24, 26, 0) 70%, var(--vf-bg) 100%);
+      linear-gradient(180deg, rgba(4, 24, 26, 0) 70%, transparent 100%);
   }
   .vf-hero-inner {
     align-items: flex-start;
@@ -1698,9 +1709,6 @@ onUnmounted(() => {
 /* ===================== 2. DUEL ===================== */
 .vf-duel {
   text-align: center;
-  background:
-    radial-gradient(700px 380px at 50% 0%, rgba(31, 157, 122, 0.2), transparent 70%),
-    linear-gradient(180deg, var(--vf-bg) 0%, var(--vf-bg2) 100%);
 }
 .vf-duel .vf-wrap {
   display: flex;
@@ -1778,7 +1786,7 @@ onUnmounted(() => {
 
 /* ===================== 3. ANALYSE PRÊTE (téléphone) ===================== */
 .vf-phone-sec {
-  background: linear-gradient(180deg, var(--vf-bg2) 0%, var(--vf-bg) 100%);
+  background: none;
 }
 .vf-phone-grid {
   display: grid;
@@ -2065,7 +2073,7 @@ onUnmounted(() => {
 
 /* ===================== Actualité tennis (défilement) ===================== */
 .vf-news {
-  background: var(--vf-bg);
+  background: none;
 }
 .vf-news-marquee {
   margin-top: 40px;
@@ -2199,7 +2207,7 @@ onUnmounted(() => {
 
 /* ===================== 4. AVIS ===================== */
 .vf-reviews {
-  background: var(--vf-bg);
+  background: none;
 }
 .vf-avatars {
   display: flex;
@@ -2406,9 +2414,7 @@ onUnmounted(() => {
 
 /* ===================== 5. ANALYSES IA (vidéo) ===================== */
 .vf-ai {
-  background:
-    radial-gradient(800px 460px at 80% 40%, rgba(31, 157, 122, 0.2), transparent 70%),
-    linear-gradient(180deg, var(--vf-bg) 0%, var(--vf-bg2) 100%);
+  background: none;
 }
 .vf-ai-grid {
   display: grid;
@@ -2452,7 +2458,6 @@ onUnmounted(() => {
   overflow: hidden;
   padding-top: clamp(64px, 11vw, 110px);
   padding-bottom: clamp(64px, 11vw, 110px);
-  background: var(--vf-bg);
   text-align: center;
 }
 .vf-numbers-bg {
@@ -2461,6 +2466,8 @@ onUnmounted(() => {
   z-index: -2;
   background: url('/images/hero-dur-coucher-soleil.jpg') 50% 88% / cover no-repeat;
   filter: saturate(0.8) brightness(0.62);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
 }
 .vf-numbers-bg::before {
   /* voile : se fond dans la page en haut et en bas, assombrit au centre */
@@ -2468,7 +2475,7 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, var(--vf-bg) 0%, rgba(4, 24, 26, 0.55) 22%, rgba(4, 24, 26, 0.5) 70%, var(--vf-bg) 100%);
+    linear-gradient(180deg, rgba(4, 24, 26, 0.5) 0%, rgba(4, 24, 26, 0.5) 100%);
 }
 .vf-numbers-bg::after {
   /* trame de points discrète */
@@ -2588,7 +2595,7 @@ onUnmounted(() => {
 }
 
 .vf-wins {
-  background: var(--vf-bg);
+  background: none;
   padding-top: clamp(16px, 4vw, 40px);
 }
 .vf-wins-row {
@@ -2661,7 +2668,7 @@ onUnmounted(() => {
 
 /* ===================== 7. CE QU'ON ANALYSE ===================== */
 .vf-factors {
-  background: linear-gradient(180deg, var(--vf-bg2) 0%, var(--vf-bg) 100%);
+  background: none;
 }
 .vf-factor-grid {
   display: grid;
@@ -2708,7 +2715,7 @@ onUnmounted(() => {
 
 /* ===================== 8. FAQ ===================== */
 .vf-faq {
-  background: var(--vf-bg);
+  background: none;
 }
 .vf-faq-wrap {
   max-width: 820px;
@@ -2786,14 +2793,10 @@ onUnmounted(() => {
 /* ===================== 9. FINAL + PIED DE PAGE ===================== */
 .vf-final {
   padding: clamp(56px, 9vw, 96px) 0;
-  background:
-    radial-gradient(700px 360px at 50% 100%, rgba(199, 255, 60, 0.16), transparent 70%),
-    linear-gradient(180deg, var(--vf-bg) 0%, #051d1f 100%);
 }
 .vf-footer {
   padding: 34px 0 44px;
   border-top: 1px solid var(--vf-line);
-  background: #031214;
 }
 .vf-footer-inner {
   display: flex;
