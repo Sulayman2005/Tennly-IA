@@ -233,9 +233,8 @@ function openMatch(match) {
   searchOpen.value = false
   router.push({ name: 'match-detail', params: { id: match.id } })
 }
-// Bouton principal du hero : au clic, une balle de tennis jaillit, rebondit puis
-// s'envole (~1 s) avant de
-// changer de page, comme sur l'ancienne version. Navigation immédiate si
+// Bouton principal du hero : au clic, une balle de tennis tombe sur le bouton
+// et rebondit (~1,3 s) avant de changer de page. Navigation immédiate si
 // l'utilisateur préfère réduire les animations.
 const launching = ref(false)
 function goToMatches() {
@@ -247,7 +246,7 @@ function goToMatches() {
   launching.value = true
   setTimeout(() => {
     router.push('/matchs')
-  }, 1050)
+  }, 1300)
 }
 
 // Actualités tennis (défilement sous le téléphone). Vrais articles importés
@@ -1376,82 +1375,76 @@ onUnmounted(() => {
 }
 .vf-cta.launching {
   pointer-events: none;
-  animation: vfCtaPress 1.05s ease both;
 }
 .vf-cta.launching .vf-ball {
-  animation: vfBall 1.05s linear both;
+  animation: vfBall 1.3s linear both;
 }
-/* Le bouton s'enfonce à chaque fois que la balle retombe dessus */
-@keyframes vfCtaPress {
-  0% {
-    transform: scale(1);
-  }
-  6% {
-    transform: scale(0.94);
-  }
-  16% {
-    transform: scale(1.02);
-  }
-  28% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1);
-  }
-  54% {
-    transform: scale(0.97);
-  }
-  62% {
-    transform: scale(1);
-  }
-  76% {
-    transform: scale(1);
-  }
-  80% {
-    transform: scale(0.985);
-  }
-  90% {
-    transform: scale(1);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-/* Sort du bouton, monte, rebondit 2 fois sur le dessus, puis file en haut à droite */
+/* Juste la balle : elle tombe sur le bouton et rebondit de moins en moins haut
+   (le bord haut du bouton est à environ -46 px du centre de la balle), avec un
+   petit écrasement à chaque impact, puis elle s'efface. */
 @keyframes vfBall {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scale(0.3) rotate(0deg);
-    animation-timing-function: ease-out;
-  }
-  12% {
-    opacity: 1;
-    transform: translate(0, -30px) scale(1) rotate(-60deg);
-    animation-timing-function: ease-out;
-  }
-  32% {
-    opacity: 1;
-    transform: translate(-6px, -105px) scale(1) rotate(-200deg);
+    transform: translate(0, -150px) scale(1) rotate(0deg);
     animation-timing-function: ease-in;
   }
-  52% {
+  5% {
     opacity: 1;
-    transform: translate(-12px, -48px) scale(1) rotate(-340deg);
+    transform: translate(0, -150px) scale(1) rotate(0deg);
+    animation-timing-function: ease-in;
+  }
+  24% {
+    opacity: 1;
+    transform: translate(0, -42px) scale(1.18, 0.82) rotate(-120deg);
     animation-timing-function: ease-out;
   }
-  66% {
+  26% {
     opacity: 1;
-    transform: translate(-16px, -78px) scale(1) rotate(-430deg);
+    transform: translate(0, -52px) scale(1, 1) rotate(-130deg);
+    animation-timing-function: ease-out;
+  }
+  44% {
+    opacity: 1;
+    transform: translate(0, -132px) scale(1) rotate(-260deg);
     animation-timing-function: ease-in;
   }
-  80% {
+  60% {
     opacity: 1;
-    transform: translate(-20px, -48px) scale(1) rotate(-500deg);
+    transform: translate(0, -42px) scale(1.14, 0.86) rotate(-380deg);
+    animation-timing-function: ease-out;
+  }
+  62% {
+    opacity: 1;
+    transform: translate(0, -51px) scale(1) rotate(-390deg);
+    animation-timing-function: ease-out;
+  }
+  73% {
+    opacity: 1;
+    transform: translate(0, -90px) scale(1) rotate(-470deg);
     animation-timing-function: ease-in;
+  }
+  83% {
+    opacity: 1;
+    transform: translate(0, -42px) scale(1.1, 0.9) rotate(-540deg);
+    animation-timing-function: ease-out;
+  }
+  85% {
+    opacity: 1;
+    transform: translate(0, -49px) scale(1) rotate(-545deg);
+    animation-timing-function: ease-out;
+  }
+  92% {
+    opacity: 1;
+    transform: translate(0, -64px) scale(1) rotate(-580deg);
+    animation-timing-function: ease-in;
+  }
+  97% {
+    opacity: 1;
+    transform: translate(0, -42px) scale(1.06, 0.94) rotate(-600deg);
   }
   100% {
     opacity: 0;
-    transform: translate(230px, -150px) scale(0.8) rotate(200deg);
+    transform: translate(0, -42px) scale(1) rotate(-610deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
