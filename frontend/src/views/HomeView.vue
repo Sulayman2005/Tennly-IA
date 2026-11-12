@@ -1155,7 +1155,8 @@ onUnmounted(() => {
     font-size: clamp(48px, 5.1vw, 80px);
   }
   .vf-hero .vf-sub {
-    max-width: 50ch;
+    max-width: 35ch;
+    color: white;
   }
   .vf-hero .vf-cta-wrap {
     justify-content: flex-start;
