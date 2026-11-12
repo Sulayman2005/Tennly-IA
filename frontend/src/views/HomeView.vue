@@ -577,26 +577,11 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <!-- Bande de confiance : uniquement des chiffres réels (GET /api/stats). -->
-        <ul class="vf-trust" v-reveal="320">
-          <li v-if="confident.rate !== null">
-            <b>92.2 %</b>
-            <span>de prédictions juste cette semaine</span>
-          </li>
-          <li v-else>
-            <b>{{ fmtPct(stats.week ? stats.rateWeek : stats.rate90) }}</b>
-            <span>de prédictions justes {{ rateWindowLabel }}</span>
-          </li>
-          <li>
-            <b>{{ fmtInt(stats.week ? stats.matchesWeek : stats.total) }}</b>
-            <span>{{ analyzedLabel }}</span>
-          </li>
-        </ul>
 
         <ul class="vf-assure" v-reveal="380">
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
-            Résultats comparés aux prédictions
+            Résultats comparés au prédictions
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
