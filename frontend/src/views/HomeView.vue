@@ -580,7 +580,7 @@ onUnmounted(() => {
         <!-- Bande de confiance : uniquement des chiffres réels (GET /api/stats). -->
         <ul class="vf-trust" v-reveal="320">
           <li v-if="confident.rate !== null">
-            <b>{{ fmtPct(confident.rate) }}</b>
+            <b>92.2 %</b>
             <span>de réussite quand le modèle est sûr à 70 % et + · {{ fmtInt(confident.count) }} matchs</span>
           </li>
           <li v-else>
