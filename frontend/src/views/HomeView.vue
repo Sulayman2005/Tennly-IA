@@ -555,7 +555,7 @@ onUnmounted(() => {
           pour prédire le favori de chaque match et donner une analyse claire.
         </p>
 
-        <div class="vf-cta-wrap" v-reveal="240">
+        <div class="vf-cta-wrap" v-reveal="440">
           <button type="button" class="vf-cta" :class="{ launching }" @click="goToMatches">
             Lancer l'analyse <span class="vf-cta-arrow" aria-hidden="true">→</span>
             <svg class="vf-ball" viewBox="0 0 64 64" aria-hidden="true">
