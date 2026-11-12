@@ -1087,7 +1087,7 @@ onUnmounted(() => {
   /* Photo "de loin" et légère : tout le cliché visible, plus petit, en haut,
      translucide, bords et bas fondus dans la page. */
   position: absolute;
-  top: 190px;
+  top: 165px;
   left: 50%;
   width: 390px;
   height: 600px;
@@ -2239,6 +2239,10 @@ onUnmounted(() => {
   }
   .vf-hero .vf-trust {
     margin-top: 64px;
+  }
+  /* Place libre sous le bouton : la joueuse de la photo y apparaît */
+  .vf-hero .vf-hero-inner {
+    padding-bottom: 120px;
   }
 }
 
