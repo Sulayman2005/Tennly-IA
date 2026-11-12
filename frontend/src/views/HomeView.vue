@@ -562,7 +562,15 @@ onUnmounted(() => {
         <p class="vf-kicker vf-center" v-reveal>Victoires de la semaine</p>
         <h2 class="vf-h2 vf-center" v-reveal="60">Les 3 dernières victoires <span>de la semaine</span></h2>
         <div class="vf-wins-row">
-          <MatchCard v-for="m in recentWinMatches.slice(0, 3)" :key="m.id" :match="m" @open="goToWinMatch" />
+          <div
+            v-for="(m, i) in recentWinMatches.slice(0, 3)"
+            :key="m.id"
+            class="vf-win"
+            :style="{ '--i': i }"
+            v-reveal="150 + i * 170"
+          >
+            <MatchCard :match="m" @open="goToWinMatch" />
+          </div>
         </div>
       </div>
     </section>
@@ -2402,6 +2410,67 @@ onUnmounted(() => {
   grid-template-columns: 1fr;
   gap: 16px;
   margin-top: 40px;
+}
+/* Victoires de la semaine : entrée en cascade (une carte après l'autre, qui
+   monte en grossissant), puis un reflet lumineux qui traverse chaque carte
+   une seule fois. Le survol (soulèvement + reflet) reste géré par MatchCard. */
+.vf-win.reveal {
+  transform: translateY(44px) scale(0.95);
+  transition:
+    opacity 0.7s var(--ease-premium),
+    transform 0.85s var(--ease-premium),
+    filter 0.7s var(--ease-premium);
+}
+.vf-win.reveal.is-visible {
+  transform: none;
+}
+/* Les 3 cartes ont la même hauteur, quelle que soit la longueur des noms. */
+.vf-win {
+  display: flex;
+}
+.vf-win :deep(.match-card) {
+  flex: 1;
+  margin-bottom: 0;
+}
+.vf-win.is-visible :deep(.match-card::before) {
+  animation: vfWinSheen 1.2s ease calc(0.75s + var(--i, 0) * 0.17s) 1 backwards;
+}
+@keyframes vfWinSheen {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vf-win.is-visible :deep(.match-card::before) {
+    animation: none;
+  }
+}
+/* 3 cartes côte à côte : on compacte pour que les noms ne se coupent pas en
+   plein mot (cartes d'environ 320 px de large). */
+@media (min-width: 821px) {
+  .vf-win :deep(.match-card) {
+    padding: 18px 16px;
+  }
+  .vf-win :deep(.mc-body) {
+    gap: 6px;
+  }
+  .vf-win :deep(.mc-player) {
+    gap: 8px;
+  }
+  .vf-win :deep(.mc-avatar) {
+    width: 42px;
+    height: 42px;
+  }
+  .vf-win :deep(.mc-vs) {
+    width: 26px;
+    height: 26px;
+  }
+  .vf-win :deep(.mc-name) {
+    font-size: 14px;
+  }
 }
 
 /* ===================== 7. CE QU'ON ANALYSE ===================== */
