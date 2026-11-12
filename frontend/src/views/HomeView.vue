@@ -1538,9 +1538,10 @@ onUnmounted(() => {
   flex: none;
   display: inline-flex;
   padding: 10px;
-  border-radius: 999px;
-  background: var(--vf-card);
-  border: 1px solid var(--vf-line);
+}
+/* Bandeau qui défile : le logo seul, sans pastille ni anneau/contour. */
+.vf-ribbon .tour-mono {
+  box-shadow: none;
 }
 
 /* Rond "écusson" des logos (couleurs prélevées sur les vrais fichiers fournis
