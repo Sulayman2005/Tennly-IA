@@ -112,7 +112,20 @@ function hideBrokenImage(e) {
 // `week` = true quand les deux chiffres portent sur les 7 derniers jours (cas
 // normal). S'il n'y a aucun match analysé et terminé cette semaine, on retombe
 // sur les chiffres des 90 jours / de l'historique plutôt que d'afficher 0.
-const stats = ref({ successRate: null, analyzedMatches: null, brier: null, week: false })
+const stats = ref({
+  successRate: null,
+  analyzedMatches: null,
+  brier: null,
+  week: false,
+  // Chiffres réels affichés dans la bande de confiance du hero (12/11/2026) :
+  // jamais saisis à la main, toujours lus dans GET /api/stats.
+  rate90: null,
+  rateWeek: null,
+  matchesWeek: 0,
+  total: null,
+})
+const fmtPct = (v) => (v === null || v === undefined ? '—' : Number(v).toFixed(1).replace('.', ',') + ' %')
+const fmtInt = (v) => (v === null || v === undefined ? '—' : new Intl.NumberFormat('fr-FR').format(Math.round(v)))
 const animSuccessRate = ref(0)
 const animAnalyzedMatches = ref(0)
 
@@ -479,6 +492,10 @@ onMounted(async () => {
       analyzedMatches: hasWeek ? data.analyzedMatchesLast7Days : data.analyzedMatchesCount,
       brier: data.brierScore,
       week: hasWeek,
+      rate90: data.successRateLast90Days ?? null,
+      rateWeek: hasWeek ? data.successRateLast7Days : null,
+      matchesWeek: data.analyzedMatchesLast7Days ?? 0,
+      total: data.analyzedMatchesCount ?? null,
     }
     loadRecentWinMatches(data.recentWinMatchIds)
     // Léger décalage pour que le compteur démarre quand le hero est en place.
@@ -500,31 +517,22 @@ onUnmounted(() => {
   <div class="vf">
     <!-- ================= 1. HERO ================= -->
     <section class="vf-hero">
-      <div class="vf-beam" aria-hidden="true"></div>
-      <svg class="vf-court" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-        <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
-          <rect x="120" y="20" width="960" height="520" />
-          <rect x="220" y="20" width="760" height="520" />
-          <line x1="220" y1="150" x2="980" y2="150" />
-          <line x1="220" y1="410" x2="980" y2="410" />
-          <line x1="600" y1="150" x2="600" y2="410" />
-          <line x1="120" y1="280" x2="1080" y2="280" stroke-width="6" />
-        </g>
-      </svg>
+      <!-- Photo de fond + voile : la lumière vient du haut (projecteur de court),
+           le bas se fond dans la couleur de la page. -->
+      <div class="vf-hero-photo" aria-hidden="true"></div>
+      <div class="vf-hero-shade" aria-hidden="true"></div>
 
       <div class="vf-wrap vf-hero-inner">
         <div class="vf-pill" v-reveal="0">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
-          </svg>
-          <span> + 67K d'utilisateurs satisfaits</span>
+          <i class="vf-live" aria-hidden="true"></i>
+          <span>ATP &amp; WTA · mis à jour chaque jour</span>
         </div>
 
-        <h1 class="vf-h1" v-reveal="80">Prédis chaque <span>victoire</span>&nbsp;de&nbsp;tennis grâce&nbsp;à&nbsp;<span>l'IA</span></h1>
+        <h1 class="vf-h1" v-reveal="80">Anticipe chaque match de tennis <span>avant le premier service.</span></h1>
 
         <p class="vf-sub" v-reveal="160">
-          Analyse IA en continu des facteurs clés, statistiques et des données privées de Tennis
-          pour prédire le favori de chaque match et donner une analyse claire.
+          Forme, surface, confrontations directes, statistiques de carrière : Tennly calcule la probabilité
+          de victoire de chaque match ATP et WTA, et t'explique pourquoi.
         </p>
 
         <div class="vf-cta-wrap" v-reveal="240">
@@ -538,11 +546,40 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <p class="vf-proof" v-reveal="320">
-          <b>92.2%</b> de prédictions justes {{ rateWindowLabel }}
-          <span class="vf-proof-sep" aria-hidden="true"></span>
-          <b>{{ heroAnalyzedMatches }}</b> {{ analyzedLabel }}
-        </p>
+        <!-- Bande de confiance : uniquement des chiffres réels (GET /api/stats). -->
+        <ul class="vf-trust" v-reveal="320">
+          <li>
+            <b>{{ fmtPct(stats.rate90) }}</b>
+            <span>de prédictions justes sur 90 jours</span>
+          </li>
+          <li v-if="stats.rateWeek !== null">
+            <b>{{ fmtPct(stats.rateWeek) }}</b>
+            <span>cette semaine · {{ stats.matchesWeek }} matchs</span>
+          </li>
+          <li>
+            <b>{{ fmtInt(stats.total) }}</b>
+            <span>matchs analysés depuis le lancement</span>
+          </li>
+        </ul>
+
+        <ul class="vf-assure" v-reveal="380">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+            Résultats comparés aux prédictions
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+            <RouterLink to="/fiabilite">Méthode et fiabilité détaillées</RouterLink>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+            Aucune promesse de gain
+          </li>
+          <li v-if="reviewAverage !== null && reviews.length >= 3">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+            Note {{ reviewAverage.toFixed(1).replace('.', ',') }}/5 · {{ reviews.length }} avis d'utilisateurs
+          </li>
+        </ul>
       </div>
 
       <div class="vf-covered">
@@ -1122,52 +1159,115 @@ onUnmounted(() => {
 }
 
 /* ===================== 1. HERO ===================== */
+/* Photo plein cadre (mobile : affiche en haut, texte dessous ; bureau : photo
+   à droite qui se fond dans la page, texte à gauche). */
 .vf-hero {
   position: relative;
-  /* Crée son propre contexte d'empilement : sans ça, le faisceau et le terrain
-     (z-index négatif) passeraient derrière le fond du hero lui-même. */
+  /* Contexte d'empilement propre : photo et voile (z-index négatif) restent
+     au-dessus du fond du hero mais sous son contenu. */
   isolation: isolate;
-  padding: 56px 0 0;
+  overflow: hidden;
+  padding: 440px 0 0;
   text-align: center;
+  background: linear-gradient(180deg, #05191b 0%, var(--vf-bg) 100%);
+}
+.vf-hero-photo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 640px;
+  z-index: -2;
+  background: url('/images/hero-trophee.jpg') 74% 0 / auto 640px no-repeat;
+  filter: brightness(0.86) contrast(1.05) saturate(0.92);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+}
+.vf-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
-    radial-gradient(900px 520px at 50% -8%, rgba(31, 157, 122, 0.22), transparent 70%),
-    linear-gradient(180deg, #05191b 0%, var(--vf-bg) 100%);
-}
-/* Faisceau de projecteur de stade */
-.vf-beam {
-  position: absolute;
-  top: -40px;
-  left: 50%;
-  width: min(760px, 120vw);
-  height: 78%;
-  transform: translateX(-50%);
-  background: linear-gradient(180deg, rgba(199, 255, 60, 0.34), rgba(199, 255, 60, 0.04) 70%, transparent);
-  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
-  filter: blur(26px);
-  opacity: 0.55;
-  pointer-events: none;
-  z-index: -1;
-}
-/* Terrain vu d'en haut, en fines lignes, en perspective au bas du hero */
-.vf-court {
-  position: absolute;
-  left: 50%;
-  bottom: 70px;
-  width: 1200px;
-  max-width: none;
-  height: 560px;
-  transform: translateX(-50%) perspective(900px) rotateX(62deg);
-  transform-origin: 50% 100%;
-  color: rgba(199, 255, 60, 0.08);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 55%, #000 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 55%, #000 100%);
-  pointer-events: none;
-  z-index: -1;
+    radial-gradient(540px 320px at 50% 0%, rgba(255, 244, 214, 0.22), transparent 72%),
+    radial-gradient(760px 420px at 50% 108%, rgba(31, 157, 122, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(4, 24, 26, 0.4) 0%, rgba(4, 24, 26, 0) 26%, rgba(4, 24, 26, 0.55) 56%, var(--vf-bg) 84%);
 }
 .vf-hero-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+/* Tablette : la photo garde ses proportions, centrée, et ses bords se fondent. */
+@media (min-width: 520px) {
+  .vf-hero-photo {
+    left: 50%;
+    right: auto;
+    width: 441px;
+    margin-left: -220px;
+    background-size: cover;
+    background-position: 50% 0;
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 0, #000 24%, #000 76%, transparent 100%),
+      linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent 0, #000 24%, #000 76%, transparent 100%),
+      linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+    mask-composite: intersect;
+  }
+}
+@media (min-width: 900px) {
+  .vf-hero {
+    padding-top: 92px;
+    text-align: left;
+  }
+  .vf-hero-photo {
+    left: auto;
+    right: 0;
+    margin-left: 0;
+    width: min(54%, 640px);
+    top: 0;
+    height: 820px;
+    background-size: cover;
+    background-position: 62% 10%;
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 0%, #000 42%),
+      linear-gradient(180deg, #000 68%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent 0%, #000 42%),
+      linear-gradient(180deg, #000 68%, transparent 100%);
+    mask-composite: intersect;
+  }
+  .vf-hero-shade {
+    background:
+      radial-gradient(520px 340px at 76% 0%, rgba(255, 244, 214, 0.2), transparent 72%),
+      linear-gradient(90deg, var(--vf-bg) 0%, rgba(4, 24, 26, 0.78) 38%, rgba(4, 24, 26, 0.05) 74%),
+      linear-gradient(180deg, rgba(4, 24, 26, 0) 70%, var(--vf-bg) 100%);
+  }
+  .vf-hero-inner {
+    align-items: flex-start;
+  }
+  .vf-hero .vf-h1 {
+    max-width: 13ch;
+    font-size: clamp(48px, 5.1vw, 80px);
+  }
+  .vf-hero .vf-sub {
+    max-width: 50ch;
+  }
+  .vf-hero .vf-cta-wrap {
+    justify-content: flex-start;
+  }
+  .vf-hero .vf-trust {
+    margin-left: 0;
+  }
+  .vf-hero .vf-assure {
+    justify-content: flex-start;
+  }
+  .vf-covered-title {
+    text-align: left;
+  }
 }
 .vf-pill {
   display: inline-flex;
@@ -1182,8 +1282,7 @@ onUnmounted(() => {
   font-weight: 600;
   color: var(--vf-ink);
 }
-.vf-pill svg {
-  fill: var(--vf-lime);
+.vf-pill .vf-live {
   flex: none;
 }
 .vf-h1 {
@@ -1486,42 +1585,102 @@ onUnmounted(() => {
   color: var(--vf-lime);
 }
 
-.vf-proof {
-  margin: 30px 0 0;
-  max-width: 60ch;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--vf-mute);
+/* -- Bande de confiance (chiffres réels) -- */
+.vf-trust {
+  display: flex;
+  width: 100%;
+  max-width: 560px;
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--vf-line);
 }
-.vf-proof b {
-  font-size: 17px;
+.vf-trust li {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 12px 0;
+  border-left: 1px solid var(--vf-line);
+}
+.vf-trust li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.vf-trust b {
+  font-family: var(--vf-display);
+  font-size: clamp(26px, 7.4vw, 40px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
   color: var(--vf-lime);
   font-variant-numeric: tabular-nums;
 }
-.vf-proof-sep {
-  display: inline-block;
-  width: 4px;
-  height: 4px;
-  margin: 0 10px;
-  border-radius: 50%;
-  background: var(--vf-mute);
-  vertical-align: middle;
+.vf-trust span {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--vf-mute);
 }
-/* Sur mobile, les deux chiffres passent l'un sous l'autre (pas de point orphelin en fin de ligne). */
-@media (max-width: 640px) {
-  .vf-proof-sep {
-    display: block;
-    width: 0;
-    height: 6px;
-    margin: 0;
-    background: none;
+.vf-assure {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  max-width: 600px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #cfe0dc;
+}
+.vf-assure li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.vf-assure svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--vf-lime);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vf-assure a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(199, 255, 60, 0.5);
+  text-underline-offset: 3px;
+}
+.vf-assure a:hover {
+  color: var(--vf-lime);
+}
+@media (max-width: 430px) {
+  .vf-trust li {
+    padding-left: 10px;
+    padding-right: 6px;
+  }
+  .vf-trust span {
+    font-size: 11.5px;
+  }
+  .vf-assure {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-left: auto;
+    margin-right: auto;
+    gap: 8px;
   }
 }
 
 /* -- Bandeau des circuits -- */
 .vf-covered {
   position: relative;
-  margin-top: 64px;
+  margin-top: 56px;
   padding-bottom: 44px;
 }
 .vf-covered-title {
@@ -2688,9 +2847,6 @@ onUnmounted(() => {
   .vf-factor-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .vf-court {
-    bottom: 40px;
-  }
 }
 
 @media (max-width: 820px) {
@@ -2717,9 +2873,6 @@ onUnmounted(() => {
 }
 
 @media (max-width: 480px) {
-  .vf-hero {
-    padding-top: 40px;
-  }
   .vf-search-box {
     height: 58px;
     padding-left: 16px;
