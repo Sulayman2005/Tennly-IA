@@ -1117,10 +1117,10 @@ onUnmounted(() => {
   /* Photo "de loin" et légère : tout le cliché visible, plus petit, en haut,
      translucide, bords et bas fondus dans la page. */
   position: absolute;
-  top: 0;
+  top: 190px;
   left: 50%;
   width: 390px;
-  height: 560px;
+  height: 600px;
   margin-left: -195px;
   z-index: -2;
   background: url('/images/hero-trophee.jpg') 50% 0 / cover no-repeat;
