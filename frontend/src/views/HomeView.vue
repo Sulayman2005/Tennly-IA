@@ -1281,70 +1281,21 @@ onUnmounted(() => {
 .vf-cta:hover .vf-cta-arrow {
   transform: translateX(4px);
 }
-/* Bouton qui "appelle" le clic : léger flottement, onde lumineuse qui rayonne,
-   reflet qui traverse le bouton et flèche qui pousse vers la droite. Tout
-   s'arrête pendant le rebond de la balle et si les animations sont réduites. */
-.vf-cta {
-  isolation: isolate;
-}
+/* Bouton qui "respire" : il grossit puis redescend, en boucle. Pause au survol
+   et pendant le rebond de la balle ; rien si les animations sont réduites. */
 .vf-cta-wrap {
-  animation: vfCtaBob 2.8s ease-in-out infinite;
+  animation: vfCtaPulse 1.8s ease-in-out infinite;
 }
-.vf-cta-wrap:has(.vf-cta.launching),
-.vf-cta-wrap:hover {
+.vf-cta-wrap:has(.vf-cta:hover),
+.vf-cta-wrap:has(.vf-cta.launching) {
   animation: none;
 }
-.vf-cta::before,
-.vf-cta::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-}
-.vf-cta::before {
-  animation: vfCtaRing 2.4s ease-out infinite;
-}
-.vf-cta::after {
-  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.65) 50%, transparent 60%) no-repeat;
-  background-size: 260% 100%;
-  animation: vfCtaShine 3.2s ease-in-out 0.8s infinite;
-}
-.vf-cta .vf-cta-arrow {
-  display: inline-block;
-  animation: vfCtaArrow 1.6s ease-in-out infinite;
-}
-.vf-cta:hover .vf-cta-arrow {
-  animation: none;
-}
-.vf-cta.launching::before,
-.vf-cta.launching::after,
-.vf-cta.launching .vf-cta-arrow {
-  animation: none;
-}
-@keyframes vfCtaBob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-@keyframes vfCtaRing {
-  0% { box-shadow: 0 0 0 0 rgba(199, 255, 60, 0.55); }
-  70%, 100% { box-shadow: 0 0 0 20px rgba(199, 255, 60, 0); }
-}
-@keyframes vfCtaShine {
-  0% { background-position: 120% 0; }
-  45%, 100% { background-position: -20% 0; }
-}
-@keyframes vfCtaArrow {
-  0%, 55%, 100% { transform: translateX(0); }
-  70% { transform: translateX(6px); }
-  85% { transform: translateX(1px); }
+@keyframes vfCtaPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vf-cta-wrap,
-  .vf-cta::before,
-  .vf-cta::after,
-  .vf-cta .vf-cta-arrow {
+  .vf-cta-wrap {
     animation: none;
   }
 }
