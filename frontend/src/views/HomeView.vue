@@ -550,7 +550,7 @@ onUnmounted(() => {
 
         <h1 class="vf-h1" v-reveal="80">Prédis chaque<br class="vf-br" /> <span>victoire</span> de tennis<br class="vf-br" /> grâce à <span>l'IA</span></h1>
 
-        <p class="vf-sub" v-reveal="160">
+        <p class="vf-sub" v-reveal="80">
           Analyse IA en continu des facteurs clés, statistiques et des données privées de Tennis
           pour prédire le favori de chaque match et donner une analyse claire.
         </p>
