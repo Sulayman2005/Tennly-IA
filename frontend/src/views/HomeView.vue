@@ -539,6 +539,15 @@ onUnmounted(() => {
            le bas se fond dans la couleur de la page. -->
       <div class="vf-hero-photo" aria-hidden="true"></div>
       <div class="vf-hero-shade" aria-hidden="true"></div>
+      <!-- Ambiance "affiche" (mobile) : lueur + faisceau de lumière + confettis autour de la photo -->
+      <div class="vf-hero-beam" aria-hidden="true"></div>
+      <span
+        v-for="n in 16"
+        :key="'hc' + n"
+        class="vf-hero-confetti"
+        :style="{ '--x': (n * 37 + 8) % 96 + '%', '--y': ((n * 61) % 520) + 560 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
+        aria-hidden="true"
+      ></span>
 
       <div class="vf-wrap vf-hero-inner">
         <div class="vf-pill" v-reveal="0">
@@ -2198,6 +2207,89 @@ onUnmounted(() => {
   color: #fff;
   text-shadow: 0 1px 14px rgba(0, 0, 0, 0.6);
 }
+/* -- Hero mobile en "affiche" : photo grande sous le bouton, lueur verte, faisceau
+      lumineux et confettis (même esprit que les offres des sites de paris) -- */
+.vf-hero-beam,
+.vf-hero-confetti {
+  display: none;
+}
+@media (max-width: 899px) {
+  .vf-hero::before {
+    content: '';
+    position: absolute;
+    z-index: -3;
+    left: 50%;
+    top: 520px;
+    width: 640px;
+    height: 640px;
+    margin-left: -320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(31, 190, 150, 0.55) 0%, rgba(31, 157, 122, 0.22) 45%, transparent 70%);
+    pointer-events: none;
+  }
+  .vf-hero-beam {
+    display: block;
+    position: absolute;
+    z-index: -3;
+    left: -30%;
+    right: -30%;
+    top: 700px;
+    height: 150px;
+    transform: rotate(-16deg);
+    background: linear-gradient(90deg, transparent 5%, rgba(120, 255, 215, 0.55) 45%, rgba(255, 255, 255, 0.4) 55%, transparent 95%);
+    filter: blur(22px);
+    pointer-events: none;
+  }
+  .vf-hero-photo {
+    top: 540px;
+    left: 50%;
+    width: min(100%, 470px);
+    height: 660px;
+    margin-left: 0;
+    transform: translateX(-50%);
+    opacity: 1;
+    filter: brightness(1.08) contrast(1.05) saturate(1.05);
+    mix-blend-mode: screen;
+    background-position: 50% 12%;
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 16%, #000 68%, transparent 100%);
+    mask-image:
+      linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 16%, #000 68%, transparent 100%);
+  }
+  .vf-hero-shade {
+    background: none;
+  }
+  .vf-hero .vf-hero-inner {
+    padding-bottom: 640px;
+  }
+  .vf-hero-confetti {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    left: var(--x);
+    top: var(--y);
+    width: 8px;
+    height: 15px;
+    border-radius: 2px;
+    background: var(--c);
+    opacity: 0.85;
+    transform: rotate(var(--r));
+    animation: vfConfetti 5.5s ease-in-out var(--d) infinite;
+    pointer-events: none;
+  }
+}
+
+@keyframes vfConfetti {
+  0%, 100% { transform: translateY(0) rotate(var(--r)); }
+  50% { transform: translateY(14px) rotate(calc(var(--r) + 40deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vf-hero-confetti {
+    animation: none;
+  }
+}
 /* Retours à la ligne du titre : seulement sur mobile (sur bureau le titre se coupe tout seul) */
 .vf-br {
   display: none;
@@ -2232,10 +2324,6 @@ onUnmounted(() => {
   }
   .vf-hero .vf-trust {
     margin-top: 64px;
-  }
-  /* Place libre sous le bouton : la joueuse de la photo y apparaît */
-  .vf-hero .vf-hero-inner {
-    padding-bottom: 120px;
   }
 }
 
