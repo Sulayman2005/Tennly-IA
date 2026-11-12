@@ -55,7 +55,6 @@ const SOURCE_THEMES = {
   'Le Parisien': { dot: '#2b6fd6', bg: 'linear-gradient(135deg, #2b6fd6, #123a78)' },
   '20 Minutes': { dot: '#e0483a', bg: 'linear-gradient(135deg, #e0483a, #8f1f17)' },
   'RMC Sport': { dot: '#e8b923', bg: 'linear-gradient(135deg, #e8b923, #8a6a05)' },
-  Eurosport: { dot: '#2fb4d6', bg: 'linear-gradient(135deg, #2fb4d6, #0f5f78)' },
 }
 const DEFAULT_SOURCE_THEME = { dot: 'var(--grey)', bg: 'linear-gradient(135deg, #9a9aa0, #4a4a4d)' }
 function sourceTheme(name) {

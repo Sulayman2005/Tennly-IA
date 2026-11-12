@@ -35,7 +35,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 #[AsCommand(
     name: 'app:import-tennis-news',
-    description: "Importe les dernières actualités tennis depuis des flux RSS publics (L'Équipe, Le Figaro, Le Monde, Le Parisien, 20 Minutes, RMC Sport, Eurosport, RFI, France Info). Option --check : teste chaque flux sans rien écrire en base.",
+    description: "Importe les dernières actualités tennis depuis des flux RSS publics (L'Équipe, Le Figaro, Le Monde, Le Parisien, 20 Minutes, RMC Sport, RFI, France Info). Option --check : teste chaque flux sans rien écrire en base.",
 )]
 final class ImportTennisNewsCommand extends Command
 {
@@ -61,7 +61,6 @@ final class ImportTennisNewsCommand extends Command
         ['name' => 'Le Parisien', 'url' => 'https://www.leparisien.fr/sports/tennis/rss.xml'],
         ['name' => '20 Minutes', 'url' => 'https://www.20minutes.fr/feeds/rss-tennis.xml'],
         ['name' => 'RMC Sport', 'url' => 'https://rmcsport.bfmtv.com/rss/tennis/'],
-        ['name' => 'Eurosport', 'url' => 'https://www.eurosport.fr/tennis/rss.xml'],
     ];
 
     /**
