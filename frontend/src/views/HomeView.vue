@@ -577,21 +577,6 @@ onUnmounted(() => {
           </button>
         </div>
 
-
-        <ul class="vf-assure" v-reveal="380">
-          <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
-            Résultats comparés au prédictions
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
-            <RouterLink to="/fiabilite">Méthode et fiabilité détaillées</RouterLink>
-          </li>
-          <!-- <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
-            Aucune promesse de gain
-          </li> -->
-        </ul>
       </div>
 
       <div class="vf-covered">
