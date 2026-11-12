@@ -534,7 +534,7 @@ onUnmounted(() => {
 
         <p class="vf-sub" v-reveal="160">
           Analyse IA en continu des facteurs clés, statistiques et des données privées de Tennis
-          pour prédire le favori de chaaque match et donner une analyse claire.
+          pour prédire le favori de chaque match et donner une analyse claire.
         </p>
 
         <div class="vf-cta-wrap" v-reveal="240">
