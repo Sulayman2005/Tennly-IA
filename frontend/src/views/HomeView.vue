@@ -558,10 +558,21 @@ onUnmounted(() => {
         <div class="vf-cta-wrap" v-reveal="240">
           <button type="button" class="vf-cta" :class="{ launching }" @click="goToMatches">
             Lancer l'analyse <span class="vf-cta-arrow" aria-hidden="true">→</span>
-            <svg class="vf-ball" viewBox="0 0 32 32" aria-hidden="true">
-              <circle cx="16" cy="16" r="14.5" fill="#d9ff3c" stroke="#0f3d3e" stroke-width="1.5" />
-              <path d="M4.5 9c6.5 3.2 9.6 9.4 8.4 17.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
-              <path d="M27.5 9c-6.5 3.2-9.6 9.4-8.4 17.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+            <svg class="vf-ball" viewBox="0 0 64 64" aria-hidden="true">
+              <defs>
+                <radialGradient id="tbG10" cx="36%" cy="30%" r="78%">
+                  <stop offset="0" stop-color="#f3ff85" />
+                  <stop offset="0.55" stop-color="#cdee2f" />
+                  <stop offset="1" stop-color="#8fb414" />
+                </radialGradient>
+                <clipPath id="tbC10"><circle cx="32" cy="32" r="29" /></clipPath>
+              </defs>
+              <circle cx="32" cy="32" r="29" fill="url(#tbG10)" />
+              <g clip-path="url(#tbC10)" fill="none" stroke="#fbfff0" stroke-width="3.4" stroke-linecap="round">
+                <path d="M5 12 C 27 22, 27 42, 5 52" />
+                <path d="M59 12 C 37 22, 37 42, 59 52" />
+              </g>
+              <ellipse cx="22" cy="17" rx="10" ry="5.5" fill="#fff" opacity="0.3" transform="rotate(-28 22 17)" />
             </svg>
           </button>
         </div>
@@ -808,10 +819,21 @@ onUnmounted(() => {
 
         <RouterLink to="/fiabilite" class="vf-readybar" v-reveal="200">
           <span class="vf-readyball" aria-hidden="true">
-            <svg viewBox="0 0 32 32">
-              <circle cx="16" cy="16" r="14.5" fill="#d9ff3c" stroke="#0f3d3e" stroke-width="1.2" />
-              <path d="M4.5 9c6.5 3.2 9.6 9.4 8.4 17.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
-              <path d="M27.5 9c-6.5 3.2-9.6 9.4-8.4 17.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <defs>
+                <radialGradient id="tbG20" cx="36%" cy="30%" r="78%">
+                  <stop offset="0" stop-color="#f3ff85" />
+                  <stop offset="0.55" stop-color="#cdee2f" />
+                  <stop offset="1" stop-color="#8fb414" />
+                </radialGradient>
+                <clipPath id="tbC20"><circle cx="32" cy="32" r="29" /></clipPath>
+              </defs>
+              <circle cx="32" cy="32" r="29" fill="url(#tbG20)" />
+              <g clip-path="url(#tbC20)" fill="none" stroke="#fbfff0" stroke-width="3.4" stroke-linecap="round">
+                <path d="M5 12 C 27 22, 27 42, 5 52" />
+                <path d="M59 12 C 37 22, 37 42, 59 52" />
+              </g>
+              <ellipse cx="22" cy="17" rx="10" ry="5.5" fill="#fff" opacity="0.3" transform="rotate(-28 22 17)" />
             </svg>
           </span>
           <span class="vf-readypill">Fiabilité du modèle</span>
@@ -881,10 +903,21 @@ onUnmounted(() => {
         <div class="vf-cta-wrap" v-reveal="140">
           <button type="button" class="vf-cta" :class="{ launching }" @click="goToMatches">
             Lancer l'analyse <span class="vf-cta-arrow" aria-hidden="true">→</span>
-            <svg class="vf-ball" viewBox="0 0 32 32" aria-hidden="true">
-              <circle cx="16" cy="16" r="14.5" fill="#d9ff3c" stroke="#0f3d3e" stroke-width="1.5" />
-              <path d="M4.5 9c6.5 3.2 9.6 9.4 8.4 17.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
-              <path d="M27.5 9c-6.5 3.2-9.6 9.4-8.4 17.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+            <svg class="vf-ball" viewBox="0 0 64 64" aria-hidden="true">
+              <defs>
+                <radialGradient id="tbG11" cx="36%" cy="30%" r="78%">
+                  <stop offset="0" stop-color="#f3ff85" />
+                  <stop offset="0.55" stop-color="#cdee2f" />
+                  <stop offset="1" stop-color="#8fb414" />
+                </radialGradient>
+                <clipPath id="tbC11"><circle cx="32" cy="32" r="29" /></clipPath>
+              </defs>
+              <circle cx="32" cy="32" r="29" fill="url(#tbG11)" />
+              <g clip-path="url(#tbC11)" fill="none" stroke="#fbfff0" stroke-width="3.4" stroke-linecap="round">
+                <path d="M5 12 C 27 22, 27 42, 5 52" />
+                <path d="M59 12 C 37 22, 37 42, 59 52" />
+              </g>
+              <ellipse cx="22" cy="17" rx="10" ry="5.5" fill="#fff" opacity="0.3" transform="rotate(-28 22 17)" />
             </svg>
           </button>
         </div>
