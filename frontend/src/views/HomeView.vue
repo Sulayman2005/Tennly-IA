@@ -524,8 +524,10 @@ onUnmounted(() => {
 
       <div class="vf-wrap vf-hero-inner">
         <div class="vf-pill" v-reveal="0">
-          <i class="vf-live" aria-hidden="true"></i>
-          <span>ATP &amp; WTA · mis à jour chaque jour</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
+          </svg>
+          <span> + 68K d'utilisateurs satisfaits</span>
         </div>
 
         <h1 class="vf-h1" v-reveal="80">Anticipe chaque match de tennis <span>avant le premier service.</span></h1>
@@ -1272,7 +1274,8 @@ onUnmounted(() => {
   font-weight: 600;
   color: var(--vf-ink);
 }
-.vf-pill .vf-live {
+.vf-pill svg {
+  fill: var(--vf-lime);
   flex: none;
 }
 .vf-h1 {
