@@ -193,7 +193,11 @@ function calendarCard(c) {
 
 const upcomingCompetitions = computed(() => {
   const today = new Date().toISOString().slice(0, 10)
-  const source = apiCalendar.value.length ? apiCalendar.value : FALLBACK_CALENDAR
+  // Les données de l'API priment ; la liste de secours ne comble que les
+  // compétitions (même nom, même année) que l'API ne connaît pas encore —
+  // ex. l'année suivante tant que sa page source n'est pas publiée.
+  const known = new Set(apiCalendar.value.map((c) => `${c.name}|${c.start.slice(0, 4)}`))
+  const source = [...apiCalendar.value, ...FALLBACK_CALENDAR.filter((c) => !known.has(`${c.name}|${c.start.slice(0, 4)}`))]
   return source
     .filter((c) => c.end >= today)
     .sort((a, b) => a.start.localeCompare(b.start))
