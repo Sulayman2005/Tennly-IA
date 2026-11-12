@@ -915,19 +915,8 @@ onUnmounted(() => {
   margin-right: -50vw;
   margin-top: -1px;
   overflow: hidden;
-  /* Un seul dégradé continu pour toute la page (pas de bandes de couleur entre
-     les sections : elles sont toutes transparentes). */
-  background: linear-gradient(
-    180deg,
-    #05191b 0%,
-    #04181a 9%,
-    #08292b 22%,
-    #062022 36%,
-    #0b3532 50%,
-    #06211f 64%,
-    #09302f 80%,
-    #04181a 100%
-  );
+  /* Fond uni pour toute la page (comme Visifoot) : une seule couleur, aucune bande ni dégradé. */
+  background: var(--vf-bg);
   color: var(--vf-ink);
   isolation: isolate;
 }
@@ -1111,7 +1100,6 @@ onUnmounted(() => {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(620px 420px at 50% 170px, rgba(160, 205, 190, 0.13), transparent 78%),
     linear-gradient(180deg, rgba(4, 24, 26, 0.12) 0%, rgba(4, 24, 26, 0.2) 45%, rgba(4, 24, 26, 0.45) 78%, transparent 100%);
 }
 .vf-hero-inner {
