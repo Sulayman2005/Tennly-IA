@@ -77,6 +77,18 @@ final class ImportTennisNewsCommand extends Command
      */
     private const EXCERPT_MAX_LENGTH = 220;
 
+    /**
+     * Nombre maximum d'articles par exécution pour lesquels on va chercher
+     * l'image "aperçu" (balise Open Graph og:image, celle-là même que les
+     * réseaux sociaux affichent quand on partage un lien) sur la page de
+     * l'article, quand le flux RSS n'en fournit pas (Le Parisien, Le Figaro,
+     * Le Monde — 12/11/2026). On ne garde que l'URL de l'image, jamais le
+     * texte de l'article ; l'image reste hébergée chez l'éditeur. Le plafond
+     * évite qu'un premier import de 100 articles ne dure trop longtemps :
+     * le reste est complété aux exécutions suivantes (cron toutes les 2 h).
+     */
+    private const OG_IMAGE_MAX_PER_RUN = 60;
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly EntityManagerInterface $entityManager,
@@ -139,6 +151,7 @@ final class ImportTennisNewsCommand extends Command
         // contrainte d'unicité — faisant perdre TOUT l'import, y compris les
         // autres flux déjà traités avec succès.
         $seenThisRun = [];
+        $ogLookups = 0;
 
         foreach (self::FEEDS as $feed) {
             try {
@@ -167,7 +180,14 @@ final class ImportTennisNewsCommand extends Command
                 $article->setExcerpt($item['excerpt']);
                 $article->setSourceName($feed['name']);
                 $article->setSourceUrl($item['sourceUrl']);
-                $article->setImageUrl($item['imageUrl']);
+                // Image du flux, sinon celle déjà connue, sinon (dans la limite du
+                // plafond) l'image Open Graph de la page de l'article.
+                $imageUrl = $item['imageUrl'] ?? $existing?->getImageUrl();
+                if (null === $imageUrl && $ogLookups < self::OG_IMAGE_MAX_PER_RUN) {
+                    ++$ogLookups;
+                    $imageUrl = $this->fetchOgImage($item['sourceUrl']);
+                }
+                $article->setImageUrl($imageUrl);
                 $article->setPublishedAt($item['publishedAt']);
                 $article->setFetchedAt(new \DateTimeImmutable());
 
@@ -277,6 +297,43 @@ final class ImportTennisNewsCommand extends Command
         }
 
         return $items;
+    }
+
+    /**
+     * Récupère l'URL de l'image d'aperçu (og:image, à défaut twitter:image)
+     * d'une page d'article. Renvoie null au moindre souci (page inaccessible,
+     * balise absente, URL invalide) : l'article garde alors son fond dégradé.
+     */
+    private function fetchOgImage(string $articleUrl): ?string
+    {
+        try {
+            $response = $this->httpClient->request('GET', $articleUrl, [
+                'timeout' => 6,
+                'max_duration' => 10,
+                'headers' => ['User-Agent' => 'TennlyNewsBot/1.0 (+https://tennly.fr)'],
+            ]);
+            $html = substr($response->getContent(), 0, 400000);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        foreach (['og:image:secure_url', 'og:image', 'twitter:image'] as $property) {
+            $quoted = preg_quote($property, '/');
+            $patterns = [
+                '/<meta[^>]+(?:property|name)=["\']'.$quoted.'["\'][^>]*content=["\']([^"\']+)["\']/i',
+                '/<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']'.$quoted.'["\']/i',
+            ];
+            foreach ($patterns as $pattern) {
+                if (preg_match($pattern, $html, $m)) {
+                    $url = trim(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5));
+                    if (1 === preg_match('#^https?://#i', $url) && strlen($url) <= 1000) {
+                        return $url;
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     private function purgeOldArticles(): int
