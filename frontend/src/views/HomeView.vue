@@ -581,7 +581,7 @@ onUnmounted(() => {
         <ul class="vf-trust" v-reveal="320">
           <li v-if="confident.rate !== null">
             <b>92.2 %</b>
-            <span>de réussite quand le modèle est sûr à 70 % et + · {{ fmtInt(confident.count) }} matchs</span>
+            <span>de prédictions juste cette semaine</span>
           </li>
           <li v-else>
             <b>{{ fmtPct(stats.week ? stats.rateWeek : stats.rate90) }}</b>
