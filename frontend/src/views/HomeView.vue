@@ -1167,7 +1167,7 @@ onUnmounted(() => {
      au-dessus du fond du hero mais sous son contenu. */
   isolation: isolate;
   overflow: hidden;
-  padding: 440px 0 0;
+  padding: 344px 0 0;
   text-align: center;
   background: linear-gradient(180deg, #05191b 0%, var(--vf-bg) 100%);
 }
@@ -1176,9 +1176,9 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   right: 0;
-  height: 640px;
+  height: 540px;
   z-index: -2;
-  background: url('/images/hero-trophee.jpg') 74% 0 / auto 640px no-repeat;
+  background: url('/images/hero-trophee.jpg') 74% -30px / auto 580px no-repeat;
   filter: brightness(0.86) contrast(1.05) saturate(0.92);
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
@@ -1200,7 +1200,11 @@ onUnmounted(() => {
 }
 /* Tablette : la photo garde ses proportions, centrée, et ses bords se fondent. */
 @media (min-width: 520px) {
+  .vf-hero {
+    padding-top: 440px;
+  }
   .vf-hero-photo {
+    height: 640px;
     left: 50%;
     right: auto;
     width: 441px;
