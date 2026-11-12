@@ -195,7 +195,7 @@ export function surfaceCardVars(surface) {
 // ni de photo de presse protégée, et ça garde une seule et même image par
 // Grand Chelem sur tout le site (hero d'accueil ET fiche tournoi) plutôt que
 // deux photos différentes du même tournoi.
-const GRAND_SLAMS = {
+export const GRAND_SLAMS = {
   'australian open': {
     mono: 'AO',
     from: '#0f4fa8',
