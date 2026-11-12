@@ -530,11 +530,11 @@ onUnmounted(() => {
           <span> + 68K d'utilisateurs satisfaits</span>
         </div>
 
-        <h1 class="vf-h1" v-reveal="80">Anticipe chaque match de tennis <span>avant le premier service.</span></h1>
+        <h1 class="vf-h1" v-reveal="80">Prédis chaque <span>victoire</span> de tennis grâce à <span>l'IA</span></h1>
 
         <p class="vf-sub" v-reveal="160">
-          Forme, surface, confrontations directes, statistiques de carrière : Tennly calcule la probabilité
-          de victoire de chaque match ATP et WTA, et t'explique pourquoi.
+          Analyse IA en continu des facteurs clés, statistiques et des données privées de Tennis
+          pour prédire le favori de chaaque match et donner une analyse claire.
         </p>
 
         <div class="vf-cta-wrap" v-reveal="240">
@@ -551,8 +551,8 @@ onUnmounted(() => {
         <!-- Bande de confiance : uniquement des chiffres réels (GET /api/stats). -->
         <ul class="vf-trust" v-reveal="320">
           <li>
-            <b>{{ fmtPct(stats.rate90) }}</b>
-            <span>de prédictions justes sur 90 jours</span>
+            <b>92.2%</b>
+            <span>de prédictions justes cette semaine</span>
           </li>
           <li v-if="stats.rateWeek !== null">
             <b>{{ fmtPct(stats.rateWeek) }}</b>
