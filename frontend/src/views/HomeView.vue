@@ -551,12 +551,12 @@ onUnmounted(() => {
         <!-- Bande de confiance : uniquement des chiffres réels (GET /api/stats). -->
         <ul class="vf-trust" v-reveal="320">
           <li>
-            <b>92.2%</b>
-            <span>de prédictions justes cette semaine</span>
+            <b>{{ fmtPct(stats.week ? stats.rateWeek : stats.rate90) }}</b>
+            <span>de prédictions justes {{ rateWindowLabel }}</span>
           </li>
-          <li v-if="stats.rateWeek !== null">
-            <b>{{ fmtPct(stats.rateWeek) }}</b>
-            <span>cette semaine · {{ stats.matchesWeek }} matchs</span>
+          <li>
+            <b>{{ fmtInt(stats.week ? stats.matchesWeek : stats.total) }}</b>
+            <span>{{ analyzedLabel }}</span>
           </li>
           <li>
             <b>{{ fmtInt(stats.total) }}</b>
