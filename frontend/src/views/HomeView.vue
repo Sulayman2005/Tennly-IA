@@ -582,10 +582,6 @@ onUnmounted(() => {
             <b>{{ fmtInt(stats.week ? stats.matchesWeek : stats.total) }}</b>
             <span>{{ analyzedLabel }}</span>
           </li>
-          <li>
-            <b>{{ fmtInt(stats.total) }}</b>
-            <span>matchs analysés depuis le lancement</span>
-          </li>
         </ul>
 
         <ul class="vf-assure" v-reveal="380">
