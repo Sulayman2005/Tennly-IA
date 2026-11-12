@@ -2216,6 +2216,34 @@ onUnmounted(() => {
   }
 }
 
+/* -- Hero mobile : mêmes respirations que Visifoot (grands espaces verticaux,
+      sous-titre plus grand, plus blanc et plus étroit) -- */
+@media (max-width: 899px) {
+  .vf-hero {
+    padding-top: 52px;
+  }
+  .vf-hero .vf-pill {
+    padding: 8px 18px;
+    font-size: 15px;
+  }
+  .vf-hero .vf-h1 {
+    margin-top: 44px;
+  }
+  .vf-hero .vf-sub {
+    max-width: 17.5em;
+    margin-top: 40px;
+    font-size: 19px;
+    line-height: 1.34;
+    color: #fff;
+  }
+  .vf-hero .vf-cta-wrap {
+    margin-top: 46px;
+  }
+  .vf-hero .vf-trust {
+    margin-top: 64px;
+  }
+}
+
 /* ===================== 4. AVIS ===================== */
 .vf-reviews {
   background: none;
