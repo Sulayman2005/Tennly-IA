@@ -1111,7 +1111,6 @@ onUnmounted(() => {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(540px 320px at 50% 0%, rgba(255, 244, 214, 0.2), transparent 72%),
     linear-gradient(180deg, rgba(4, 24, 26, 0.12) 0%, rgba(4, 24, 26, 0.2) 45%, rgba(4, 24, 26, 0.45) 78%, transparent 100%);
 }
 .vf-hero-inner {
@@ -1144,7 +1143,6 @@ onUnmounted(() => {
   }
   .vf-hero-shade {
     background:
-      radial-gradient(520px 340px at 76% 0%, rgba(255, 244, 214, 0.2), transparent 72%),
       linear-gradient(90deg, var(--vf-bg) 0%, rgba(4, 24, 26, 0.78) 38%, rgba(4, 24, 26, 0.05) 74%),
       linear-gradient(180deg, rgba(4, 24, 26, 0) 70%, transparent 100%);
   }
