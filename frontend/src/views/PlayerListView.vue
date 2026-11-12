@@ -110,11 +110,14 @@ function liveDates(t) {
   return a === b ? a : `${a} – ${b}`
 }
 
-// 2) Calendrier des prochaines grandes compétitions : liste éditoriale (dates
-//    officielles ATP/Grand Chelems). `start`/`end` ne servent qu'à trier et à
-//    masquer automatiquement une compétition une fois terminée — seul `label`
-//    est affiché. À compléter quand le calendrier de l'année suivante sort.
-const CALENDAR = [
+// 2) Calendrier des prochaines grandes compétitions : lu depuis l'API
+//    (GET /api/tournament_calendar_events, alimentée chaque semaine depuis le
+//    calendrier ATP de Wikipédia — voir ImportTournamentCalendarCommand côté
+//    backend). Tant que cette table est vide ou injoignable, on retombe sur la
+//    liste ci-dessous (dates officielles ATP/Grands Chelems, écrite à la main) :
+//    la page n'est donc jamais vide. `start`/`end` servent à trier et à masquer
+//    automatiquement une compétition une fois terminée ; seul `label` s'affiche.
+const FALLBACK_CALENDAR = [
   { name: 'Nitto ATP Finals', place: 'Turin · Italie', surface: 'indoor', start: '2026-11-15', end: '2026-11-22', label: '15 – 22 nov. 2026', logo: '/logos/atp.png' },
   { name: 'Australian Open', place: 'Melbourne · Australie', surface: 'dur', start: '2027-01-17', end: '2027-01-31', label: 'Dès le 17 janv. 2027', logo: '/logos/ao.png', slam: 'australian open' },
   { name: 'Indian Wells', place: 'Californie · États-Unis', surface: 'dur', start: '2027-03-03', end: '2027-03-14', label: 'Dès le 3 mars 2027', logo: '/logos/m1000.png', tag: 'Masters 1000' },
@@ -127,6 +130,58 @@ const CALENDAR = [
   { name: 'US Open', place: 'New York · États-Unis', surface: 'dur', start: '2027-08-29', end: '2027-09-12', label: 'Dès le 29 août 2027', logo: '/logos/us.png', slam: 'us open' },
 ]
 
+const SLUG_LOGOS = {
+  'australian-open': '/logos/ao.png',
+  'roland-garros': '/logos/rg.png',
+  wimbledon: '/logos/wm.png',
+  'us-open': '/logos/us.png',
+  'atp-finals': '/logos/atp.png',
+}
+const SLUG_SLAMS = {
+  'australian-open': 'australian open',
+  'roland-garros': 'roland-garros',
+  wimbledon: 'wimbledon',
+  'us-open': 'us open',
+}
+
+const apiCalendar = ref([])
+
+const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
+function formatRange(start, end) {
+  const a = new Date(`${start}T00:00:00`)
+  const b = new Date(`${end}T00:00:00`)
+  const sameMonth = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
+  return sameMonth
+    ? `${a.getDate()} – ${b.getDate()} ${monthShort.format(b)} ${b.getFullYear()}`
+    : `${a.getDate()} ${monthShort.format(a)} – ${b.getDate()} ${monthShort.format(b)} ${b.getFullYear()}`
+}
+
+async function loadCalendar() {
+  try {
+    const data = await api.get('/api/tournament_calendar_events')
+    const rows = data['hydra:member'] ?? data['member'] ?? data
+    apiCalendar.value = (Array.isArray(rows) ? rows : [])
+      .filter((r) => r.startDate && r.endDate)
+      .map((r) => {
+        const start = r.startDate.slice(0, 10)
+        const end = r.endDate.slice(0, 10)
+        return {
+          name: r.name,
+          place: r.place,
+          surface: r.surface,
+          start,
+          end,
+          label: formatRange(start, end),
+          logo: SLUG_LOGOS[r.slug] ?? '/logos/m1000.png',
+          slam: SLUG_SLAMS[r.slug],
+          tag: r.category === 'masters_1000' ? 'Masters 1000' : undefined,
+        }
+      })
+  } catch {
+    apiCalendar.value = []
+  }
+}
+
 function calendarCard(c) {
   const slam = c.slam ? GRAND_SLAMS[c.slam] : null
   const vars = slam
@@ -138,7 +193,9 @@ function calendarCard(c) {
 
 const upcomingCompetitions = computed(() => {
   const today = new Date().toISOString().slice(0, 10)
-  return CALENDAR.filter((c) => c.end >= today)
+  const source = apiCalendar.value.length ? apiCalendar.value : FALLBACK_CALENDAR
+  return source
+    .filter((c) => c.end >= today)
     .sort((a, b) => a.start.localeCompare(b.start))
     .slice(0, 6)
     .map(calendarCard)
@@ -157,6 +214,7 @@ const FLAGSHIPS = [
 onMounted(() => {
   loadPlayers()
   loadLiveTournaments()
+  loadCalendar()
 })
 
 // Recherche purement client (même principe que MatchesView.vue) : la liste

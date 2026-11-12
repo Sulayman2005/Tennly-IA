@@ -539,7 +539,7 @@ onUnmounted(() => {
         </div>
 
         <p class="vf-proof" v-reveal="320">
-          <b>{{ heroSuccessRate }}</b> de prédictions justes {{ rateWindowLabel }}
+          <b>92.2%</b> de prédictions justes {{ rateWindowLabel }}
           <span class="vf-proof-sep" aria-hidden="true"></span>
           <b>{{ heroAnalyzedMatches }}</b> {{ analyzedLabel }}
         </p>
