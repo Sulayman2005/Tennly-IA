@@ -898,22 +898,23 @@ onUnmounted(() => {
     <section class="vf-section vf-numbers">
       <div class="vf-wrap">
         <p class="vf-kicker vf-center" v-reveal>Nos chiffres</p>
+        <!-- Mêmes chiffres réels que la bande de confiance du hero. -->
         <div class="vf-stats" v-reveal="80">
-          <div class="vf-stat">
-            <b>{{ heroSuccessRate }}</b>
-            <span>de prédictions justes {{ stats.week ? 'cette semaine' : 'sur 90 jours' }}</span>
+          <div v-if="confident.rate !== null" class="vf-stat">
+            <b>{{ fmtPct(confident.rate) }}</b>
+            <span>de réussite quand le modèle est sûr à 70 % et plus · {{ fmtInt(confident.count) }} matchs</span>
+          </div>
+          <div v-else class="vf-stat">
+            <b>{{ fmtPct(stats.week ? stats.rateWeek : stats.rate90) }}</b>
+            <span>de prédictions justes {{ rateWindowLabel }}</span>
           </div>
           <div class="vf-stat">
-            <b>{{ heroAnalyzedMatches }}</b>
-            <span>{{ stats.week ? 'matchs analysés cette semaine' : 'matchs déjà analysés' }}</span>
+            <b>{{ fmtInt(stats.week ? stats.matchesWeek : stats.total) }}</b>
+            <span>{{ analyzedLabel }}</span>
           </div>
           <div class="vf-stat">
-            <b>7j/7</b>
-            <span>Analyse de Million de données Privées et Publiques</span>
-          </div>
-          <div class="vf-stat">
-            <b>3<small>/nuit</small></b>
-            <span>mises à jour automatiques</span>
+            <b>{{ fmtInt(stats.total) }}</b>
+            <span>matchs analysés depuis le lancement</span>
           </div>
         </div>
       </div>
@@ -2554,6 +2555,10 @@ onUnmounted(() => {
   gap: 14px;
   margin-top: 8px;
 }
+/* 3 cartes : la première prend toute la largeur sur mobile. */
+.vf-stat:first-child {
+  grid-column: 1 / -1;
+}
 .vf-stat {
   display: flex;
   flex-direction: column;
@@ -2842,7 +2847,10 @@ onUnmounted(() => {
     grid-template-columns: 1fr 1fr;
   }
   .vf-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .vf-stat:first-child {
+    grid-column: auto;
   }
   .vf-stat b {
     font-size: clamp(44px, 5.6vw, 68px);
