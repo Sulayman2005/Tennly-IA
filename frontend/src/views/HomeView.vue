@@ -779,27 +779,43 @@ onUnmounted(() => {
 
     <!-- ================= 6. CHIFFRES CLÉS ================= -->
     <section class="vf-section vf-numbers">
-      <div class="vf-wrap">
-        <p class="vf-kicker vf-center" v-reveal>Nos chiffres</p>
+      <div class="vf-numbers-bg" aria-hidden="true"></div>
+      <div class="vf-wrap vf-numbers-inner">
+        <h2 class="vf-nums-title" v-reveal>Les chiffres du modèle</h2>
+        <p class="vf-nums-sub" v-reveal="60">
+          Calculés sur de vrais matchs déjà joués, mis à jour chaque jour.
+        </p>
+
         <!-- Mêmes chiffres réels que la bande de confiance du hero. -->
-        <div class="vf-stats" v-reveal="80">
-          <div v-if="confident.rate !== null" class="vf-stat">
+        <div class="vf-bignums" v-reveal="120">
+          <div v-if="confident.rate !== null" class="vf-bignum">
             <b>{{ fmtPct(confident.rate) }}</b>
-            <span>de réussite quand le modèle est sûr à 70 % et plus · {{ fmtInt(confident.count) }} matchs</span>
+            <span>de réussite quand le modèle est sûr à 70 % et plus ({{ fmtInt(confident.count) }}&nbsp;matchs)</span>
           </div>
-          <div v-else class="vf-stat">
+          <div v-else class="vf-bignum">
             <b>{{ fmtPct(stats.week ? stats.rateWeek : stats.rate90) }}</b>
             <span>de prédictions justes {{ rateWindowLabel }}</span>
           </div>
-          <div class="vf-stat">
+          <div class="vf-bignum">
             <b>{{ fmtInt(stats.week ? stats.matchesWeek : stats.total) }}</b>
             <span>{{ analyzedLabel }}</span>
           </div>
-          <div class="vf-stat">
+          <div class="vf-bignum">
             <b>{{ fmtInt(stats.total) }}</b>
             <span>matchs analysés depuis le lancement</span>
           </div>
         </div>
+
+        <RouterLink to="/fiabilite" class="vf-readybar" v-reveal="200">
+          <span class="vf-readyball" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <circle cx="16" cy="16" r="14.5" fill="#d9ff3c" stroke="#0f3d3e" stroke-width="1.2" />
+              <path d="M4.5 9c6.5 3.2 9.6 9.4 8.4 17.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+              <path d="M27.5 9c-6.5 3.2-9.6 9.4-8.4 17.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="vf-readypill">Fiabilité du modèle</span>
+        </RouterLink>
       </div>
     </section>
 
@@ -958,8 +974,7 @@ onUnmounted(() => {
 .vf-h1,
 .vf-h2,
 .vf-versus,
-.vf-proba-cell b,
-.vf-stat b {
+.vf-proba-cell b {
   font-family: var(--vf-display);
   font-weight: 400;
   text-transform: uppercase;
@@ -2429,47 +2444,147 @@ onUnmounted(() => {
 }
 
 /* ===================== 6. CHIFFRES CLÉS ===================== */
+/* Gros chiffres blancs centrés sur photo de court assombrie (même principe que
+   le bloc "analyse" de Visifoot), avec les vrais chiffres de Tennly. */
 .vf-numbers {
-  background: var(--vf-bg2);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-top: clamp(64px, 11vw, 110px);
+  padding-bottom: clamp(64px, 11vw, 110px);
+  background: var(--vf-bg);
+  text-align: center;
 }
-.vf-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 8px;
+.vf-numbers-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url('/images/hero-dur-coucher-soleil.jpg') 50% 88% / cover no-repeat;
+  filter: saturate(0.8) brightness(0.62);
 }
-/* 3 cartes : la première prend toute la largeur sur mobile. */
-.vf-stat:first-child {
-  grid-column: 1 / -1;
+.vf-numbers-bg::before {
+  /* voile : se fond dans la page en haut et en bas, assombrit au centre */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--vf-bg) 0%, rgba(4, 24, 26, 0.55) 22%, rgba(4, 24, 26, 0.5) 70%, var(--vf-bg) 100%);
 }
-.vf-stat {
+.vf-numbers-bg::after {
+  /* trame de points discrète */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(rgba(255, 255, 255, 0.1) 1.4px, transparent 1.6px) 0 0 / 30px 30px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 75%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 75%, transparent 100%);
+}
+.vf-numbers-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 30px 14px;
-  border: 1px solid var(--vf-line);
-  border-radius: 24px;
-  background: var(--vf-card);
-  text-align: center;
 }
-.vf-stat b {
-  font-size: clamp(44px, 9vw, 76px);
-  white-space: nowrap;
+.vf-nums-title {
+  margin: 0;
+  font-family: var(--vf-display);
+  font-weight: 400;
+  font-size: clamp(44px, 12.5vw, 104px);
+  line-height: 0.98;
+  letter-spacing: 0.004em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: #d9f2d3;
+}
+.vf-nums-sub {
+  max-width: 28ch;
+  margin: 26px 0 0;
+  font-family: 'Inter', 'SF Pro Display', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: clamp(19px, 5.2vw, 26px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+}
+.vf-bignums {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(30px, 8vw, 52px);
+  width: 100%;
+  margin-top: clamp(38px, 9vw, 64px);
+}
+.vf-bignum {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.vf-bignum b {
+  font-family: 'Inter', 'SF Pro Display', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: clamp(66px, 21vw, 132px);
+  font-weight: 800;
   line-height: 1;
-  color: var(--vf-lime);
+  letter-spacing: 0.01em;
+  color: #fff;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.45);
 }
-.vf-stat b small {
-  font-size: 0.4em;
-  margin-left: 2px;
-  color: var(--vf-mute);
+.vf-bignum span {
+  max-width: 24ch;
+  font-family: 'Inter', 'SF Pro Display', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: clamp(17px, 4.6vw, 22px);
+  font-weight: 500;
+  line-height: 1.35;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
 }
-.vf-stat span {
-  max-width: 22ch;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--vf-mute);
+/* Pastille d'action : balle à gauche + capsule verte (comme "ANALYSE PRÊTE") */
+.vf-readybar {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 420px);
+  margin-top: clamp(40px, 9vw, 64px);
+  text-decoration: none;
+  transition: transform 0.3s var(--ease-premium);
+}
+.vf-readybar:hover {
+  transform: translateY(-3px);
+}
+.vf-readybar:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+.vf-readyball {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #e6eef0, #aebfc6);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset 0 -4px 8px rgba(0, 0, 0, 0.12);
+}
+.vf-readyball svg {
+  width: 40px;
+  height: 40px;
+}
+.vf-readypill {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 66px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2f6b5d 0%, #22b45a 100%);
+  font-family: var(--vf-display);
+  font-size: clamp(24px, 6.4vw, 32px);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #fff;
+  box-shadow: 0 12px 30px -10px rgba(34, 180, 90, 0.6);
 }
 
 .vf-wins {
@@ -2729,14 +2844,18 @@ onUnmounted(() => {
   .vf-form-row {
     grid-template-columns: 1fr 1fr;
   }
-  .vf-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .vf-bignums {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    gap: clamp(32px, 5vw, 80px);
   }
-  .vf-stat:first-child {
-    grid-column: auto;
+  .vf-bignum {
+    flex: 1 1 0;
+    max-width: 360px;
   }
-  .vf-stat b {
-    font-size: clamp(44px, 5.6vw, 68px);
+  .vf-bignum b {
+    font-size: clamp(56px, 6.4vw, 100px);
   }
   .vf-wins-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
