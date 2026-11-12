@@ -109,7 +109,10 @@ function hideBrokenImage(e) {
 /* ------------------------------------------------------------------ */
 
 // `null` = pas encore de donnée : on affiche "—" et on n'anime rien.
-const stats = ref({ successRate: null, analyzedMatches: null, brier: null })
+// `week` = true quand les deux chiffres portent sur les 7 derniers jours (cas
+// normal). S'il n'y a aucun match analysé et terminé cette semaine, on retombe
+// sur les chiffres des 90 jours / de l'historique plutôt que d'afficher 0.
+const stats = ref({ successRate: null, analyzedMatches: null, brier: null, week: false })
 const animSuccessRate = ref(0)
 const animAnalyzedMatches = ref(0)
 
@@ -123,8 +126,11 @@ const heroAnalyzedMatches = computed(() => {
 })
 const pillText = computed(() => {
   if (stats.value.analyzedMatches === null) return 'Analyses IA · circuits ATP et WTA'
-  return `${new Intl.NumberFormat('fr-FR').format(stats.value.analyzedMatches)} matchs déjà analysés`
+  const n = new Intl.NumberFormat('fr-FR').format(stats.value.analyzedMatches)
+  return stats.value.week ? `${n} matchs analysés cette semaine` : `${n} matchs déjà analysés`
 })
+const rateWindowLabel = computed(() => (stats.value.week ? 'cette semaine' : 'sur les 90 derniers jours'))
+const analyzedLabel = computed(() => (stats.value.week ? 'matchs analysés cette semaine' : 'matchs analysés'))
 
 /* ------------------------------------------------------------------ */
 /* Matchs à venir : recherche, duel, maquette                           */
@@ -467,10 +473,12 @@ onMounted(async () => {
 
   try {
     const data = await api.get('/api/stats')
+    const hasWeek = (data.analyzedMatchesLast7Days ?? 0) > 0 && data.successRateLast7Days != null
     stats.value = {
-      successRate: data.successRateLast90Days,
-      analyzedMatches: data.analyzedMatchesCount,
+      successRate: hasWeek ? data.successRateLast7Days : data.successRateLast90Days,
+      analyzedMatches: hasWeek ? data.analyzedMatchesLast7Days : data.analyzedMatchesCount,
       brier: data.brierScore,
+      week: hasWeek,
     }
     loadRecentWinMatches(data.recentWinMatchIds)
     // Léger décalage pour que le compteur démarre quand le hero est en place.
@@ -531,9 +539,9 @@ onUnmounted(() => {
         </div>
 
         <p class="vf-proof" v-reveal="320">
-          <b>{{ heroSuccessRate }}</b> de prédictions justes sur les 90 derniers jours
+          <b>{{ heroSuccessRate }}</b> de prédictions justes {{ rateWindowLabel }}
           <span class="vf-proof-sep" aria-hidden="true"></span>
-          <b>{{ heroAnalyzedMatches }}</b> matchs analysés
+          <b>{{ heroAnalyzedMatches }}</b> {{ analyzedLabel }}
         </p>
       </div>
 
@@ -835,11 +843,11 @@ onUnmounted(() => {
         <div class="vf-stats" v-reveal="80">
           <div class="vf-stat">
             <b>{{ heroSuccessRate }}</b>
-            <span>de prédictions justes sur 90 jours</span>
+            <span>de prédictions justes {{ stats.week ? 'cette semaine' : 'sur 90 jours' }}</span>
           </div>
           <div class="vf-stat">
             <b>{{ heroAnalyzedMatches }}</b>
-            <span>matchs déjà analysés</span>
+            <span>{{ stats.week ? 'matchs analysés cette semaine' : 'matchs déjà analysés' }}</span>
           </div>
           <div class="vf-stat">
             <b>7j/7</b>
@@ -1498,6 +1506,16 @@ onUnmounted(() => {
   border-radius: 50%;
   background: var(--vf-mute);
   vertical-align: middle;
+}
+/* Sur mobile, les deux chiffres passent l'un sous l'autre (pas de point orphelin en fin de ligne). */
+@media (max-width: 640px) {
+  .vf-proof-sep {
+    display: block;
+    width: 0;
+    height: 6px;
+    margin: 0;
+    background: none;
+  }
 }
 
 /* -- Bandeau des circuits -- */

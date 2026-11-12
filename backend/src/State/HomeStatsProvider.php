@@ -50,8 +50,11 @@ final class HomeStatsProvider implements ProviderInterface
         // évite de servir jusqu'à 10 minutes un payload v1 en cache qui
         // n'aurait pas ce champ juste après le déploiement de cette
         // fonctionnalité.
-        return $this->cache->get('home_stats_summary_v2', function (ItemInterface $item): HomeStatsSummary {
+        // Clé passée en v3 (12/11/2026, ajout des chiffres de la semaine).
+        return $this->cache->get('home_stats_summary_v3', function (ItemInterface $item): HomeStatsSummary {
             $item->expiresAfter(self::CACHE_TTL_SECONDS);
+
+            [$successRateLast7Days, $analyzedMatchesLast7Days] = $this->computeLast7DaysStats();
 
             return new HomeStatsSummary(
                 successRateLast90Days: $this->computeSuccessRateLast90Days(),
@@ -60,6 +63,8 @@ final class HomeStatsProvider implements ProviderInterface
                 brierScore: $this->computeBrierScore(),
                 yearsOfHistory: $this->computeYearsOfHistory(),
                 recentWinMatchIds: $this->computeRecentWinMatchIds(),
+                successRateLast7Days: $successRateLast7Days,
+                analyzedMatchesLast7Days: $analyzedMatchesLast7Days,
             );
         });
     }
@@ -95,6 +100,48 @@ final class HomeStatsProvider implements ProviderInterface
         }
 
         return round(($correct / $total) * 100, 1);
+    }
+
+    /**
+     * Taux de réussite et nombre de matchs analysés de la SEMAINE : matchs
+     * réellement terminés (avec vainqueur) et ayant une analyse, sur les 7
+     * derniers jours glissants (aujourd'hui + 6 jours précédents, comme
+     * computeRecentWinMatchIds()). Même base de calcul pour les deux chiffres,
+     * pour que « X % sur N matchs » soit cohérent.
+     *
+     * @return array{0: ?float, 1: int}
+     */
+    private function computeLast7DaysStats(): array
+    {
+        $cutoff = (new \DateTimeImmutable('today'))->modify('-6 days');
+
+        /** @var TennisMatch[] $finishedMatches */
+        $finishedMatches = $this->entityManager
+            ->getRepository(TennisMatch::class)
+            ->createQueryBuilder('m')
+            ->addSelect('prediction')
+            ->join('m.prediction', 'prediction')
+            ->andWhere('m.status = :finished')
+            ->andWhere('m.winner IS NOT NULL')
+            ->andWhere('m.scheduledAt >= :cutoff')
+            ->setParameter('finished', MatchStatus::FINISHED)
+            ->setParameter('cutoff', $cutoff, Types::DATETIME_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+
+        $total = count($finishedMatches);
+        if (0 === $total) {
+            return [null, 0];
+        }
+
+        $correct = 0;
+        foreach ($finishedMatches as $match) {
+            if ($match->getPrediction()?->getFavoritePlayer() === $match->getWinner()) {
+                ++$correct;
+            }
+        }
+
+        return [round(($correct / $total) * 100, 1), $total];
     }
 
     private function countAnalyzedMatches(): int

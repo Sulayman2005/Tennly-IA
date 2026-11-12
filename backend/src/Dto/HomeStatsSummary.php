@@ -63,6 +63,13 @@ final class HomeStatsSummary
         public readonly ?float $brierScore,
         public readonly ?float $yearsOfHistory,
         public readonly array $recentWinMatchIds,
+        // Chiffres de la SEMAINE (7 derniers jours glissants, même fenêtre que
+        // $recentWinMatchIds) : taux de réussite et nombre de matchs terminés
+        // analysés sur cette fenêtre. `successRateLast7Days` vaut null et
+        // `analyzedMatchesLast7Days` 0 quand aucun match analysé n'est terminé
+        // cette semaine — le frontend retombe alors sur les chiffres 90 jours.
+        public readonly ?float $successRateLast7Days = null,
+        public readonly int $analyzedMatchesLast7Days = 0,
     ) {
     }
 }
