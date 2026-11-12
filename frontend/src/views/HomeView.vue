@@ -1172,11 +1172,26 @@ onUnmounted(() => {
   background: linear-gradient(180deg, #05191b 0%, var(--vf-bg) 100%);
 }
 .vf-hero-photo {
+  /* Photo "de loin" et légère : tout le cliché visible, plus petit, en haut,
+     translucide, bords et bas fondus dans la page. */
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 50%;
+  width: 390px;
+  height: 560px;
+  margin-left: -195px;
   z-index: -2;
-  background: url('/images/hero-trophee.jpg') 64% 6% / cover no-repeat;
-  filter: brightness(0.95) contrast(1.05) saturate(0.95);
+  background: url('/images/hero-trophee.jpg') 50% 0 / cover no-repeat;
+  opacity: 0.62;
+  filter: brightness(0.95) contrast(1.05) saturate(0.9);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%),
+    linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%),
+    linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  mask-composite: intersect;
 }
 .vf-hero-shade {
   position: absolute;
@@ -1185,7 +1200,7 @@ onUnmounted(() => {
   pointer-events: none;
   background:
     radial-gradient(540px 320px at 50% 0%, rgba(255, 244, 214, 0.2), transparent 72%),
-    linear-gradient(180deg, rgba(4, 24, 26, 0.3) 0%, rgba(4, 24, 26, 0.34) 45%, rgba(4, 24, 26, 0.74) 74%, var(--vf-bg) 100%);
+    linear-gradient(180deg, rgba(4, 24, 26, 0.12) 0%, rgba(4, 24, 26, 0.2) 45%, rgba(4, 24, 26, 0.7) 78%, var(--vf-bg) 100%);
 }
 .vf-hero-inner {
   display: flex;
@@ -1199,8 +1214,10 @@ onUnmounted(() => {
   }
   .vf-hero-photo {
     inset: 0 0 auto auto;
-    width: min(54%, 640px);
-    height: 820px;
+    margin-left: 0;
+    width: min(46%, 560px);
+    height: 720px;
+    opacity: 0.82;
     filter: brightness(0.86) contrast(1.05) saturate(0.92);
     background-size: cover;
     background-position: 62% 10%;
