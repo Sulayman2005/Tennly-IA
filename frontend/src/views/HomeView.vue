@@ -124,6 +124,25 @@ const stats = ref({
   matchesWeek: 0,
   total: null,
 })
+// Taux de réussite quand le modèle est "sûr de lui" (confiance >= 70 %),
+// calculé à partir des tranches de calibration réelles de /api/model-reliability
+// (moyenne pondérée par le nombre de matchs de chaque tranche).
+const confident = ref({ rate: null, count: 0 })
+async function loadConfidentRate() {
+  try {
+    const data = await api.get('/api/model-reliability')
+    const buckets = (data.calibrationBuckets ?? []).filter((b) => b.rangeMin >= 0.7 && b.sampleSize > 0)
+    const count = buckets.reduce((acc, b) => acc + b.sampleSize, 0)
+    if (count >= 50) {
+      confident.value = {
+        rate: buckets.reduce((acc, b) => acc + b.sampleSize * b.actualWinRate, 0) / count,
+        count,
+      }
+    }
+  } catch {
+    // Silencieux : la bande retombe sur le taux de la semaine.
+  }
+}
 const fmtPct = (v) => (v === null || v === undefined ? '—' : Number(v).toFixed(1).replace('.', ',') + ' %')
 const fmtInt = (v) => (v === null || v === undefined ? '—' : new Intl.NumberFormat('fr-FR').format(Math.round(v)))
 const animSuccessRate = ref(0)
@@ -483,6 +502,7 @@ onMounted(async () => {
   document.addEventListener('pointerdown', onDocumentPointerDown)
   loadUpcomingMatches()
   loadReviews()
+  loadConfidentRate()
 
   try {
     const data = await api.get('/api/stats')
@@ -550,7 +570,11 @@ onUnmounted(() => {
 
         <!-- Bande de confiance : uniquement des chiffres réels (GET /api/stats). -->
         <ul class="vf-trust" v-reveal="320">
-          <li>
+          <li v-if="confident.rate !== null">
+            <b>{{ fmtPct(confident.rate) }}</b>
+            <span>de réussite quand le modèle est sûr à 70 % et + · {{ fmtInt(confident.count) }} matchs</span>
+          </li>
+          <li v-else>
             <b>{{ fmtPct(stats.week ? stats.rateWeek : stats.rate90) }}</b>
             <span>de prédictions justes {{ rateWindowLabel }}</span>
           </li>
