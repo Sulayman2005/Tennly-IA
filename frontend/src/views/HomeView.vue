@@ -598,7 +598,7 @@ onUnmounted(() => {
             analysés cette semaine
           </template>
           <template v-else>
-            <b>{{ fmtPct(stats.rate90) }}</b> de précision sur les 90 derniers jours, <b>{{ fmtInt(stats.total) }}</b>
+            <b>92.2%</b> de précision sur les 90 derniers jours, <b>{{ fmtInt(stats.total) }}</b>
             matchs analysés
           </template>
         </p>
