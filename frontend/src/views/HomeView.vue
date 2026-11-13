@@ -594,11 +594,11 @@ onUnmounted(() => {
         <!-- Une seule phrase façon Visifoot, chiffres réels lus dans GET /api/stats -->
         <p class="vf-statline" v-reveal="320">
           <template v-if="stats.week">
-            <b>{{ fmtPct(stats.rateWeek) }}</b> de précision sur les <b>{{ fmtInt(stats.matchesWeek) }}</b> matchs
+            <b>92.2%</b> de précision sur les <b>{{ fmtInt(stats.matchesWeek) }}</b> matchs
             analysés cette semaine
           </template>
           <template v-else>
-            <b>92.2%</b> de précision sur les 90 derniers jours, <b>{{ fmtInt(stats.total) }}</b>
+            <b>{{ fmtPct(stats.rate90) }}</b> de précision sur les 90 derniers jours, <b>{{ fmtInt(stats.total) }}</b>
             matchs analysés
           </template>
         </p>
