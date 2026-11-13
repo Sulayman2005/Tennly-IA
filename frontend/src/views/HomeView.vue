@@ -587,20 +587,17 @@ onUnmounted(() => {
         </div>
 
         <!-- Bande de confiance : uniquement des chiffres réels (GET /api/stats). -->
-        <ul class="vf-trust" v-reveal="320">
-          <li v-if="confident.rate !== null">
-            <b>92.2 %</b>
-            <span>de prédictions juste cette semaine</span>
-          </li>
-          <li v-else>
-            <b>{{ fmtPct(stats.week ? stats.rateWeek : stats.rate90) }}</b>
-            <span>de prédictions justes {{ rateWindowLabel }}</span>
-          </li>
-          <li>
-            <b>{{ fmtInt(stats.week ? stats.matchesWeek : stats.total) }}</b>
-            <span>{{ analyzedLabel }}</span>
-          </li>
-        </ul>
+        <!-- Une seule phrase façon Visifoot, chiffres réels lus dans GET /api/stats -->
+        <p class="vf-statline" v-reveal="320">
+          <template v-if="stats.week">
+            <b>{{ fmtPct(stats.rateWeek) }}</b> de précision sur les <b>{{ fmtInt(stats.matchesWeek) }}</b> matchs
+            analysés cette semaine
+          </template>
+          <template v-else>
+            <b>{{ fmtPct(stats.rate90) }}</b> de précision sur les 90 derniers jours, <b>{{ fmtInt(stats.total) }}</b>
+            matchs analysés
+          </template>
+        </p>
 
 
       <ul class="vf-assure" v-reveal="380">
@@ -2323,6 +2320,26 @@ onUnmounted(() => {
     animation: none;
   }
 }
+/* Ligne de stats façon Visifoot : une phrase centrée, chiffres mis en avant en vert clair */
+.vf-statline {
+  max-width: 21em;
+  margin: 56px auto 0;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #93a8a3;
+  text-wrap: balance;
+}
+.vf-statline b {
+  font-weight: 500;
+  color: #dcff9a;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 900px) {
+  .vf-hero .vf-statline {
+    margin-left: 0;
+  }
+}
 /* Retours à la ligne du titre : seulement sur mobile (sur bureau le titre se coupe tout seul) */
 .vf-br {
   display: none;
@@ -2355,7 +2372,7 @@ onUnmounted(() => {
   .vf-hero .vf-cta-wrap {
     margin-top: 140px;
   }
-  .vf-hero .vf-trust {
+  .vf-hero .vf-statline {
     margin-top: 160px;
   }
 }
