@@ -449,36 +449,27 @@ async function submitReview() {
 /* Contenu éditorial : ce qu'on analyse, FAQ                            */
 /* ------------------------------------------------------------------ */
 
+// Les 4 objectifs de Tennly (section "L'objectif de Tennly" de l'accueil).
 const factors = [
   {
-    title: 'La force de chaque joueur, terrain par terrain',
-    text: 'Un niveau recalculé après chaque match, séparément sur dur, terre battue, gazon et indoor.',
+    title: 'Prédire les victoires',
+    text: 'Anticiper le vainqueur des matchs de tennis à venir grâce aux données analysées.',
     icon: 'M4 18l5-6 4 4 7-9',
   },
   {
-    title: 'Le service et le retour',
-    text: "De vraies statistiques de jeu, pas une impression : qui gagne ses jeux de service, qui fait craquer l'adversaire.",
-    icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM9 12l2 2 4-4',
-  },
-  {
-    title: 'La forme et le repos',
-    text: 'Les derniers résultats et le temps de récupération depuis le dernier match joué.',
+    title: 'Analyser en continu',
+    text: "Étudier les statistiques et l'historique des joueurs en continu grâce à l'IA, puis en faire un bilan clair.",
     icon: 'M4 20V10M12 20V4M20 20v-7',
   },
   {
-    title: "Leurs matchs l'un contre l'autre",
-    text: "Combien de fois ils se sont déjà affrontés, et qui l'a emporté.",
-    icon: 'M4 4l16 16M20 4L4 20',
-  },
-  {
-    title: 'La dynamique du moment',
-    text: 'Est-ce que le joueur progresse ou recule sur ses 8 derniers matchs ?',
-    icon: 'M4 16l5-9 4 6 3-4 4 6',
-  },
-  {
-    title: 'Les surprises',
-    text: "Sa capacité à créer l'exploit face à un adversaire mieux classé.",
+    title: 'Identifier le favori',
+    text: 'Savoir quel joueur a la plus forte probabilité de remporter le match.',
     icon: 'M12 3l2.6 6.2L21 10l-5 4.2L17.4 21 12 17.4 6.6 21 8 14.2 3 10l6.4-.8z',
+  },
+  {
+    title: 'Repérer les opportunités',
+    text: 'Se fier aux données plutôt qu\'au simple feeling pour lire un match.',
+    icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM9 12l2 2 4-4',
   },
 ]
 
@@ -857,16 +848,14 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- ================= 7. CE QU'ON ANALYSE ================= -->
+    <!-- ================= 7. L'OBJECTIF DE TENNLY (remplace "Ce qu'on regarde vraiment", 13/11/2026) ================= -->
     <section class="vf-section vf-factors">
       <div class="vf-wrap">
-        <p class="vf-kicker vf-center" v-reveal>Comment on calcule</p>
-        <h2 class="vf-h2 vf-center" v-reveal="60">Ce qu'on regarde <span>vraiment</span></h2>
-        <p class="vf-lead vf-center" v-reveal="100">
-          Six signaux, calculés à partir de vrais matchs déjà joués, pour estimer qui a l'avantage.
-        </p>
-        <div class="vf-factor-grid">
-          <article v-for="(f, i) in factors" :key="f.title" class="vf-factor" v-reveal="(i % 3) * 70">
+        <p class="vf-kicker vf-center" v-reveal>Notre mission</p>
+        <h2 class="vf-h2 vf-center" v-reveal="60">L'objectif de <span>Tennly</span></h2>
+        <p class="vf-lead vf-center" v-reveal="100">Permettre à chaque utilisateur de :</p>
+        <div class="vf-factor-grid vf-factor-grid--4">
+          <article v-for="(f, i) in factors" :key="f.title" class="vf-factor" v-reveal="(i % 2) * 70">
             <div class="vf-factor-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path :d="f.icon" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -3123,6 +3112,9 @@ onUnmounted(() => {
   }
   .vf-factor-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .vf-factor-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
