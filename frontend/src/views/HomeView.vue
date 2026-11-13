@@ -601,24 +601,88 @@ onUnmounted(() => {
 
       </div>
 
-      <div class="vf-covered">
-        <p class="vf-covered-title">ATP · WTA · GRANDS CHELEMS <em>COUVERTS</em></p>
-        <div class="vf-ribbon">
-          <div class="vf-ribbon-track">
-            <span v-for="t in tourMarquee" :key="t.label" class="vf-chip" :aria-label="t.label">
-              <b class="tour-mono" :class="t.cls">
-                <img :src="t.logo" :alt="t.label" class="tour-mono-img" :class="{ 'is-full': t.logoFull }" />
-              </b>
-            </span>
-            <span v-for="t in tourMarquee" :key="t.label + '-dup'" class="vf-chip" aria-hidden="true">
-              <b class="tour-mono" :class="t.cls">
-                <img :src="t.logo" alt="" class="tour-mono-img" :class="{ 'is-full': t.logoFull }" />
-              </b>
+    </section>
+
+    <!-- ================= 3. VIDÉO DE DÉMO (téléphone juste sous le hero, comme Visifoot) ================= -->
+    <section class="vf-section vf-phone-sec vf-phone-sec--hero">
+      <div class="vf-wrap vf-phone-grid vf-phone-grid--solo">
+        <div class="vf-phone-stage" v-reveal="120">
+          <span
+            v-for="(l, i) in floatingLogos"
+            :key="l.label"
+            class="vf-float"
+            :class="'vf-float-' + (i + 1)"
+            aria-hidden="true"
+          >
+            <b class="tour-mono" :class="l.cls">
+              <img :src="l.logo" alt="" class="tour-mono-img" :class="{ 'is-full': l.logoFull }" />
+            </b>
+          </span>
+
+          <div class="vf-phone" aria-hidden="true">
+            <div class="vf-phone-notch"></div>
+            <div class="vf-phone-screen vf-phone-screen--video">
+              <video
+                v-if="!reduceMotion"
+                class="vf-phone-video"
+                src="/videos/demo-tennly-phone.mp4?v=2"
+                poster="/images/demo-tennly-phone-poster.png?v=2"
+                autoplay
+                muted
+                loop
+                playsinline
+              ></video>
+              <img
+                v-else
+                class="vf-phone-video"
+                src="/images/demo-tennly-phone-poster.png?v=2"
+                alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
+              />
+            </div>
+          </div>
+
+          <div v-if="featured" class="vf-toast" aria-hidden="true">
+            <i class="vf-live"></i>
+            <span>
+              <b>Analyse prête</b>
+              {{ featured.prediction.favoritePlayer.fullName.split(' ').at(-1) }} favori ·
+              {{ Math.round(featured.prediction.probabilityFavorite * 100) }} %
             </span>
           </div>
         </div>
+
+        <div class="vf-phone-copy">
+          <p class="vf-kicker vf-center" v-reveal><i class="vf-live" aria-hidden="true"></i>Analyse prête</p>
+          <h2 class="vf-h2" v-reveal="60">Des analyses IA pour anticiper <span>chaque match.</span></h2>
+          <p class="vf-lead" v-reveal="120">
+            Probabilités, facteurs clés et radar des forces en présence : de quoi comprendre comment un match peut se
+            dérouler avant le premier échange.
+          </p>
+        </div>
       </div>
     </section>
+
+    <!-- ================= TOURNOIS COUVERTS ================= -->
+    <section class="vf-covered-sec">
+      <div class="vf-covered">
+      <p class="vf-covered-title">ATP · WTA · GRANDS CHELEMS <em>COUVERTS</em></p>
+      <div class="vf-ribbon">
+        <div class="vf-ribbon-track">
+          <span v-for="t in tourMarquee" :key="t.label" class="vf-chip" :aria-label="t.label">
+            <b class="tour-mono" :class="t.cls">
+              <img :src="t.logo" :alt="t.label" class="tour-mono-img" :class="{ 'is-full': t.logoFull }" />
+            </b>
+          </span>
+          <span v-for="t in tourMarquee" :key="t.label + '-dup'" class="vf-chip" aria-hidden="true">
+            <b class="tour-mono" :class="t.cls">
+              <img :src="t.logo" alt="" class="tour-mono-img" :class="{ 'is-full': t.logoFull }" />
+            </b>
+          </span>
+        </div>
+      </div>
+    </div>
+    </section>
+
 
     <!-- Victoires de la semaine : juste sous les logos du hero. Vraies MatchCard, masquées s'il n'y en a pas. -->
     <section v-if="recentWinMatches.length" class="vf-section vf-wins">
@@ -672,64 +736,6 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- ================= 3. ANALYSE PRÊTE (maquette de téléphone) ================= -->
-    <section class="vf-section vf-phone-sec">
-      <div class="vf-wrap vf-phone-grid vf-phone-grid--solo">
-        <div class="vf-phone-copy">
-          <p class="vf-kicker vf-center" v-reveal><i class="vf-live" aria-hidden="true"></i>Analyse prête</p>
-          <h2 class="vf-h2" v-reveal="60">Des analyses IA pour anticiper <span>chaque match.</span></h2>
-          <p class="vf-lead" v-reveal="120">
-            Probabilités, facteurs clés et radar des forces en présence : de quoi comprendre comment un match peut se
-            dérouler avant le premier échange.
-          </p>
-        </div>
-
-        <div class="vf-phone-stage" v-reveal="120">
-          <span
-            v-for="(l, i) in floatingLogos"
-            :key="l.label"
-            class="vf-float"
-            :class="'vf-float-' + (i + 1)"
-            aria-hidden="true"
-          >
-            <b class="tour-mono" :class="l.cls">
-              <img :src="l.logo" alt="" class="tour-mono-img" :class="{ 'is-full': l.logoFull }" />
-            </b>
-          </span>
-
-          <div class="vf-phone" aria-hidden="true">
-            <div class="vf-phone-notch"></div>
-            <div class="vf-phone-screen vf-phone-screen--video">
-              <video
-                v-if="!reduceMotion"
-                class="vf-phone-video"
-                src="/videos/demo-tennly-phone.mp4?v=2"
-                poster="/images/demo-tennly-phone-poster.png?v=2"
-                autoplay
-                muted
-                loop
-                playsinline
-              ></video>
-              <img
-                v-else
-                class="vf-phone-video"
-                src="/images/demo-tennly-phone-poster.png?v=2"
-                alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
-              />
-            </div>
-          </div>
-
-          <div v-if="featured" class="vf-toast" aria-hidden="true">
-            <i class="vf-live"></i>
-            <span>
-              <b>Analyse prête</b>
-              {{ featured.prediction.favoritePlayer.fullName.split(' ').at(-1) }} favori ·
-              {{ Math.round(featured.prediction.probabilityFavorite * 100) }} %
-            </span>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- ================= ACTUALITÉ TENNIS (défilement sous le téléphone) ================= -->
     <section v-if="newsArticles.length" class="vf-section vf-news">
@@ -2232,10 +2238,10 @@ onUnmounted(() => {
     position: absolute;
     z-index: -3;
     left: 50%;
-    top: 323px;
-    width: 640px;
-    height: 640px;
-    margin-left: -320px;
+    top: 300px;
+    width: 540px;
+    height: 540px;
+    margin-left: -270px;
     border-radius: 50%;
     background: radial-gradient(circle, rgba(31, 190, 150, 0.3) 0%, rgba(31, 157, 122, 0.12) 45%, transparent 70%);
     pointer-events: none;
@@ -2276,7 +2282,7 @@ onUnmounted(() => {
     background: none;
   }
   .vf-hero .vf-hero-inner {
-    padding-bottom: 30px;
+    padding-bottom: 80px;
   }
   .vf-hero-confetti {
     display: block;
@@ -2324,6 +2330,13 @@ onUnmounted(() => {
   .vf-hero .vf-statline {
     margin-left: 0;
   }
+}
+/* Téléphone de démo juste sous le hero : peu d'espace au-dessus, comme Visifoot */
+.vf-phone-sec--hero {
+  padding-top: 24px;
+}
+.vf-covered-sec .vf-covered-title {
+  text-align: center;
 }
 /* Retours à la ligne du titre : seulement sur mobile (sur bureau le titre se coupe tout seul) */
 .vf-br {
