@@ -134,9 +134,8 @@ function filterCount(key) {
     </div>
 
     <div class="page-head">
-      <div class="eyebrow"><i></i>CIRCUIT ATP & WTA · PROGRAMME DU JOUR</div>
-      <h1>Chaque <span class="accent">match</span>, une analyse claire.</h1>
-      <p class="sub">Favori pressenti, probabilité et analyse complète (radar, facteurs, cote de valeur) réservés à nos abonnés — le calendrier des matchs à venir reste consultable par tous.</p>
+      <!-- 13/11/2026 : titre seul, sans sur-titre ni paragraphe (sur demande). -->
+      <h1>Tableau des <span class="accent">matchs</span></h1>
     </div>
 
     <!-- Squelette de chargement (10/09/2026, passe "rendu premium") :
@@ -162,23 +161,9 @@ function filterCount(key) {
            bordées, un seul aplat de couleur pour l'onglet actif, une barre
            de recherche discrète. -->
       <div class="matches-controls">
-        <div class="filter-row" role="tablist" aria-label="Filtrer les matchs">
-          <button
-            v-for="f in filters"
-            :key="f.key"
-            type="button"
-            role="tab"
-            class="filter-chip"
-            :class="{ active: activeFilter === f.key, live: f.key === 'live' && filterCount('live') > 0 }"
-            :aria-selected="activeFilter === f.key"
-            @click="activeFilter = f.key"
-          >
-            <i v-if="f.key === 'live' && filterCount('live') > 0"></i>
-            {{ f.label }}
-            <span class="filter-count">{{ filterCount(f.key) }}</span>
-          </button>
-        </div>
-
+        <!-- Filtres Tous / En direct / À venir / Terminés retirés le 13/11/2026 :
+             le statut est déjà écrit en haut à droite de chaque carte.
+             activeFilter reste sur "all", donc tous les matchs s'affichent. -->
         <div class="search-bar">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
@@ -195,7 +180,7 @@ function filterCount(key) {
       </div>
 
       <p v-if="!filteredMatches.length" class="state-empty-inline">
-        {{ searchQuery.trim() ? 'Aucun match ne correspond à ta recherche.' : 'Aucun match dans cette catégorie pour le moment.' }}
+        {{ searchQuery.trim() ? 'Aucun match ne correspond à ta recherche.' : 'Aucun match pour le moment.' }}
       </p>
       <div v-else class="match-list">
         <div v-for="(match, i) in filteredMatches" :key="match.id" class="match-item" :style="{ animationDelay: Math.min(i, 10) * 0.05 + 's' }">
@@ -326,18 +311,17 @@ function filterCount(key) {
   }
 }
 h1 {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  margin: 0 0 12px;
+  font-family: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  font-size: clamp(44px, 12vw, 72px);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  line-height: 0.98;
+  text-transform: uppercase;
+  margin: 0;
   text-wrap: balance;
 }
 h1 .accent {
-  background: linear-gradient(90deg, var(--green), #1f8a6b);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #c7ff3c;
 }
 .sub {
   font-size: 16px;
