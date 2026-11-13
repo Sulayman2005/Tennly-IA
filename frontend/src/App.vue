@@ -86,14 +86,16 @@ onMounted(() => {
            NewsView.vue et PlayerListView.vue. La route /matchs (et son lien
            "Lancer l'analyse" ailleurs sur le site) reste intacte, elle
            disparaît juste de ce menu. -->
-      <RouterLink to="/actualites">Actualités</RouterLink>
+      <!-- 13/11/2026 : "Tableau des matchs" (ex-"Analyse") remonte en premier,
+           "Actualités" devient "Actualité tennis" et passe en dernier. -->
+      <RouterLink to="/matchs">Tableau des matchs</RouterLink>
       <RouterLink to="/joueurs">Joueurs et compétitions</RouterLink>
       <!-- Comparateur retiré du menu le 09/09/2026 (décision produit : pas
            d'utilité claire identifiée, design pas à niveau avec le reste du
            site après sa refonte). La route /comparateur, son contrôleur et
            ses données restent tous intacts — seul le lien de navigation
            disparaît, décision facilement réversible si besoin. -->
-      <RouterLink to="/matchs">Analyse</RouterLink>
+      <RouterLink to="/actualites">Actualité tennis</RouterLink>
 
     </nav>
 
@@ -140,11 +142,11 @@ onMounted(() => {
     <Transition name="mobile-nav">
       <nav v-if="mobileMenuOpen" class="mobile-nav">
         <!-- Même ordre que nav-desktop ci-dessus (voir son commentaire). -->
-        <RouterLink to="/actualites" @click="closeMobileMenu">Actualités</RouterLink>
+        <RouterLink to="/matchs" @click="closeMobileMenu">Tableau des matchs</RouterLink>
         <RouterLink to="/joueurs" @click="closeMobileMenu">Joueurs et compétitions</RouterLink>
         <!-- Comparateur retiré du menu (voir le même commentaire dans
              nav-desktop ci-dessus). -->
-        <RouterLink to="/matchs" @click="closeMobileMenu">Analyse</RouterLink>
+        <RouterLink to="/actualites" @click="closeMobileMenu">Actualité tennis</RouterLink>
         <RouterLink v-if="auth.isAdmin" to="/admin" class="mobile-dashboard" @click="closeMobileMenu">
           Dashboard admin
         </RouterLink>
