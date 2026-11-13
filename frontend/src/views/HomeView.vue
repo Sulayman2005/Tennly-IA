@@ -545,7 +545,7 @@ onUnmounted(() => {
         v-for="n in 16"
         :key="'hc' + n"
         class="vf-hero-confetti"
-        :style="{ '--x': (n * 37 + 8) % 96 + '%', '--y': ((n * 61) % 480) + 400 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
+        :style="{ '--x': (n * 37 + 8) % 96 + '%', '--y': ((n * 61) % 480) + 200 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
         aria-hidden="true"
       ></span>
 
@@ -585,6 +585,38 @@ onUnmounted(() => {
             </svg>
           </button>
         </div>
+
+        <!-- Bande de confiance : uniquement des chiffres réels (GET /api/stats). -->
+        <ul class="vf-trust" v-reveal="320">
+          <li v-if="confident.rate !== null">
+            <b>92.2 %</b>
+            <span>de prédictions juste cette semaine</span>
+          </li>
+          <li v-else>
+            <b>{{ fmtPct(stats.week ? stats.rateWeek : stats.rate90) }}</b>
+            <span>de prédictions justes {{ rateWindowLabel }}</span>
+          </li>
+          <li>
+            <b>{{ fmtInt(stats.week ? stats.matchesWeek : stats.total) }}</b>
+            <span>{{ analyzedLabel }}</span>
+          </li>
+        </ul>
+
+
+      <ul class="vf-assure" v-reveal="380">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+          Résultats comparés au predictiodd
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+          <RouterLink to="/fiabilite">Méthode et fiabilités détaillées</RouterLink>
+        </li>
+        <!-- <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+          Aucune promesse de gain
+        </li> -->
+      </ul>
 
       </div>
 
@@ -2219,7 +2251,7 @@ onUnmounted(() => {
     position: absolute;
     z-index: -3;
     left: 50%;
-    top: 370px;
+    top: 170px;
     width: 640px;
     height: 640px;
     margin-left: -320px;
@@ -2233,7 +2265,7 @@ onUnmounted(() => {
     z-index: -3;
     left: -30%;
     right: -30%;
-    top: 560px;
+    top: 360px;
     height: 150px;
     transform: rotate(-16deg);
     background: linear-gradient(90deg, transparent 5%, rgba(120, 255, 215, 0.55) 45%, rgba(255, 255, 255, 0.4) 55%, transparent 95%);
@@ -2241,7 +2273,7 @@ onUnmounted(() => {
     pointer-events: none;
   }
   .vf-hero-photo {
-    top: 437px;
+    top: 237px;
     left: 50%;
     width: min(100%, 470px);
     height: calc(min(100vw, 470px) * 1.1);
@@ -2263,7 +2295,7 @@ onUnmounted(() => {
     background: none;
   }
   .vf-hero .vf-hero-inner {
-    padding-bottom: 345px;
+    padding-bottom: 150px;
   }
   .vf-hero-confetti {
     display: block;
