@@ -545,7 +545,7 @@ onUnmounted(() => {
         v-for="n in 16"
         :key="'hc' + n"
         class="vf-hero-confetti"
-        :style="{ '--x': (n * 37 + 8) % 96 + '%', '--y': ((n * 61) % 480) + 353 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
+        :style="{ '--x': (n % 2 ? 1 + ((n * 7) % 8) : 90 + ((n * 5) % 8)) + '%', '--y': ((n * 61) % 480) + 353 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
         aria-hidden="true"
       ></span>
 
@@ -603,11 +603,11 @@ onUnmounted(() => {
       <ul class="vf-assure" v-reveal="380">
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
-          Résultats comparés au predictiodd
+          Résultats comparés aux prédictions
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
-          <RouterLink to="/fiabilite">Méthode et fiabilités détaillées</RouterLink>
+          <RouterLink to="/fiabilite">Méthode et fiabilité détaillées</RouterLink>
         </li>
         <!-- <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
@@ -2253,7 +2253,7 @@ onUnmounted(() => {
     height: 640px;
     margin-left: -320px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(31, 190, 150, 0.55) 0%, rgba(31, 157, 122, 0.22) 45%, transparent 70%);
+    background: radial-gradient(circle, rgba(31, 190, 150, 0.3) 0%, rgba(31, 157, 122, 0.12) 45%, transparent 70%);
     pointer-events: none;
   }
   .vf-hero-beam {
@@ -2277,8 +2277,8 @@ onUnmounted(() => {
     margin-left: 0;
     transform: translateX(-50%);
     opacity: 1;
-    filter: brightness(1.08) contrast(1.05) saturate(1.05);
-    mix-blend-mode: screen;
+    filter: brightness(1.04) contrast(1.1) saturate(1.08);
+    mix-blend-mode: normal;
     background-size: 100% auto;
     background-position: 50% calc(min(100vw, 470px) * -0.178);
     -webkit-mask-image:
