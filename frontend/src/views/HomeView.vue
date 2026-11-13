@@ -2353,10 +2353,10 @@ onUnmounted(() => {
     line-height: 1.4;
   }
   .vf-hero .vf-cta-wrap {
-    margin-top: 46px;
+    margin-top: 140px;
   }
   .vf-hero .vf-trust {
-    margin-top: 250px;
+    margin-top: 160px;
   }
 }
 
