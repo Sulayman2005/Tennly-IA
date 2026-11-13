@@ -625,8 +625,8 @@ onUnmounted(() => {
               <video
                 v-if="!reduceMotion"
                 class="vf-phone-video"
-                src="/videos/demo-tennly-phone.mp4?v=2"
-                poster="/images/demo-tennly-phone-poster.png?v=2"
+                src="/videos/demo-tennly-phone.mp4?v=4"
+                poster="/images/demo-tennly-phone-poster.png?v=3"
                 autoplay
                 muted
                 loop
@@ -635,7 +635,7 @@ onUnmounted(() => {
               <img
                 v-else
                 class="vf-phone-video"
-                src="/images/demo-tennly-phone-poster.png?v=2"
+                src="/images/demo-tennly-phone-poster.png?v=3"
                 alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
               />
             </div>
@@ -1855,7 +1855,7 @@ onUnmounted(() => {
 .vf-phone-screen--video {
   position: relative;
   padding: 36px 0 0;
-  background: #fff;
+  background: #04181a;
 }
 .vf-phone-video {
   display: block;
