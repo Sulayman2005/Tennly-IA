@@ -2311,8 +2311,9 @@ onUnmounted(() => {
   font-size: 19px;
   font-weight: 500;
   line-height: 1.35;
-  color: #93a8a3;
+  color: #b4c7c2;
   text-wrap: balance;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.6);
 }
 .vf-statline b {
   font-weight: 500;
@@ -2357,7 +2358,7 @@ onUnmounted(() => {
     margin-top: 140px;
   }
   .vf-hero .vf-statline {
-    margin-top: 160px;
+    margin-top: 110px;
   }
 }
 
