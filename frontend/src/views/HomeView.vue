@@ -545,7 +545,7 @@ onUnmounted(() => {
         v-for="n in 16"
         :key="'hc' + n"
         class="vf-hero-confetti"
-        :style="{ '--x': (n * 37 + 8) % 96 + '%', '--y': ((n * 61) % 520) + 145 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
+        :style="{ '--x': (n * 37 + 8) % 96 + '%', '--y': ((n * 61) % 480) + 400 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
         aria-hidden="true"
       ></span>
 
@@ -2219,7 +2219,7 @@ onUnmounted(() => {
     position: absolute;
     z-index: -3;
     left: 50%;
-    top: 115px;
+    top: 370px;
     width: 640px;
     height: 640px;
     margin-left: -320px;
@@ -2233,7 +2233,7 @@ onUnmounted(() => {
     z-index: -3;
     left: -30%;
     right: -30%;
-    top: 295px;
+    top: 560px;
     height: 150px;
     transform: rotate(-16deg);
     background: linear-gradient(90deg, transparent 5%, rgba(120, 255, 215, 0.55) 45%, rgba(255, 255, 255, 0.4) 55%, transparent 95%);
@@ -2241,28 +2241,29 @@ onUnmounted(() => {
     pointer-events: none;
   }
   .vf-hero-photo {
-    top: 170px;
+    top: 437px;
     left: 50%;
     width: min(100%, 470px);
-    height: 660px;
+    height: calc(min(100vw, 470px) * 1.1);
     margin-left: 0;
     transform: translateX(-50%);
     opacity: 1;
     filter: brightness(1.08) contrast(1.05) saturate(1.05);
     mix-blend-mode: screen;
-    background-position: 50% 12%;
+    background-size: 100% auto;
+    background-position: 50% calc(min(100vw, 470px) * -0.178);
     -webkit-mask-image:
       linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 18%, #000 36%, #000 70%, transparent 100%);
+      linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 14%, #000 30%, #000 56%, transparent 98%);
     mask-image:
       linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 18%, #000 36%, #000 70%, transparent 100%);
+      linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 14%, #000 30%, #000 56%, transparent 98%);
   }
   .vf-hero-shade {
     background: none;
   }
   .vf-hero .vf-hero-inner {
-    padding-bottom: 285px;
+    padding-bottom: 345px;
   }
   .vf-hero-confetti {
     display: block;
