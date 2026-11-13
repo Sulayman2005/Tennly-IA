@@ -579,8 +579,8 @@ onUnmounted(() => {
 
         <div class="vf-cta-wrap" v-reveal="440">
           <button type="button" class="vf-cta" :class="{ launching }" @click="goToMatches">
-            <span class="vf-cta-label">Analyse prête</span>
-            <svg class="vf-cta-ball" viewBox="0 0 64 64" aria-hidden="true">
+            <span class="vf-cta-label">Analyse prête</span> <span class="vf-cta-arrow" aria-hidden="true">→</span>
+            <svg class="vf-ball" viewBox="0 0 64 64" aria-hidden="true">
               <defs>
                 <radialGradient id="tbG10" cx="36%" cy="30%" r="78%">
                   <stop offset="0" stop-color="#f3ff85" />
@@ -2412,39 +2412,11 @@ onUnmounted(() => {
 .vf-covered-sec .vf-covered-title {
   text-align: center;
 }
-/* Bouton du hero "ANALYSE PRÊTE" + balle de tennis qui rebondit au clic */
+/* Texte du bouton du hero en majuscules ("ANALYSE PRÊTE") */
 .vf-cta-label {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 800;
-}
-.vf-cta-ball {
-  width: 36px;
-  height: 36px;
-  padding: 3px;
-  flex: none;
-  border-radius: 50%;
-  background: #06201f;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
-  transform-origin: 50% 100%;
-}
-.vf-cta.launching .vf-cta-ball {
-  animation: vfCtaBallBounce 1.2s linear both;
-}
-@keyframes vfCtaBallBounce {
-  0% { transform: translateY(0) scale(1, 1) rotate(0deg); animation-timing-function: ease-out; }
-  22% { transform: translateY(-46px) scale(1, 1) rotate(-160deg); animation-timing-function: ease-in; }
-  40% { transform: translateY(0) scale(1.22, 0.78) rotate(-300deg); animation-timing-function: ease-out; }
-  44% { transform: translateY(-4px) scale(1, 1) rotate(-320deg); animation-timing-function: ease-out; }
-  60% { transform: translateY(-26px) scale(1, 1) rotate(-420deg); animation-timing-function: ease-in; }
-  74% { transform: translateY(0) scale(1.14, 0.86) rotate(-500deg); animation-timing-function: ease-out; }
-  86% { transform: translateY(-10px) scale(1, 1) rotate(-560deg); animation-timing-function: ease-in; }
-  96%, 100% { transform: translateY(0) scale(1, 1) rotate(-600deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vf-cta.launching .vf-cta-ball {
-    animation: none;
-  }
 }
 /* Retours à la ligne du titre : seulement sur mobile (sur bureau le titre se coupe tout seul) */
 .vf-br {
