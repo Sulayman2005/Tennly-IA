@@ -508,7 +508,12 @@ function afterVersusIntro() {
     // connecter/inscrire, inutile de lui refaire voir le popup "débloquer
     // l'analyse" : on rouvre directement le vrai popup de paiement.
     paywallOpen.value = true
-  } else if (forbidden.value && match.value?.status !== 'finished' && match.value?.status !== 'walkover') {
+  } else if (forbidden.value) {
+    // 13/11/2026 (sur demande explicite) : la popup "débloque l'analyse
+    // complète" s'ouvre maintenant sur TOUS les matchs verrouillés, qu'ils
+    // soient à venir, en cours ou terminés (avant : seulement les matchs pas
+    // encore joués, voir le commentaire du 06/11/2026 ci-dessous). Pas de
+    // changement pour les abonnés ni pour le match offert (forbidden = false).
     // Popup plein écran réservée aux matchs PAS encore joués (06/11/2026,
     // sur demande explicite "sur les images [cartes de victoires de la
     // semaine] quand je clique ça met juste l'image du vainqueur sans les
