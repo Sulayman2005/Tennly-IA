@@ -2864,6 +2864,37 @@ onUnmounted(() => {
 .vf-win.reveal.is-visible {
   transform: none;
 }
+/* 1re victoire de la semaine : elle rebondit en boucle (comme une balle), avec un
+   halo vert à chaque impact, pour attirer l'œil. Démarre après son apparition. */
+.vf-win.reveal.is-visible:first-child {
+  animation: vfWinBounce 2.6s cubic-bezier(0.33, 0, 0.67, 1) 1.1s infinite;
+  transform-origin: 50% 100%;
+}
+.vf-win.reveal.is-visible:first-child :deep(.match-card) {
+  animation: vfWinGlow 2.6s ease-out 1.1s infinite;
+}
+@keyframes vfWinBounce {
+  0% { transform: translateY(0) scale(1, 1); animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1); }
+  12% { transform: translateY(-22px) scale(1, 1); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  22% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  25% { transform: translateY(0) scale(1.025, 0.965); animation-timing-function: ease-out; }
+  28% { transform: translateY(0) scale(1, 1); animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1); }
+  35% { transform: translateY(-9px) scale(1, 1); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  42% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  44% { transform: translateY(0) scale(1.01, 0.988); animation-timing-function: ease-out; }
+  47%, 100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes vfWinGlow {
+  0%, 20% { box-shadow: 0 0 0 0 rgba(199, 255, 60, 0); }
+  25% { box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.55), 0 18px 50px -12px rgba(199, 255, 60, 0.45); }
+  60%, 100% { box-shadow: 0 0 0 0 rgba(199, 255, 60, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vf-win.reveal.is-visible:first-child,
+  .vf-win.reveal.is-visible:first-child :deep(.match-card) {
+    animation: none;
+  }
+}
 /* Les 3 cartes ont la même hauteur, quelle que soit la longueur des noms. */
 .vf-win {
   display: flex;
