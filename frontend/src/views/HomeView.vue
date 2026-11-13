@@ -2286,16 +2286,16 @@ onUnmounted(() => {
     background-position: 50% calc(min(100vw, 470px) * -0.178);
     -webkit-mask-image:
       linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 14%, #000 30%, #000 56%, transparent 98%);
+      linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.35) 18%, rgba(0, 0, 0, 0.55) 36%, #000 46%, #000 62%, transparent 98%);
     mask-image:
       linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 14%, #000 30%, #000 56%, transparent 98%);
+      linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.35) 18%, rgba(0, 0, 0, 0.55) 36%, #000 46%, #000 62%, transparent 98%);
   }
   .vf-hero-shade {
     background: none;
   }
   .vf-hero .vf-hero-inner {
-    padding-bottom: 150px;
+    padding-bottom: 30px;
   }
   .vf-hero-confetti {
     display: block;
