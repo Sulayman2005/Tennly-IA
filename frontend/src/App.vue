@@ -38,6 +38,13 @@ watch(
 // Thème sombre sur toutes les pages (comme la page d'accueil).
 const isDarkPage = computed(() => true)
 
+// Accueil : fond de page blanc (voir html.is-home dans tokens.css).
+watch(
+  () => route.name,
+  (name) => document.documentElement.classList.toggle('is-home', name === 'home'),
+  { immediate: true },
+)
+
 const loginTarget = computed(() => ({
   name: 'connexion',
   query: route.name === 'connexion' ? {} : { redirect: route.fullPath },

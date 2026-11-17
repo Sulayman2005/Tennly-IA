@@ -116,3 +116,9 @@ a {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-soft);
 }
+/* Accueil (17/11/2026) : fond de page blanc (barre du navigateur et
+   rebond du défilement en blanc au lieu du vert foncé). Classe posée par App.vue. */
+html.is-home,
+html.is-home body {
+  background: #fff;
+}
