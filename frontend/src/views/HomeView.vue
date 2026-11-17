@@ -547,7 +547,7 @@ onUnmounted(() => {
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content">
-        <h1 class="tv-hero-title" v-reveal="80">Chaque victoire de tennis prédite grâce aux données réelles</h1>
+        <h1 class="tv-hero-title" v-reveal="80">Chaque <b>victoire</b> de <b>tennis</b> prédite grâce aux <b>données</b> réelles</h1>
 
         <div class="tv-hero-actions" v-reveal="200">
           <button type="button" class="vf-cta tv-hero-cta" :class="{ launching }" @click="goToMatches">
@@ -3840,5 +3840,43 @@ onUnmounted(() => {
     #eef2f9 300px,
     #ffffff 340px
   );
+}
+
+/* Titre du hero, typo façon "Step in — your game starts now" (17/11/2026) :
+   Montserrat, mots-clés (victoire, tennis, données) en gras blanc, le reste
+   en fin et gris clair. */
+.tv-hero-title {
+  max-width: 11em;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: clamp(36px, 10vw, 68px);
+  font-weight: 300;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.62);
+}
+.tv-hero-title b {
+  font-weight: 700;
+  color: #fff;
+}
+/* Bouton Start : texte plus gros et centré, flèche à droite. */
+.vf-cta.tv-hero-cta {
+  position: relative;
+  justify-content: center;
+  padding: 0 64px;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+.tv-hero-cta .tv-hero-arrow {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  margin-top: -12px;
+  width: 24px;
+  height: 24px;
+}
+.tv-hero-cta:hover .tv-hero-arrow {
+  transform: translate(2px, -2px);
 }
 </style>
