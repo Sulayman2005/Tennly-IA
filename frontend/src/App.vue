@@ -188,7 +188,8 @@ onMounted(() => {
     border-color 0.25s ease;
 }
 .topbar--dark {
-  background: rgba(4, 24, 26, 0.94);
+  /* Bleu nuit de la palette Tennly (17/11/2026), ex-vert foncé rgba(4, 24, 26). */
+  background: rgba(7, 21, 45, 0.96);
   border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 .topbar--dark .logo {

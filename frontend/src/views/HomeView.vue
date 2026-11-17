@@ -3469,4 +3469,81 @@ onUnmounted(() => {
 .vf-toast b {
   color: #1d1d1f;
 }
+
+/* =====================================================================
+   PALETTE TENNLY (17/11/2026) — appliquée par-dessus le thème clair :
+   Bleu nuit #07152D (texte, boutons, blocs sombres), Blanc #FFFFFF (fond),
+   Vert fluo #B6FF27 (accent : surlignage des titres, pastilles, balle),
+   Gris acier #8290A8 (textes secondaires).
+   ===================================================================== */
+.vf {
+  --tn-navy: #07152d;
+  --tn-lime: #b6ff27;
+  --tn-steel: #8290a8;
+  --vf-ink: #07152d;
+  --vf-mute: #8290a8;
+  --vf-lime: #07152d;
+  --vf-teal: #07152d;
+  --vf-card: #f3f5f9;
+  --vf-card-hi: #e9edf4;
+  color: #07152d;
+}
+/* Mot mis en avant dans les titres : surligné au vert fluo (lisible sur blanc). */
+.vf-h2 span,
+.vf-h1 span,
+.vf-covered-title em {
+  background: linear-gradient(transparent 58%, var(--tn-lime) 58%, var(--tn-lime) 92%, transparent 92%);
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: inherit;
+  padding: 0 0.08em;
+}
+.vf-kicker {
+  color: var(--tn-navy);
+}
+.vf-kicker .vf-live,
+.vf-live {
+  background: var(--tn-lime);
+  box-shadow: 0 0 0 4px rgba(182, 255, 39, 0.25);
+}
+.vf-btn,
+.vf-cta,
+.vf-search-go,
+.vf-news-badge,
+.vf-cta.tv-hero-cta {
+  background: var(--tn-navy);
+  color: #fff;
+}
+.vf-news-badge {
+  background: var(--tn-lime);
+  color: var(--tn-navy);
+}
+.tv-hero-round {
+  background: var(--tn-navy);
+  border-color: transparent;
+}
+.tv-hero-title,
+.vf-versus {
+  color: var(--tn-navy);
+}
+.vf-news-more,
+.vf-news-read,
+.vf-faq-a a {
+  color: var(--tn-navy);
+  text-decoration: underline;
+  text-decoration-color: var(--tn-lime);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.vf-news-read {
+  color: var(--tn-lime);
+  text-decoration: none;
+}
+.vf-faq-item.open {
+  border-color: rgba(7, 21, 45, 0.18);
+}
+.vf-factor-icon {
+  background: var(--tn-navy);
+  color: var(--tn-lime);
+}
 </style>

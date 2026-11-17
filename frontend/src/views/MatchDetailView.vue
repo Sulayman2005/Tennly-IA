@@ -572,42 +572,44 @@ onMounted(async () => {
            reste de la page (confrontation détaillée, puis analyse ou son
            déblocage) ne se révèle. Voir showVersusIntro dans le script pour
            la durée et le cas prefers-reduced-motion. -->
-      <div v-if="showVersusIntro" class="versus-intro">
-        <div class="vi-player">
-          <div class="vi-avatar" :style="!showPhoto(match.playerA) ? avatarGradient(match.playerA.fullName) : null">
-            <img
-              v-if="showPhoto(match.playerA)"
-              :src="match.playerA.photoUrl"
-              class="vi-avatar-photo"
-              alt=""
-              loading="lazy"
-              @error="onPhotoError(match.playerA.id)"
-            />
-            <span v-else class="vi-avatar-initials">{{ initials(match.playerA.fullName) }}</span>
-          </div>
-          <div class="vi-name">{{ match.playerA.fullName }}</div>
+      <!-- Écran "versus" en affiche éditoriale (17/11/2026) : papier crème,
+           noms en grandes capitales à empattements, "VS" en gras, traits fins
+           et un trait de crayon qui se dessine. Palette Tennly. -->
+      <div v-if="showVersusIntro" class="vx" role="img" :aria-label="`${match.playerA.fullName} contre ${match.playerB.fullName}`">
+        <div class="vx-line-v" aria-hidden="true"></div>
+        <div class="vx-line-h" aria-hidden="true"></div>
+
+        <div class="vx-tag" aria-hidden="true">
+          <b>{{ (match.playerA.tour || 'atp').toUpperCase() }}</b>
+          <span>{{ match.tournamentName }}<template v-if="match.round && match.round !== '?'"> · {{ match.round }}</template></span>
         </div>
 
-        <div class="vi-mid">
-          <span class="vi-vs">VS</span>
+        <div class="vx-photo vx-photo--a" aria-hidden="true">
+          <img v-if="showPhoto(match.playerA)" :src="match.playerA.photoUrl" alt="" @error="onPhotoError(match.playerA.id)" />
+          <span v-else>{{ initials(match.playerA.fullName) }}</span>
         </div>
 
-        <div class="vi-player">
-          <div class="vi-avatar" :style="!showPhoto(match.playerB) ? avatarGradient(match.playerB.fullName) : null">
-            <img
-              v-if="showPhoto(match.playerB)"
-              :src="match.playerB.photoUrl"
-              class="vi-avatar-photo"
-              alt=""
-              loading="lazy"
-              @error="onPhotoError(match.playerB.id)"
-            />
-            <span v-else class="vi-avatar-initials">{{ initials(match.playerB.fullName) }}</span>
-          </div>
-          <div class="vi-name">{{ match.playerB.fullName }}</div>
+        <div class="vx-name vx-name--a" :class="{ long: lastName(match.playerA).length > 8 }">{{ lastName(match.playerA) }}</div>
+        <div class="vx-vs">VS</div>
+        <div class="vx-name vx-name--b" :class="{ long: lastName(match.playerB).length > 8 }">{{ lastName(match.playerB) }}</div>
+
+        <div class="vx-photo vx-photo--b" aria-hidden="true">
+          <img v-if="showPhoto(match.playerB)" :src="match.playerB.photoUrl" alt="" @error="onPhotoError(match.playerB.id)" />
+          <span v-else>{{ initials(match.playerB.fullName) }}</span>
         </div>
 
-        <div class="vi-progress"><span class="vi-progress-bar"></span></div>
+        <div class="vx-brand" aria-hidden="true">
+          <img src="/logo-mark.png" alt="" />
+          <b>Tennly</b>
+          <small>Analyse IA en cours</small>
+        </div>
+
+        <svg class="vx-scribble" viewBox="0 0 360 560" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M360 236 C 300 250, 230 262, 198 250 C 170 240, 214 222, 262 226 C 312 230, 336 246, 300 262" />
+          <path d="M0 306 C 40 312, 82 340, 92 372 C 100 398, 74 404, 60 386 C 44 364, 54 330, 0 330" />
+        </svg>
+
+        <div class="vx-progress" aria-hidden="true"><span></span></div>
       </div>
 
       <template v-else>
@@ -2550,4 +2552,220 @@ h3 {
     transform: translateX(50%);
   }
 }
+
+/* ===================== Affiche "versus" (17/11/2026) ===================== */
+.vx {
+  --navy: #07152d;
+  --lime: #b6ff27;
+  --steel: #8290a8;
+  --paper: #efece4;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 520px;
+  aspect-ratio: 9 / 14;
+  margin: 0 auto 18px;
+  border-radius: 28px;
+  color: var(--navy);
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.03  0 0 0 0 0.08  0 0 0 0 0.18  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    var(--paper);
+  box-shadow: 0 30px 60px -30px rgba(7, 21, 45, 0.55);
+  animation: vxIn 0.35s ease both;
+}
+.vx-line-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 36%;
+  width: 1.5px;
+  background: var(--navy);
+  opacity: 0.85;
+  transform-origin: top;
+  animation: vxGrowY 0.6s ease 0.05s both;
+}
+.vx-line-h {
+  position: absolute;
+  top: 55%;
+  left: 36%;
+  right: 0;
+  height: 1.5px;
+  background: var(--navy);
+  opacity: 0.85;
+  transform-origin: left;
+  animation: vxGrowX 0.5s ease 0.35s both;
+}
+.vx-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 13%;
+  height: 34%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  background: var(--paper);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.vx-tag b {
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.vx-tag span {
+  font-family: 'Libre Caslon Display', Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+}
+.vx-photo {
+  position: absolute;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #1d3466, var(--navy));
+}
+.vx-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+.vx-photo span {
+  font-family: 'Libre Caslon Display', Georgia, serif;
+  font-size: clamp(56px, 18vw, 110px);
+  color: var(--lime);
+}
+.vx-photo--a {
+  top: 0;
+  left: calc(36% + 1.5px);
+  right: 0;
+  height: 40%;
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
+  animation: vxDrop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+.vx-photo--b {
+  top: 72%;
+  left: calc(36% + 1.5px);
+  right: 4%;
+  bottom: 4%;
+  animation: vxRiseIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
+}
+.vx-name {
+  position: absolute;
+  font-family: 'Libre Caslon Display', Georgia, 'Times New Roman', serif;
+  font-size: clamp(40px, 13.5vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.vx-name.long {
+  font-size: clamp(30px, 9.5vw, 52px);
+}
+.vx-name--a {
+  top: 42%;
+  left: 8%;
+  animation: vxReveal 0.6s ease 0.45s both;
+}
+.vx-name--b {
+  top: 61%;
+  left: 39%;
+  animation: vxReveal 0.6s ease 0.75s both;
+}
+.vx-vs {
+  position: absolute;
+  top: 51.5%;
+  left: 39%;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 900;
+  font-size: clamp(30px, 9vw, 50px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  animation: vxStamp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.65s both;
+}
+.vx-vs::after {
+  content: '';
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  bottom: 8%;
+  height: 34%;
+  z-index: -1;
+  background: var(--lime);
+  transform-origin: left;
+  animation: vxGrowX 0.35s ease 0.95s both;
+}
+.vx-brand {
+  position: absolute;
+  left: 4%;
+  bottom: 9%;
+  width: 29%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  animation: vxReveal 0.5s ease 0.9s both;
+}
+.vx-brand img {
+  width: 58%;
+  max-width: 76px;
+}
+.vx-brand b {
+  font-size: clamp(18px, 5vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.vx-brand small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--steel);
+}
+.vx-scribble {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.vx-scribble path {
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: vxDraw 0.9s ease 0.55s forwards;
+}
+.vx-scribble path + path {
+  animation-delay: 0.8s;
+}
+.vx-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(7, 21, 45, 0.12);
+}
+.vx-progress span {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+  transform-origin: left;
+  animation: viProgress 1.8s linear both;
+}
+@keyframes vxIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vxGrowY { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes vxGrowX { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes vxDrop { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: none; } }
+@keyframes vxRiseIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+@keyframes vxReveal { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes vxStamp { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: none; } }
+@keyframes vxDraw { to { stroke-dashoffset: 0; } }
 </style>

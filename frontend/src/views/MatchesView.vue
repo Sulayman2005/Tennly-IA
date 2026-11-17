@@ -44,6 +44,7 @@ async function loadMatches({ silent = false } = {}) {
     const rest = finishedData['hydra:member'] ?? finishedData['member'] ?? finishedData
     matches.value = [...live, ...upcoming, ...rest]
     error.value = null
+    autoPickDay()
   } catch (e) {
     if (!silent) error.value = e
   } finally {
@@ -65,471 +66,535 @@ function openMatch(match) {
 // déjà chargé en mémoire (voir matches ci-dessus), donc filtrer ne relance
 // aucun appel réseau. "Tous" en premier et sélectionné par défaut pour ne
 // rien cacher au premier affichage.
-const activeFilter = ref('all')
-const filters = [
-  { key: 'all', label: 'Tous' },
-  { key: 'live', label: 'En direct' },
-  { key: 'scheduled', label: 'À venir' },
-  { key: 'done', label: 'Terminés' },
-]
-
-// Barre de recherche (16/09/2026, sur demande explicite "rechercher un
-// match plus rapidement") : purement client, comme les filtres de statut
-// ci-dessus — recherche sur les deux joueurs et le nom du tournoi, insensible
-// à la casse et aux accents (normalize + suppression des diacritiques), pour
-// que "federer" retrouve aussi bien "Roger Federer" que taper sans accent ne
-// bloque pas une recherche sur "Roland-Garros". Se combine avec le filtre de
-// statut actif plutôt que de le remplacer.
+// ------------------------------------------------------------------
+// Refonte 17/11/2026 (maquette "Scores & Schedules") : jours en pastilles,
+// tournois en puces, bouton "En direct", recherche dans une loupe.
+// ------------------------------------------------------------------
 const searchQuery = ref('')
+const searchOpen = ref(false)
 function normalizeSearch(str) {
   return (str ?? '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 }
-const filteredMatches = computed(() => {
-  let list = matches.value
-  if (activeFilter.value === 'done') {
-    list = list.filter((m) => m.status === 'finished' || m.status === 'walkover')
-  } else if (activeFilter.value !== 'all') {
-    list = list.filter((m) => m.status === activeFilter.value)
-  }
-  const q = normalizeSearch(searchQuery.value.trim())
-  if (!q) return list
-  return list.filter((m) => {
-    const haystack = normalizeSearch(`${m.playerA?.fullName ?? ''} ${m.playerB?.fullName ?? ''} ${m.tournamentName ?? ''}`)
-    return haystack.includes(q)
-  })
-})
-// Les compteurs des onglets tiennent compte de la recherche en cours (et
-// pas seulement du statut) : sinon un onglet pouvait afficher "12" alors
-// que la recherche active n'en laissait voir aucun, ce qui semblait cassé.
-function filterCount(key) {
-  const q = normalizeSearch(searchQuery.value.trim())
-  const matchesSearch = (m) => {
-    if (!q) return true
-    const haystack = normalizeSearch(`${m.playerA?.fullName ?? ''} ${m.playerB?.fullName ?? ''} ${m.tournamentName ?? ''}`)
-    return haystack.includes(q)
-  }
-  if (key === 'all') return matches.value.filter(matchesSearch).length
-  if (key === 'done') {
-    return matches.value.filter((m) => (m.status === 'finished' || m.status === 'walkover') && matchesSearch(m)).length
-  }
-  return matches.value.filter((m) => m.status === key && matchesSearch(m)).length
+function dayKey(date) {
+  const d = new Date(date)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
+// 7 jours autour d'aujourd'hui (3 avant, 3 après).
+const days = computed(() => {
+  const list = []
+  const today = new Date()
+  for (let offset = -3; offset <= 3; offset++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)
+    list.push({
+      key: dayKey(d),
+      weekday: d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''),
+      num: d.getDate(),
+      isToday: offset === 0,
+      date: d,
+    })
+  }
+  return list
+})
+const countByDay = computed(() => {
+  const counts = {}
+  for (const m of matches.value) {
+    const k = dayKey(m.scheduledAt)
+    counts[k] = (counts[k] ?? 0) + 1
+  }
+  return counts
+})
+// null = toutes les dates (bouton calendrier).
+const selectedDay = ref(dayKey(new Date()))
+const dayAutoPicked = ref(false)
+// Si aujourd'hui n'a aucun match, on se place sur le jour le plus proche qui en a.
+function autoPickDay() {
+  if (dayAutoPicked.value || !matches.value.length) return
+  dayAutoPicked.value = true
+  if (countByDay.value[selectedDay.value]) return
+  const sorted = [...days.value].sort((x, y) => Math.abs(x.date - new Date()) - Math.abs(y.date - new Date()))
+  const withMatches = sorted.find((d) => countByDay.value[d.key])
+  selectedDay.value = withMatches ? withMatches.key : null
+}
+const monthLabel = computed(() => {
+  const base = selectedDay.value ? new Date(selectedDay.value + 'T12:00:00') : new Date()
+  const label = base.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  return label.charAt(0).toUpperCase() + label.slice(1)
+})
+function toggleAllDates() {
+  selectedDay.value = selectedDay.value ? null : dayKey(new Date())
+}
+
+const selectedTournament = ref(null)
+const liveOnly = ref(false)
+function matchesSearch(m) {
+  const q = normalizeSearch(searchQuery.value.trim())
+  if (!q) return true
+  return normalizeSearch(`${m.playerA?.fullName ?? ''} ${m.playerB?.fullName ?? ''} ${m.tournamentName ?? ''}`).includes(q)
+}
+// Matchs du jour choisi (+ recherche), avant le filtre tournoi.
+const dayMatches = computed(() =>
+  matches.value.filter((m) => (!selectedDay.value || dayKey(m.scheduledAt) === selectedDay.value) && matchesSearch(m)),
+)
+const tournaments = computed(() => {
+  const names = []
+  for (const m of dayMatches.value) {
+    if (m.tournamentName && !names.includes(m.tournamentName)) names.push(m.tournamentName)
+  }
+  return names
+})
+const liveCount = computed(() => dayMatches.value.filter((m) => m.status === 'live').length)
+const filteredMatches = computed(() =>
+  dayMatches.value.filter(
+    (m) =>
+      (!selectedTournament.value || m.tournamentName === selectedTournament.value) &&
+      (!liveOnly.value || m.status === 'live'),
+  ),
+)
+const listTitle = computed(() => (liveOnly.value ? 'En direct' : (selectedTournament.value ?? 'Tous les tournois')))
+const listSub = computed(() => {
+  const n = filteredMatches.value.length
+  const when = selectedDay.value
+    ? new Date(selectedDay.value + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+    : 'toutes les dates'
+  return `${n} match${n > 1 ? 's' : ''} · ${when}`
+})
 </script>
 
 <template>
-  <section class="matches">
-    <!-- Fond décoratif de l'en-tête : plusieurs taches de couleur (teal,
-         lime, bleu dur, terre battue — les mêmes familles que les surfaces
-         des cartes juste en dessous) qui dérivent très lentement, plutôt
-         qu'un unique aplat vert. Purement décoratif (aria-hidden), toujours
-         derrière le texte (z-index), et neutralisé si l'utilisateur préfère
-         moins de mouvement. -->
-    <div class="hero-glow" aria-hidden="true">
-      <span class="blob blob-a"></span>
-      <span class="blob blob-b"></span>
-      <span class="blob blob-c"></span>
-    </div>
+  <section class="ml">
+    <div class="ml-inner">
+      <!-- En-tête photo : loupe + calendrier, titre, mois, pastilles des jours -->
+      <header class="ml-hero">
+        <img class="ml-hero-img" src="/images/tennis-ball-hero.jpg" alt="" />
+        <div class="ml-hero-shade" aria-hidden="true"></div>
 
-    <div class="page-head">
-      <!-- 13/11/2026 : titre seul, sans sur-titre ni paragraphe (sur demande). -->
-      <h1>Tableau des <span class="accent">matchs</span></h1>
-    </div>
-
-    <!-- Squelette de chargement (10/09/2026, passe "rendu premium") :
-         remplace le simple texte "Chargement…" par des cartes fantômes qui
-         imitent la forme d'une vraie MatchCard (shimmer qui balaie),
-         puisque la liste peut mettre un instant à arriver et qu'un texte
-         seul, sur une page par ailleurs déjà très visuelle, détonnait. -->
-    <div v-if="loading" class="match-list" aria-hidden="true">
-      <div v-for="n in 4" :key="n" class="skeleton-card" :style="{ animationDelay: n * 0.06 + 's' }"></div>
-    </div>
-    <p v-else-if="error" class="state-msg error">Impossible de charger les matchs pour le moment.</p>
-    <div v-else-if="!matches.length" class="state-empty">
-      <div class="icon">🎾</div>
-      <p>Aucun match pour le moment — reviens un peu plus tard.</p>
-    </div>
-    <template v-else>
-      <!-- Filtres + recherche (10/09/2026, puis 16/09/2026 x3) : purement
-           client, voir filteredMatches dans le script — aucun rechargement
-           réseau ni à la frappe ni au clic.
-           Sur demande explicite ("un truc beaucoup plus simple"), retour à
-           un habillage minimal après une première passe jugée trop chargée
-           (carte, dégradé, halo, icônes par catégorie) : simples pilules
-           bordées, un seul aplat de couleur pour l'onglet actif, une barre
-           de recherche discrète. -->
-      <div class="matches-controls">
-        <!-- Filtres Tous / En direct / À venir / Terminés retirés le 13/11/2026 :
-             le statut est déjà écrit en haut à droite de chaque carte.
-             activeFilter reste sur "all", donc tous les matchs s'affichent. -->
-        <div class="search-bar">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
-            <path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          </svg>
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Rechercher un joueur ou un tournoi…"
-            aria-label="Rechercher un match"
-          />
-          <button v-if="searchQuery" type="button" class="search-clear" aria-label="Effacer la recherche" @click="searchQuery = ''">✕</button>
+        <div class="ml-hero-top">
+          <button type="button" class="ml-round" :class="{ on: searchOpen }" aria-label="Rechercher un match" @click="searchOpen = !searchOpen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+          </button>
+          <button
+            type="button"
+            class="ml-round"
+            :class="{ on: !selectedDay }"
+            :aria-label="selectedDay ? 'Voir toutes les dates' : 'Revenir à aujourd’hui'"
+            @click="toggleAllDates"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+          </button>
         </div>
+
+        <div v-if="searchOpen" class="ml-search">
+          <input v-model="searchQuery" type="text" placeholder="Joueur ou tournoi…" aria-label="Rechercher un match" autofocus />
+          <button v-if="searchQuery" type="button" aria-label="Effacer la recherche" @click="searchQuery = ''">✕</button>
+        </div>
+
+        <div class="ml-hero-title">
+          <h1>Tableau des matchs</h1>
+          <span>{{ selectedDay ? monthLabel : 'Toutes les dates' }}</span>
+        </div>
+
+        <div class="ml-days" role="tablist" aria-label="Choisir un jour">
+          <button
+            v-for="d in days"
+            :key="d.key"
+            type="button"
+            role="tab"
+            class="ml-day"
+            :class="{ active: selectedDay === d.key, empty: !countByDay[d.key] }"
+            :aria-selected="selectedDay === d.key"
+            @click="selectedDay = d.key; selectedTournament = null"
+          >
+            <span>{{ d.weekday }}</span>
+            <b>{{ d.num }}</b>
+            <i v-if="countByDay[d.key]" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Puces tournois -->
+      <div class="ml-chips" role="tablist" aria-label="Filtrer par tournoi">
+        <button
+          type="button"
+          class="ml-chip ml-chip--icon"
+          :class="{ active: !selectedTournament }"
+          aria-label="Tous les tournois"
+          @click="selectedTournament = null"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
+        </button>
+        <button
+          v-for="t in tournaments"
+          :key="t"
+          type="button"
+          class="ml-chip"
+          :class="{ active: selectedTournament === t }"
+          @click="selectedTournament = selectedTournament === t ? null : t"
+        >
+          {{ t }}
+        </button>
       </div>
 
-      <p v-if="!filteredMatches.length" class="state-empty-inline">
-        {{ searchQuery.trim() ? 'Aucun match ne correspond à ta recherche.' : 'Aucun match pour le moment.' }}
-      </p>
-      <div v-else class="match-list">
-        <div v-for="(match, i) in filteredMatches" :key="match.id" class="match-item" :style="{ animationDelay: Math.min(i, 10) * 0.05 + 's' }">
-          <MatchCard :match="match" @open="openMatch" />
+      <div class="ml-head">
+        <div>
+          <h2>{{ listTitle }}</h2>
+          <p>{{ listSub }}</p>
+        </div>
+        <button v-if="liveCount" type="button" class="ml-live" :class="{ on: liveOnly }" @click="liveOnly = !liveOnly">
+          <i aria-hidden="true"></i>En direct · {{ liveCount }}
+        </button>
+      </div>
+
+      <div class="ml-panel">
+        <div v-if="loading" aria-hidden="true">
+          <div v-for="n in 4" :key="n" class="ml-skeleton"></div>
+        </div>
+        <p v-else-if="error" class="ml-state">Impossible de charger les matchs pour le moment.</p>
+        <p v-else-if="!filteredMatches.length" class="ml-state">
+          {{ searchQuery.trim() ? 'Aucun match ne correspond à ta recherche.' : 'Aucun match ce jour-là.' }}
+          <button v-if="selectedDay" type="button" class="ml-link" @click="selectedDay = null">Voir toutes les dates</button>
+        </p>
+        <div v-else>
+          <div v-for="(match, i) in filteredMatches" :key="match.id" class="ml-item" :style="{ animationDelay: Math.min(i, 10) * 0.05 + 's' }">
+            <MatchCard :match="match" @open="openMatch" />
+          </div>
         </div>
       </div>
-    </template>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.matches {
+/* Refonte 17/11/2026 — palette : bleu nuit #07152D, blanc, vert fluo #B6FF27, gris acier #8290A8 */
+.ml {
+  --navy: #07152d;
+  --lime: #b6ff27;
+  --steel: #8290a8;
   position: relative;
-  padding: 48px 0 60px;
+  width: 100vw;
+  left: 50%;
+  margin-left: -50vw;
+  margin-top: -1px;
+  padding: 18px 0 64px;
+  background: var(--navy);
+  color: #fff;
+  min-height: 100vh;
 }
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.ml-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 14px;
 }
-@keyframes drift {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(var(--drift-x, 24px), var(--drift-y, -18px)) scale(1.08);
-  }
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .match-item {
-    animation-duration: 0.001ms !important;
-  }
-  .blob {
-    animation: none !important;
-  }
-}
-
-.hero-glow {
-  position: absolute;
-  top: -60px;
-  left: -10%;
-  right: -10%;
-  height: 340px;
-  z-index: 0;
+.ml-hero {
+  position: relative;
+  isolation: isolate;
   overflow: hidden;
-  pointer-events: none;
+  border-radius: 34px;
+  padding: 18px 18px 20px;
+  min-height: 330px;
+  display: flex;
+  flex-direction: column;
 }
-.blob {
+.ml-hero-img {
   position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.ml-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(7, 21, 45, 0.05) 30%, rgba(7, 21, 45, 0.55) 100%);
+}
+.ml-hero-top {
+  display: flex;
+  justify-content: space-between;
+}
+.ml-round {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.35;
-  animation: drift 16s ease-in-out infinite;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(7, 21, 45, 0.35);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
-.blob-a {
-  width: 320px;
-  height: 320px;
-  top: -80px;
-  left: 2%;
-  background: radial-gradient(circle, var(--lime), transparent 70%);
-  --drift-x: 30px;
-  --drift-y: 14px;
+.ml-round:hover {
+  transform: scale(1.05);
 }
-.blob-b {
-  width: 280px;
-  height: 280px;
-  top: -40px;
-  left: 32%;
-  background: radial-gradient(circle, var(--blue), transparent 70%);
-  animation-duration: 20s;
-  animation-delay: -4s;
-  --drift-x: -26px;
-  --drift-y: 20px;
+.ml-round.on {
+  background: #fff;
+  color: var(--navy);
 }
-.blob-c {
-  width: 260px;
-  height: 260px;
-  top: 10px;
-  right: 6%;
-  background: radial-gradient(circle, var(--clay), transparent 70%);
-  animation-duration: 18s;
-  animation-delay: -9s;
-  --drift-x: -20px;
-  --drift-y: -16px;
+.ml-round svg,
+.ml-chip--icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-
-.page-head {
-  position: relative;
-  z-index: 1;
-  max-width: 640px;
-  margin: 0 0 32px;
-}
-.eyebrow {
-  display: inline-flex;
+.ml-search {
+  display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--green);
-  margin: 0 0 14px;
+  margin-top: 12px;
+  padding: 0 16px;
+  height: 48px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
 }
-.eyebrow i {
-  width: 6px;
-  height: 6px;
+.ml-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--navy);
+  outline: none;
+}
+.ml-search button {
+  border: 0;
+  background: none;
+  color: var(--steel);
+  cursor: pointer;
+}
+.ml-hero-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding: 0 4px 14px;
+}
+.ml-hero-title h1 {
+  margin: 0;
+  font-size: clamp(24px, 6.4vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.ml-hero-title span {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+}
+.ml-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.ml-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.ml-day span {
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.ml-day b {
+  font-size: 16px;
+  font-weight: 700;
+}
+.ml-day i {
+  position: absolute;
+  bottom: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
-  animation: pulse 2.4s ease-in-out infinite;
 }
-@keyframes pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(199, 255, 60, 0.12);
-  }
+.ml-day.empty {
+  opacity: 0.6;
 }
-h1 {
-  font-family: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
-  font-size: clamp(44px, 12vw, 72px);
-  font-weight: 400;
-  letter-spacing: 0.005em;
-  line-height: 0.98;
-  text-transform: uppercase;
-  margin: 0;
-  text-wrap: balance;
+.ml-day.active {
+  background: #fff;
+  color: var(--navy);
+  opacity: 1;
 }
-h1 .accent {
-  color: #c7ff3c;
+.ml-day.active i {
+  background: var(--navy);
 }
-.sub {
-  font-size: 16px;
-  line-height: 1.55;
-  color: var(--grey);
-  margin: 0;
+.ml-chips {
+  display: flex;
+  gap: 10px;
+  margin: 22px -14px 0;
+  padding: 0 14px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-
-.state-msg {
-  position: relative;
-  z-index: 1;
-  color: var(--grey);
-  font-size: 14px;
-  padding: 8px 0;
+.ml-chips::-webkit-scrollbar {
+  display: none;
 }
-.state-msg.error {
-  color: var(--red);
+.ml-chip {
+  flex: none;
+  height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.state-empty {
-  position: relative;
-  z-index: 1;
-  border: 1.5px dashed var(--line);
-  border-radius: 22px;
-  padding: 52px 20px;
-  text-align: center;
-  color: var(--grey);
+.ml-chip:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
-.state-empty .icon {
-  font-size: 26px;
-  margin-bottom: 10px;
+.ml-chip.active {
+  background: #fff;
+  color: var(--navy);
 }
-.state-empty p {
-  margin: 0;
-  font-size: 14px;
+.ml-chip--icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  padding: 0;
 }
-.state-empty-inline {
-  position: relative;
-  z-index: 1;
-  color: var(--grey);
-  font-size: 14px;
-  padding: 24px 0;
-}
-
-/* -- Filtres (10/09/2026) -- */
-/* -- Panneau filtres + recherche (16/09/2026, passe "plus de design") --
-   Les deux vivaient auparavant côte à côte sans fond commun ; ils tiennent
-   maintenant dans une carte bordée avec ombre douce (même langage que
-   .feature-card/.trust-item ailleurs sur le site) pour former un vrai bloc
-   d'outils, plutôt que deux éléments qui flottent sur le fond de page. */
-.matches-controls {
-  position: relative;
-  z-index: 1;
+.ml-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin: 0 0 22px;
+  gap: 12px;
+  margin: 26px 4px 16px;
 }
-.filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.ml-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
-.search-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 240px;
-  max-width: 300px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  color: var(--grey);
-  border-radius: 999px;
-  transition: border-color 0.2s ease;
+.ml-head p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--steel);
+  text-transform: none;
 }
-.search-bar:focus-within {
-  border-color: var(--green);
-  color: var(--ink);
-}
-.search-bar svg {
+.ml-live {
   flex: none;
-}
-.search-bar input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  outline: none;
-  padding: 9px 0;
-  font-size: 13.5px;
-  font-family: inherit;
-  color: var(--ink);
-}
-.search-bar input::placeholder {
-  color: var(--grey);
-}
-.search-clear {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border: none;
-  border-radius: 50%;
-  background: var(--line);
-  color: var(--grey);
-  font-size: 10px;
-  line-height: 1;
-  cursor: pointer;
-}
-.search-clear:hover {
-  color: var(--ink);
-}
-@media (max-width: 480px) {
-  .search-bar {
-    flex-basis: 100%;
-    max-width: 100%;
-  }
-}
-.filter-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--grey);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 9px 16px;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
   border-radius: 999px;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
-}
-.filter-chip:hover {
-  border-color: var(--green);
-  color: var(--ink);
-}
-.filter-chip.active {
-  background: var(--btn);
-  border-color: var(--btn);
-  color: #fff;
-}
-.filter-chip.live:not(.active) {
-  border-color: rgba(255, 69, 58, 0.4);
-  color: var(--red);
-}
-.filter-chip i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--red);
-  animation: pulse 1.6s ease-in-out infinite;
-}
-.filter-chip.active i {
-  background: #fff;
-}
-.filter-count {
-  font-size: 11px;
+  border: 0;
+  background: var(--lime);
+  color: var(--navy);
+  font: inherit;
+  font-size: 15px;
   font-weight: 700;
-  color: inherit;
-  opacity: 0.6;
-  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: 0 10px 26px -10px rgba(182, 255, 39, 0.6);
 }
-
-.match-list {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.ml-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e5484d;
+  animation: mlPulse 1.4s ease-in-out infinite;
 }
-.match-item {
-  animation: fadeUp 0.5s ease both;
+.ml-live.on {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
-
-/* -- Squelette de chargement (10/09/2026) --
-   Même gabarit qu'une MatchCard (hauteur/rayon proches) pour que le
-   passage au vrai contenu ne "saute" pas visuellement, avec un shimmer qui
-   balaie en boucle plutôt qu'un simple gris figé. */
-.skeleton-card {
-  position: relative;
-  overflow: hidden;
-  height: 172px;
+.ml-panel {
+  padding: 14px 12px 2px;
+  border-radius: 30px;
+  background: #fff;
+  color: var(--navy);
+}
+.ml-item {
+  animation: mlUp 0.45s ease both;
+}
+.ml-skeleton {
+  height: 170px;
+  margin-bottom: 14px;
   border-radius: 20px;
-  margin-bottom: 16px;
-  background: var(--card);
-  animation: fadeUp 0.4s ease both;
+  background: linear-gradient(90deg, #eef1f6, #f7f9fc, #eef1f6) 0 0 / 200% 100%;
+  animation: mlShimmer 1.4s linear infinite;
 }
-.skeleton-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
-  transform: translateX(-100%);
-  animation: skeletonShimmer 1.6s ease-in-out infinite;
+.ml-state {
+  margin: 0;
+  padding: 30px 12px 40px;
+  text-align: center;
+  color: var(--steel);
+  font-size: 15px;
 }
-@keyframes skeletonShimmer {
-  to {
-    transform: translateX(100%);
+.ml-link {
+  display: block;
+  margin: 12px auto 0;
+  border: 0;
+  background: none;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--lime);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.ml-round:focus-visible,
+.ml-day:focus-visible,
+.ml-chip:focus-visible,
+.ml-live:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+@keyframes mlUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mlShimmer {
+  to { background-position: -200% 0; }
+}
+@keyframes mlPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@media (min-width: 900px) {
+  .ml {
+    padding-top: 32px;
+  }
+  .ml-hero {
+    min-height: 380px;
+    padding: 24px 26px 26px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-card::after {
+  .ml-item,
+  .ml-skeleton,
+  .ml-live i {
     animation: none;
   }
 }

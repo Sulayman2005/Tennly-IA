@@ -1,4 +1,13 @@
 <script setup>
+// 17/11/2026 (nouvelle palette Tennly) : toutes les cartes de match sont en
+// bleu nuit, quelle que soit la surface (la surface reste écrite sur la carte).
+const NAVY_CARD = {
+  '--surface-from': '#07152D',
+  '--surface-to': '#1d3466',
+  '--surface-glow': 'rgba(130, 144, 168, 0.35)',
+  '--surface-shadow': 'rgba(7, 21, 45, 0.45)',
+  '--surface-tint': 'rgba(130, 144, 168, 0.18)',
+}
 import { reactive } from 'vue'
 import TourBadge from '@/components/TourBadge.vue'
 import { initials, avatarGradient, flagUrl, surfaceCardVars, hasPhoto, surfaceLabel } from '@/utils/playerVisuals'
@@ -67,7 +76,7 @@ function isWinner(player) {
 <template>
   <div
     class="match-card"
-    :style="surfaceCardVars(match.surface)"
+    :style="NAVY_CARD"
     role="link"
     tabindex="0"
     :aria-label="`Voir l'analyse : ${match.playerA.fullName} contre ${match.playerB.fullName}`"
