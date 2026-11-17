@@ -3650,4 +3650,71 @@ onUnmounted(() => {
       linear-gradient(180deg, #07152d 0%, #0c2148 55%, #07152d 100%);
   }
 }
+
+/* Bas de page en dégradé bleu nuit (17/11/2026), miroir du haut : le blanc
+   se fond dans le bleu nuit, avec les mêmes lueurs (bleu, vert fluo, gris acier). */
+.vf-final {
+  position: relative;
+  padding-top: 140px;
+  padding-bottom: 96px;
+  color: #fff;
+  background:
+    radial-gradient(60% 45% at 50% 62%, rgba(46, 78, 160, 0.55), transparent 72%),
+    radial-gradient(26% 22% at 90% 78%, rgba(182, 255, 39, 0.16), transparent 75%),
+    radial-gradient(30% 24% at 8% 70%, rgba(130, 144, 168, 0.24), transparent 75%),
+    linear-gradient(180deg, #ffffff 0%, #c9d2e3 9%, #1d3466 28%, #0c2148 55%, #07152d 100%);
+}
+.vf-final .vf-h2 {
+  color: #fff;
+}
+.vf-final .vf-h2 span {
+  background: none;
+  color: var(--tn-lime);
+  padding: 0;
+}
+.vf-final .vf-lead {
+  color: rgba(255, 255, 255, 0.72);
+}
+.vf-final .vf-cta {
+  background: #fff;
+  color: #07152d;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+}
+.vf-footer {
+  background: #07152d;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.vf-footer,
+.vf-footer a,
+.vf-footer p {
+  color: rgba(255, 255, 255, 0.62);
+}
+.vf-footer-links a:hover {
+  color: #fff;
+}
+
+/* Bas du hero : dégradé du bleu nuit vers le blanc (17/11/2026) au lieu
+   d'une coupure nette avec la section suivante. */
+.tv-hero {
+  padding-bottom: 150px;
+}
+.tv-hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  height: 170px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(7, 21, 45, 0) 0%, rgba(29, 52, 102, 0.55) 30%, #c9d2e3 72%, #ffffff 100%);
+}
+@media (min-width: 900px) {
+  .tv-hero {
+    padding-bottom: 180px;
+  }
+  .tv-hero::after {
+    height: 200px;
+  }
+}
 </style>
