@@ -4071,4 +4071,34 @@ onUnmounted(() => {
 .vf-cta.tv-hero-cta {
   letter-spacing: 0.08em;
 }
+
+/* Aucune démarcation (17/11/2026) : l'image se fond aussi par le HAUT (sous la
+   barre Safari / le header) et sur les côtés, avec des fondus longs ; un léger
+   voile en dégradé unifie le tout avec le bleu nuit #030f23. */
+.tv-hero-photo {
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.35) 7%, #000 18%, #000 100%),
+    linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.35) 7%, #000 18%, #000 100%),
+    linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-composite: intersect;
+}
+.tv-hero-fade {
+  background:
+    linear-gradient(180deg, #030f23 0%, rgba(3, 15, 35, 0.6) 9%, rgba(3, 15, 35, 0) 20%),
+    linear-gradient(0deg, #030f23 0%, rgba(3, 15, 35, 0.88) 16%, rgba(3, 15, 35, 0) 38%),
+    radial-gradient(120% 70% at 50% 45%, transparent 55%, rgba(3, 15, 35, 0.55) 100%);
+}
+@media (min-width: 900px) {
+  .tv-hero-photo {
+    -webkit-mask-image:
+      linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%),
+      linear-gradient(90deg, transparent 0%, #000 22%, #000 80%, transparent 100%);
+    mask-image:
+      linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%),
+      linear-gradient(90deg, transparent 0%, #000 22%, #000 80%, transparent 100%);
+  }
+}
 </style>
