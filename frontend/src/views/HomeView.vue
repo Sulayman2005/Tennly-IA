@@ -550,19 +550,8 @@ onUnmounted(() => {
         <h1 class="tv-hero-title" v-reveal="80">Chaque victoire de tennis prédite grâce aux données réelles</h1>
 
         <div class="tv-hero-actions" v-reveal="200">
-          <button type="button" class="tv-hero-round" aria-label="Lancer l'analyse" @click="goToMatches">
-            <svg class="tv-player" viewBox="0 0 64 64" aria-hidden="true">
-              <circle cx="37" cy="11" r="5.2" class="fill" />
-              <path d="M35 19 L27 36" />
-              <path d="M27 36 L17 44 L9 42" />
-              <path d="M27 36 L36 46 L33 57" />
-              <path d="M34 22 L45 25 L50 19" />
-              <path d="M33 22 L23 27" />
-              <ellipse cx="54.5" cy="13" rx="5" ry="6.2" transform="rotate(35 54.5 13)" />
-            </svg>
-          </button>
           <button type="button" class="vf-cta tv-hero-cta" :class="{ launching }" @click="goToMatches">
-            <span>Analyse prête</span>
+            <span>Start</span>
             <svg class="tv-hero-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>
             <svg class="vf-ball" viewBox="0 0 64 64" aria-hidden="true">
               <defs>
