@@ -543,7 +543,7 @@ onUnmounted(() => {
          puis un rond (balle) + une pilule blanche pour lancer l'analyse.
          L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
     <section class="tv-hero">
-      <img class="tv-hero-photo" src="/images/hero-tennly.webp" alt="" fetchpriority="high" />
+      <img class="tv-hero-photo" src="/images/hero-tennly.webp?v=2" alt="" fetchpriority="high" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content">
