@@ -45,7 +45,7 @@ watch(
   (name) => {
     document.documentElement.classList.toggle('is-home', name === 'home')
     // Couleur de la barre du navigateur (Safari iPhone) : bleu nuit sur l'accueil, blanc ailleurs.
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', name === 'home' ? '#030f23' : '#ffffff')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', name === 'home' ? '#030f23' : '#f5f5f7')
   },
   { immediate: true },
 )
@@ -194,10 +194,12 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 22px 32px;
-  border-bottom: 1px solid var(--line);
+  /* Même couleur que le fond des pages (#f5f5f7), sans trait : aucune
+     démarcation entre la barre du navigateur, le header et la page (17/11/2026). */
+  border-bottom: 1px solid transparent;
   position: sticky;
   top: 0;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(245, 245, 247, 0.85);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   z-index: 20;
