@@ -28,6 +28,12 @@ services:
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET}"
       WHOP_API_KEY: "${WHOP_API_KEY}"
       WHOP_WEBHOOK_SECRET: "${WHOP_WEBHOOK_SECRET}"
+      # Secrets propres à la prod (17/11/2026) : sans eux, Symfony retombait sur
+      # les valeurs d'exemple de backend/.env, publiées sur GitHub. ":?" bloque
+      # le démarrage s'ils manquent dans .env.prod, plutôt que de tourner
+      # silencieusement avec un secret connu.
+      APP_SECRET: "${APP_SECRET:?APP_SECRET manquant dans .env.prod}"
+      JWT_PASSPHRASE: "${JWT_PASSPHRASE:?JWT_PASSPHRASE manquant dans .env.prod}"
     volumes:
       - ./backend:/var/www/html/backend
       - ./ml-service:/var/www/html/ml-service
