@@ -29,8 +29,8 @@ import NotFoundView from '@/views/NotFoundView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'home', component: HomeView, meta: { title: 'Tennly — L\'analyse tennis par IA', description: 'Probabilités détaillées, comparatif des facteurs et analyse IA complète pour chaque match ATP/WTA.' } },
-    { path: '/matchs', name: 'matches', component: MatchesView, meta: { title: 'Matchs en cours et à venir | Tennly', description: 'Tous les matchs ATP/WTA en cours et à venir, avec aperçu gratuit des analyses.' } },
+    { path: '/', name: 'home', component: HomeView, meta: { title: 'Tennly — Probabilités des matchs ATP et WTA', description: 'Pour chaque match ATP et WTA : les chances de victoire de chaque joueur et les facteurs qui les expliquent.' } },
+    { path: '/matchs', name: 'matches', component: MatchesView, meta: { title: 'Matchs en cours et à venir | Tennly', description: 'Les matchs ATP et WTA du jour et à venir, avec le favori et ses chances de victoire.' } },
     { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true, meta: { title: 'Analyse de match | Tennly', description: 'Probabilités, facteurs clés et analyse détaillée de ce match.' } },
     // ?plan=classique|vip|vip-annuel : voir connexion.html et section 3.9.
     { path: '/connexion', name: 'connexion', component: ConnexionView, meta: { title: 'Connexion | Tennly', description: 'Connecte-toi à ton compte Tennly pour accéder à tes analyses.' } },

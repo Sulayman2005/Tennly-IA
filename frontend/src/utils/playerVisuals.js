@@ -23,14 +23,8 @@ export function initials(fullName) {
 // même avatar. Palette resserrée sur des tons "pierre précieuse" proches de
 // l'identité existante (teal + lime) pour ne jamais jurer avec le fond des
 // cartes, plutôt que des couleurs arbitraires.
-const AVATAR_GRADIENTS = [
-  ['#1f8a6b', '#c7ff3c'], // signature teal → lime
-  ['#0071e3', '#0a2c2d'], // bleu dur → teal foncé
-  ['#c1652e', '#f5c451'], // terre battue → or
-  ['#6b3fa0', '#d946a0'], // prune → rose
-  ['#0a2c2d', '#4fd1c5'], // teal foncé → glace
-  ['#2f4858', '#8aa399'], // ardoise → olive
-]
+// Refonte 17/11/2026 : aplats tirés de la palette (encre + surfaces), plus de dégradés.
+const AVATAR_TONES = ['#07152d', '#2f5a86', '#b5532a', '#3e6b35', '#5b6577', '#1d3466']
 
 function hash(str) {
   let h = 0
@@ -39,8 +33,7 @@ function hash(str) {
 }
 
 export function avatarGradient(fullName) {
-  const [from, to] = AVATAR_GRADIENTS[hash(fullName) % AVATAR_GRADIENTS.length]
-  return { background: `linear-gradient(135deg, ${from}, ${to})` }
+  return { background: AVATAR_TONES[hash(fullName ?? '') % AVATAR_TONES.length], color: '#fbfaf6' }
 }
 
 // Vraie photo disponible pour ce joueur ? (Player.photoUrl, voir
@@ -109,11 +102,19 @@ export function flagUrl(countryCode) {
 // de la table) retombaient silencieusement sur l'accent gazon par défaut,
 // ce qui explique une bonne partie du "tout est vert" repéré : pas
 // seulement un choix de design daté, un vrai bug d'accord de clé.
-const SURFACE_GRADIENTS = {
-  dur: ['#04213f', '#0071e3'],
-  terre_battue: ['#6e3618', '#c1652e'],
-  gazon: ['#0f3d3e', '#3ea56b'],
-  indoor: ['#241b3d', '#6b3fa0'],
+// Refonte 17/11/2026 : une couleur fixe par surface (tokens.css, --surf-*),
+// en aplat. from = to : les consommateurs restants de --surface-from/-to
+// affichent un aplat, plus un dégradé.
+const SURFACE_COLORS = {
+  dur: '#2f5a86',
+  terre_battue: '#b5532a',
+  gazon: '#3e6b35',
+  indoor: '#5b6577',
+}
+const SURFACE_GRADIENTS = Object.fromEntries(Object.entries(SURFACE_COLORS).map(([k, c]) => [k, [c, c]]))
+
+export function surfaceColor(surface) {
+  return SURFACE_COLORS[surface] ?? SURFACE_COLORS.dur
 }
 
 const SURFACE_LABELS = {

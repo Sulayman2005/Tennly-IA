@@ -2,24 +2,17 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import TIcon from '@/components/ui/TIcon.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-// Menu mobile (hamburger) : la nav + les actions du header étaient une
-// simple <nav> à plat, sans jamais s'adapter en dessous d'un certain seuil
-// de largeur — sur téléphone, elle débordait purement et simplement du
-// header. On la cache en CSS sous 860px et on la remplace par ce panneau
-// déroulant, qui reprend les mêmes liens/conditions (auth.isAdmin, etc.).
-// Fermé automatiquement à chaque changement de route pour ne jamais rester
-// ouvert par-dessus la page suivante.
+// Menu mobile : la nav desktop est masquée sous 860px et remplacée par ce
+// panneau, fermé à chaque changement de route.
 const mobileMenuOpen = ref(false)
 function toggleMobileMenu() {
   mobileMenuOpen.value = !mobileMenuOpen.value
-}
-function closeMobileMenu() {
-  mobileMenuOpen.value = false
 }
 watch(
   () => route.fullPath,
@@ -28,491 +21,346 @@ watch(
   },
 )
 
-// Le lien "Se connecter" du header emporte la page courante en ?redirect=
-// (voir ConnexionView.vue) pour qu'un utilisateur qui cliquait sur un match
-// précis y retourne après connexion, plutôt que d'atterrir systématiquement
-// sur la liste générique des matchs.
-// Page d'accueil en thème sombre (11/11/2026, refonte façon Visifoot — voir
-// HomeView.vue) : le header suit, pour ne pas laisser une barre blanche
-// au-dessus d'un hero sombre. Toutes les autres pages gardent le header clair.
-// Thème sombre sur toutes les pages (comme la page d'accueil).
-// Header sombre seulement sur l'accueil (hero bleu nuit) ; clair partout ailleurs (17/11/2026).
-const isDarkPage = computed(() => route.name === 'home')
-
-// Accueil : fond de page blanc (voir html.is-home dans tokens.css).
-watch(
-  () => route.name,
-  (name) => {
-    document.documentElement.classList.toggle('is-home', name === 'home')
-    // Couleur de la barre du navigateur (Safari iPhone) : bleu nuit sur l'accueil, blanc ailleurs.
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', name === 'home' ? '#030f23' : '#f5f5f7')
-  },
-  { immediate: true },
-)
-
+// « Se connecter » emporte la page courante en ?redirect= (voir ConnexionView.vue).
 const loginTarget = computed(() => ({
   name: 'connexion',
   query: route.name === 'connexion' ? {} : { redirect: route.fullPath },
 }))
 
-// auth.logout() existait déjà côté store (il vide les tokens en
-// sessionStorage — voir client.js) mais rien dans l'interface ne l'appelait
-// jamais : c'est pour ça que "se déconnecter" ne faisait rien. On appelle le
-// store, puis on renvoie vers la liste des matchs — jamais vers une page qui
-// exigerait justement d'être encore connecté (ex. /admin).
 function handleLogout() {
   auth.logout()
   router.push('/matchs')
 }
 
-// Recharge l'utilisateur courant (et son statut d'abonnement, voir
-// User::hasActiveSubscription() / GET /api/me) au chargement de l'app —
-// sinon un rafraîchissement de page laisserait un abonné actif voir la popup
-// paywall à tort, faute d'avoir jamais appelé fetchCurrentUser() ailleurs
-// qu'après login()/register().
+// Recharge l'utilisateur (et son abonnement) au démarrage, sinon un abonné
+// verrait la popup paywall après un rafraîchissement.
 onMounted(() => {
   if (auth.isAuthenticated) {
     auth.fetchCurrentUser()
   }
 })
+
+const NAV = [
+  { to: '/matchs', label: 'Matchs' },
+  { to: '/joueurs', label: 'Joueurs et tournois' },
+  { to: '/fiabilite', label: 'Bilan du modèle' },
+  { to: '/actualites', label: 'Actualité' },
+]
 </script>
 
 <template>
-  <header class="topbar" :class="{ 'topbar--dark': isDarkPage, 'topbar--home': route.name === 'home' && !mobileMenuOpen }">
-    <RouterLink to="/" class="logo">
-      <!-- Logo remplacé le 17/09/2026 (demande directe du CEO) : nouvelle
-           icône "balle de tennis" fournie telle quelle, à la place de
-           l'ancien mark dessiné en SVG ("trajectoire + balle"). Même
-           fichier utilisé partout (favicon dans index.html, en-tête
-           public ici, back-office dans AdminLayout.vue) pour une identité
-           cohérente. -->
-      <span class="mark">
-        <img src="/logo-mark.png" alt="Tennly" class="mark-img" />
-      </span>
-      Tennly
-    </RouterLink>
-    <nav class="nav-desktop">
-      <!-- Ordre changé le 09/11/2026 (sur demande explicite) : Actualités en
-           premier, puis "Joueurs et compétitions" (pointe vers la page
-           Joueurs existante, /joueurs) à la place d'"Analyse" — voir
-           NewsView.vue et PlayerListView.vue. La route /matchs (et son lien
-           "Lancer l'analyse" ailleurs sur le site) reste intacte, elle
-           disparaît juste de ce menu. -->
-      <!-- 13/11/2026 : "Tableau des matchs" (ex-"Analyse") remonte en premier,
-           "Actualités" devient "Actualité tennis" et passe en dernier. -->
-      <RouterLink to="/matchs">Tableau des matchs</RouterLink>
-      <RouterLink to="/joueurs">Joueurs et compétitions</RouterLink>
-      <!-- Comparateur retiré du menu le 09/09/2026 (décision produit : pas
-           d'utilité claire identifiée, design pas à niveau avec le reste du
-           site après sa refonte). La route /comparateur, son contrôleur et
-           ses données restent tous intacts — seul le lien de navigation
-           disparaît, décision facilement réversible si besoin. -->
-      <RouterLink to="/actualites">Actualité tennis</RouterLink>
-
-    </nav>
-
-    <div class="header-actions">
-      <!-- Bouton "Dashboard" visible uniquement pour un compte ROLE_ADMIN
-           (section 3.7) — voir auth.isAdmin, dérivé de User::getRoles()
-           exposé sur GET /api/me. Avant, ce lien existait mais se fondait
-           dans la nav en simple texte gris ("Back-office") : pas assez
-           visible. Ici c'est un vrai bouton, toujours affiché en tête de
-           page tant qu'on est connecté en admin. -->
-      <RouterLink v-if="auth.isAdmin" to="/admin" class="dashboard-btn">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.8" />
-          <rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.8" />
-          <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.8" />
-          <rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.8" />
-        </svg>
-        Dashboard
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <RouterLink to="/" class="logo" aria-label="Tennly, accueil">
+        <img src="/logo-mark.png" alt="" class="logo-mark" width="26" height="26" />
+        <span class="logo-word">Tennly</span>
       </RouterLink>
 
-      <div v-if="auth.isAuthenticated" class="account">
-        <span class="account-email">{{ auth.user?.email }}</span>
-        <button type="button" class="cta-mini logout-btn" @click="handleLogout">Se déconnecter</button>
+      <nav class="nav-desktop" aria-label="Navigation principale">
+        <RouterLink v-for="item in NAV" :key="item.to" :to="item.to">{{ item.label }}</RouterLink>
+      </nav>
+
+      <div class="header-actions">
+        <RouterLink v-if="auth.isAdmin" to="/admin" class="admin-link">
+          <TIcon name="grid" :size="14" />Admin
+        </RouterLink>
+        <template v-if="auth.isAuthenticated">
+          <RouterLink to="/profil" class="account-link">Mon compte</RouterLink>
+          <button type="button" class="text-btn" @click="handleLogout">Se déconnecter</button>
+        </template>
+        <RouterLink v-else :to="loginTarget" class="t-btn t-btn--ghost login-btn">Se connecter</RouterLink>
       </div>
-      <RouterLink v-else :to="loginTarget" class="cta-mini">Se connecter</RouterLink>
+
+      <button
+        type="button"
+        class="menu-toggle"
+        :class="{ open: mobileMenuOpen }"
+        :aria-expanded="mobileMenuOpen"
+        aria-controls="menu-mobile"
+        :aria-label="mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'"
+        @click="toggleMobileMenu"
+      >
+        <span></span><span></span>
+      </button>
     </div>
 
-    <!-- Bouton hamburger : caché en desktop, seul visible sous 860px (voir
-         média-requête). -->
-    <button
-      type="button"
-      class="menu-toggle"
-      :class="{ open: mobileMenuOpen }"
-      :aria-expanded="mobileMenuOpen"
-      aria-label="Ouvrir le menu"
-      @click="toggleMobileMenu"
-    >
-      <span></span><span></span><span></span>
-    </button>
-
-    <!-- Panneau mobile : même contenu que nav-desktop + header-actions,
-         affiché uniquement quand le hamburger est ouvert (et seulement sous
-         860px, où nav-desktop/header-actions sont masqués en CSS). -->
     <Transition name="mobile-nav">
-      <nav v-if="mobileMenuOpen" class="mobile-nav">
-        <!-- Même ordre que nav-desktop ci-dessus (voir son commentaire). -->
-        <RouterLink to="/matchs" @click="closeMobileMenu">Tableau des matchs</RouterLink>
-        <RouterLink to="/joueurs" @click="closeMobileMenu">Joueurs et compétitions</RouterLink>
-        <!-- Comparateur retiré du menu (voir le même commentaire dans
-             nav-desktop ci-dessus). -->
-        <RouterLink to="/actualites" @click="closeMobileMenu">Actualité tennis</RouterLink>
-        <RouterLink v-if="auth.isAdmin" to="/admin" class="mobile-dashboard" @click="closeMobileMenu">
-          Dashboard admin
-        </RouterLink>
-
-        <div class="mobile-divider"></div>
-
-        <div v-if="auth.isAuthenticated" class="mobile-account">
-          <span class="account-email">{{ auth.user?.email }}</span>
-          <button type="button" class="logout-btn" @click="handleLogout">Se déconnecter</button>
-        </div>
-        <RouterLink v-else :to="loginTarget" class="cta-mini mobile-login" @click="closeMobileMenu">Se connecter</RouterLink>
+      <nav v-if="mobileMenuOpen" id="menu-mobile" class="mobile-nav" aria-label="Navigation principale">
+        <RouterLink v-for="item in NAV" :key="item.to" :to="item.to">{{ item.label }}</RouterLink>
+        <RouterLink v-if="auth.isAdmin" to="/admin">Admin</RouterLink>
+        <template v-if="auth.isAuthenticated">
+          <RouterLink to="/profil">Mon compte</RouterLink>
+          <button type="button" class="mobile-logout" @click="handleLogout">Se déconnecter</button>
+        </template>
+        <RouterLink v-else :to="loginTarget" class="t-btn mobile-login">Se connecter</RouterLink>
       </nav>
     </Transition>
   </header>
 
-  <main>
+  <main id="contenu">
     <RouterView />
   </main>
-  <!-- Liens légaux (17/11/2026) : l'accueil n'a plus de pied de page, ils
-       restent donc accessibles depuis toutes les autres pages. -->
-  <footer v-if="route.name !== 'home'" class="site-footer">
-    <RouterLink :to="{ name: 'legal-notice' }">Mentions légales</RouterLink>
-    <RouterLink :to="{ name: 'privacy' }">Confidentialité</RouterLink>
-    <RouterLink :to="{ name: 'cgu' }">CGU</RouterLink>
-    <RouterLink :to="{ name: 'cgv' }">CGV</RouterLink>
-    <span>© 2026 Tennly</span>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-note">
+        Tennly aide à lire un match. Ce n'est pas un conseil de pari et aucun résultat n'est garanti.
+      </p>
+      <nav class="footer-links" aria-label="Informations légales">
+        <RouterLink :to="{ name: 'model-reliability' }">Bilan du modèle</RouterLink>
+        <RouterLink :to="{ name: 'legal-notice' }">Mentions légales</RouterLink>
+        <RouterLink :to="{ name: 'privacy' }">Confidentialité</RouterLink>
+        <RouterLink :to="{ name: 'cgu' }">CGU</RouterLink>
+        <RouterLink :to="{ name: 'cgv' }">CGV</RouterLink>
+      </nav>
+      <span class="footer-copy">© 2026 Tennly</span>
+    </div>
   </footer>
 </template>
 
 <style scoped>
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 50;
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--r-control);
+}
+.skip:focus {
+  top: 12px;
+}
+
 .topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 22px 32px;
-  /* Même couleur que le fond des pages (#f5f5f7), sans trait : aucune
-     démarcation entre la barre du navigateur, le header et la page (17/11/2026). */
-  border-bottom: 1px solid transparent;
   position: sticky;
   top: 0;
-  background: rgba(245, 245, 247, 0.85);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
   z-index: 20;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--page-gutter);
+  height: 64px;
 }
 
-/* Variante sombre du header (toutes les pages, voir isDarkPage). */
-.topbar {
-  transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease;
-}
-.topbar--dark {
-  /* Bleu nuit de la palette Tennly (17/11/2026), ex-vert foncé rgba(4, 24, 26). */
-  background: rgba(7, 21, 45, 0.96);
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-.topbar--dark .logo {
-  color: #fff;
-}
-.topbar--dark nav {
-  color: rgba(255, 255, 255, 0.68);
-}
-.topbar--dark nav a:hover {
-  color: #fff;
-}
-.topbar--dark .cta-mini {
-  color: #fff;
-}
-.topbar--dark .account-email {
-  color: rgba(255, 255, 255, 0.6);
-}
-.topbar--dark .logout-btn {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.25);
-}
-.topbar--dark .logout-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-.topbar--dark .menu-toggle span {
-  background: #fff;
-}
-
-/* Accueil (17/11/2026) : header transparent posé sur la photo bleu nuit,
-   texte blanc, logo "Tennly" centré en mobile ; il défile avec la page. */
-.topbar.topbar--home {
-  position: relative;
-  background: transparent;
-  border-bottom-color: transparent;
-  backdrop-filter: none;
-}
-.topbar--home .logo,
-.topbar--home nav,
-.topbar--home .cta-mini {
-  color: #fff;
-}
-.topbar--home .menu-toggle span {
-  background: #fff;
-}
-@media (max-width: 860px) {
-  .topbar.topbar--home {
-    justify-content: center;
-  }
-  .topbar--home .menu-toggle {
-    position: absolute;
-    right: 20px;
-    top: 50%;
-    transform: translateY(-50%);
-  }
-}
 .logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  font-size: 19px;
+  gap: 9px;
 }
-
-.logo .mark {
-  /* Fond blanc + relief "carte" retirés (17/09/2026, demande explicite) :
-     le fichier logo-mark.png a maintenant un fond transparent (le carré
-     blanc autour de la balle a été enlevé au traitement d'image), donc le
-     logo flotte directement sur le header, sans carré derrière lui. */
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.logo .mark-img {
-  width: 100%;
-  height: 100%;
+.logo-mark {
+  width: 26px;
+  height: 26px;
   object-fit: contain;
-  display: block;
+}
+.logo-word {
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 
-nav {
+.nav-desktop {
   display: flex;
-  gap: 34px;
-  font-size: 14px;
-  color: var(--grey);
+  align-items: stretch;
+  gap: 28px;
+  height: 100%;
+  font-size: var(--fs-md);
+  font-weight: 550;
+  color: var(--ink-2);
 }
-
-.cta-mini {
-  font-size: 14px;
-  font-weight: 600;
+.nav-desktop a {
+  display: flex;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.nav-desktop a:hover {
+  color: var(--ink);
+}
+.nav-desktop a.router-link-active {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
-
-.dashboard-btn {
+.admin-link {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  background: var(--green);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 9px 16px;
-  border-radius: 999px;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: var(--r-control);
+  background: var(--lime);
 }
-
-.dashboard-btn:hover {
-  background: var(--green2);
+.account-link:hover,
+.text-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-
-.account {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.account-email {
-  font-size: 13px;
-  color: var(--grey);
-}
-
-.logout-btn {
+.text-btn {
   background: none;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 7px 16px;
+  border: none;
+  padding: 0;
   cursor: pointer;
-  color: var(--ink);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.login-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: var(--fs-sm);
 }
 
-.logout-btn:hover {
-  background: var(--card);
-}
-
-main {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 0 var(--page-gutter);
-}
-
-/* -- Menu mobile (hamburger) -- */
 .menu-toggle {
   display: none;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  width: 38px;
-  height: 38px;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
   border: none;
   background: none;
   cursor: pointer;
-  flex: none;
 }
 .menu-toggle span {
-  display: block;
+  position: absolute;
+  left: 10px;
   width: 20px;
   height: 2px;
-  border-radius: 2px;
   background: var(--ink);
-  transition:
-    transform 0.25s ease,
-    opacity 0.2s ease;
+  transition: transform 0.2s var(--ease-out);
+}
+.menu-toggle span:nth-child(1) {
+  top: 15px;
+}
+.menu-toggle span:nth-child(2) {
+  top: 23px;
 }
 .menu-toggle.open span:nth-child(1) {
-  transform: translateY(7px) rotate(45deg);
+  transform: translateY(4px) rotate(45deg);
 }
 .menu-toggle.open span:nth-child(2) {
-  opacity: 0;
-}
-.menu-toggle.open span:nth-child(3) {
-  transform: translateY(-7px) rotate(-45deg);
+  transform: translateY(-4px) rotate(-45deg);
 }
 
 .mobile-nav {
   display: none;
 }
 
+main {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--page-gutter);
+  min-height: 60vh;
+}
+
+.site-footer {
+  margin-top: 96px;
+  border-top: 1px solid var(--rule);
+}
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 28px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 28px var(--page-gutter) 40px;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+.footer-note {
+  margin: 0;
+  flex: 1 1 320px;
+  max-width: 52ch;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.footer-links a:hover {
+  color: var(--ink);
+}
+
 @media (max-width: 860px) {
-  .topbar {
-    padding: 16px 20px;
+  .topbar-inner {
+    height: 56px;
   }
   .nav-desktop,
   .header-actions {
     display: none;
   }
   .menu-toggle {
-    display: flex;
+    display: block;
   }
   .mobile-nav {
+    display: flex;
+    flex-direction: column;
     position: absolute;
     top: 100%;
     left: 0;
     right: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    background: #fff;
-    border-bottom: 1px solid var(--line);
-    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.08);
-    padding: 10px 20px 18px;
+    padding: 4px var(--page-gutter) 20px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule-strong);
   }
-  .mobile-nav a {
-    padding: 13px 4px;
-    font-size: 15px;
-    color: var(--ink);
-    border-bottom: 1px solid var(--line);
+  .mobile-nav a,
+  .mobile-logout {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    text-align: left;
   }
-  .mobile-nav .mobile-dashboard {
-    color: var(--green);
-    font-weight: 700;
+  .mobile-nav a.router-link-active {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
   }
-  .mobile-divider {
-    display: none;
+  .mobile-logout {
+    background: none;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    cursor: pointer;
+    color: var(--ink-2);
   }
-  .mobile-account {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 14px 4px 4px;
-  }
-  .mobile-account .account-email {
-    font-size: 13px;
-    color: var(--grey);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* Sélecteur ".mobile-nav a" (class + balise) ci-dessus est plus spécifique
-     qu'un simple ".mobile-login" : son "color: var(--ink)" gagnait toujours
-     sur le "color: #fff" voulu ici, et --ink vaut la même couleur presque
-     noire que le fond --btn du bouton -> texte invisible sur fond sombre.
-     On répète "a.mobile-login" pour égaler/dépasser cette spécificité. */
   .mobile-nav a.mobile-login {
-    display: block;
+    margin-top: 16px;
+    border-bottom: 1px solid var(--ink);
     text-align: center;
-    margin-top: 10px;
-    padding: 12px;
-    border-radius: 999px;
-    background: var(--btn);
-    color: #fff;
-  }
-
-  /* Panneau mobile en variante sombre (page d'accueil). */
-  .topbar--dark .mobile-nav {
-    background: #061c1e;
-    border-bottom-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.45);
-  }
-  .topbar--dark .mobile-nav a {
-    color: #fff;
-    border-bottom-color: rgba(255, 255, 255, 0.1);
-  }
-  .topbar--dark .mobile-nav a.mobile-login {
-    background: var(--lime);
-    color: #06201f;
-  }
-  .topbar--dark .mobile-nav .mobile-dashboard {
-    color: var(--lime);
-  }
-  .topbar--dark .mobile-account .account-email {
-    color: rgba(255, 255, 255, 0.6);
-  }
-}
-
-@media (max-width: 480px) {
-  .logo {
-    font-size: 17px;
+    font-size: var(--fs-md);
   }
 }
 
 .mobile-nav-enter-active,
 .mobile-nav-leave-active {
   transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+    opacity 0.18s ease,
+    transform 0.18s var(--ease-out);
 }
 .mobile-nav-enter-from,
 .mobile-nav-leave-to {
   opacity: 0;
-  transform: translateY(-8px);
-}
-
-.site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 18px;
-  padding: 28px 20px 36px;
-  font-size: 12.5px;
-  color: var(--grey);
-}
-.site-footer a:hover {
-  color: var(--ink);
+  transform: translateY(-6px);
 }
 </style>

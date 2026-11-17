@@ -1,52 +1,80 @@
 /*
- * Design tokens Tennly — repris tels quels de mockups/prototype.html et
- * de Spec_Maquette_Figma.docx pour que l'appli Vue reste visuellement
- * identique au prototype déjà validé (cahier des charges section 5).
+ * Tokens Tennly — direction « feuille de match » (refonte 17/11/2026).
+ * Papier chaud, encre bleu nuit, filets de 1px au lieu d'ombres, lime
+ * uniquement en aplat sous du texte bleu nuit, une couleur fixe par surface,
+ * une seule famille (Archivo variable, auto-hébergée) avec chiffres tabulaires.
+ * Contrat complet : PRODUCT.md et .impeccable/surfaces/.
  */
-:root {
-  /* Thème clair "style Apple" (17/11/2026) avec la palette Tennly :
-     bleu nuit #07152D, blanc, vert fluo #B6FF27, gris acier #8290A8.
-     Toutes les pages lisent ces variables, elles basculent d'un coup.
-     (Ancien thème sombre vert : --bg #04181a, --card #0b2528, --green #1f9d7a.) */
-  --bg: #f5f5f7;
-  --ink: #07152d;
-  --grey: #5f6b80;
-  --card: #ffffff;
-  --line: rgba(7, 21, 45, 0.09);
-  --blue: #0071e3;
-  --green: #07152d;
-  --green2: #1d3466;
-  --lime: #b6ff27;
-  --amber: #c27400;
-  --red: #d70015;
-  --radius-card: 22px;
-  --radius-pill: 999px;
-  --shadow-soft: 0 2px 20px rgba(7, 21, 45, 0.06);
-  /* Passe "rendu premium" (09/09/2026) : une seule courbe d'accélération et
-     une seule ombre "élevée" définies ici une fois pour toutes, pour que les
-     pages retravaillées une à une (accueil en premier, voir HomeView.vue)
-     restent cohérentes entre elles plutôt que d'improviser un cubic-bezier
-     différent à chaque nouveau composant. */
-  --ease-premium: cubic-bezier(0.16, 1, 0.3, 1);
-  --shadow-elevated: 0 24px 48px -20px rgba(7, 21, 45, 0.22);
+@import '@fontsource-variable/archivo/wdth.css';
 
-  /* Palette "terre battue" — utilisée uniquement par la section clay-hero de
-     la page d'accueil (HomeView.vue), reprise du prototype validé. */
-  --clay: #c1652e;
-  --clay2: #6e3618;
-  --chalk: #f5efe2;
-  /* Bouton "toujours sombre" (texte blanc) : volontairement pas lié à --ink,
-     pour rester lisible le jour où un thème sombre sera ajouté à l'app
-     (voir mockups/prototype.html, qui a déjà ce thème et ce token). */
-  --btn: #07152d;
-  /* Cohérence (13/10/2026) : marge latérale commune à «main» (App.vue)
-     et à «.hero-content» (HomeView.vue) — ces deux paddings étaient
-     codés en dur séparément et avaient fini par diverger (18px vs 16px
-     sur mobile, jusqu'à 12px d'écart entre 821px et 860px), donnant une
-     impression de bords «qui bougent» en descendant la page d'accueil.
-     Une seule source de vérité ici, surchargée aux mêmes breakpoints que
-     «main» ci-dessous. */
+:root {
+  /* Fonds */
+  --paper: #f4f2ec;
+  --sheet: #fbfaf6;
+  --sunk: #ebe8df;
+
+  /* Encre */
+  --ink: #07152d;
+  --ink-2: #364256;
+  --ink-3: #5a6474;
+  --rule: rgba(7, 21, 45, 0.14);
+  --rule-strong: rgba(7, 21, 45, 0.34);
+
+  /* Accent : toujours en aplat sous du texte --ink, jamais en texte. */
+  --lime: #b6ff27;
+  --lime-soft: #e4f9b8;
+
+  /* Surfaces de jeu : mêmes couleurs partout. */
+  --surf-clay: #b5532a;
+  --surf-grass: #3e6b35;
+  --surf-hard: #2f5a86;
+  --surf-indoor: #5b6577;
+
+  /* États */
+  --good: #2e6b34;
+  --bad: #b42318;
+  --warn: #8a5300;
+
+  /* Forme */
+  --r-control: 6px;
+  --r-panel: 10px;
+  --overlay-shadow: 0 24px 48px -24px rgba(7, 21, 45, 0.45);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --page-gutter: 32px;
+  --page-max: 1180px;
+
+  /* Typographie */
+  --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
+  --fs-4xl: 3rem;
+
+  /* Alias historiques : les écrans non refondus (back-office) lisent encore
+     ces noms ; ils pointent vers la nouvelle palette. */
+  --bg: var(--paper);
+  --card: var(--sheet);
+  --grey: var(--ink-3);
+  --line: var(--rule);
+  --blue: var(--surf-hard);
+  --green: var(--ink);
+  --green2: #1d3466;
+  --amber: var(--warn);
+  --red: var(--bad);
+  --clay: var(--surf-clay);
+  --clay2: #7a3519;
+  --chalk: var(--paper);
+  --btn: var(--ink);
+  --radius-card: var(--r-panel);
+  --radius-pill: 999px;
+  --shadow-soft: 0 0 0 1px var(--rule);
+  --shadow-elevated: var(--overlay-shadow);
+  --ease-premium: var(--ease-out);
+  --mono: var(--font);
 }
 
 @media (max-width: 860px) {
@@ -70,27 +98,28 @@ body,
 #app {
   margin: 0;
   min-height: 100%;
-  /* Le hero de la page d'accueil "casse" son conteneur avec une technique
-     100vw + marges négatives pour occuper toute la largeur de l'écran (voir
-     HomeView.vue, .hero-carousel) — sans ce verrou, un léger débordement
-     horizontal (quelques pixels, selon navigateur/appareil) peut révéler le
-     fond blanc de la page sur le bord de l'écran pendant le scroll. */
-  overflow-x: hidden;
+}
+
+html {
+  background: var(--paper);
+  color-scheme: light;
+  scrollbar-color: var(--rule-strong) transparent;
 }
 
 body {
-  background: var(--bg);
+  background: var(--paper);
   color: var(--ink);
-  font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    'SF Pro Display',
-    'Inter',
-    'Segoe UI',
-    Helvetica,
-    Arial,
-    sans-serif;
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--lime);
+  color: var(--ink);
 }
 
 a {
@@ -98,30 +127,125 @@ a {
   text-decoration: none;
 }
 
-.btn-primary {
-  background: var(--ink);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-pill);
-  padding: 14px 28px;
-  font-weight: 600;
-  font-size: 15px;
-  cursor: pointer;
-  transition: transform 0.15s ease;
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+textarea {
+  caret-color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+/* ------------------------------------------------------------------ */
+/* Briques partagées                                                   */
+/* ------------------------------------------------------------------ */
+
+/* Titre condensé : noms de joueurs, scores, grands chiffres. */
+.t-cond {
+  font-stretch: 72%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+}
+
+.t-btn,
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--ink);
+  border-radius: var(--r-control);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--fs-md);
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.t-btn:hover,
 .btn-primary:hover {
-  transform: translateY(-1px);
+  background: var(--green2);
+}
+.t-btn:disabled,
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.t-btn--lime {
+  background: var(--lime);
+  color: var(--ink);
+}
+.t-btn--lime:hover {
+  background: #a6f00f;
+}
+.t-btn--ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+.t-btn--ghost:hover {
+  background: var(--sunk);
 }
 
 .card {
-  background: var(--card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-soft);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-panel);
 }
-/* Accueil (17/11/2026) : fond de page bleu nuit Tennly (barre du navigateur
-   et rebond du défilement), à la place du vert foncé. Classe posée par App.vue. */
-html.is-home,
-html.is-home body {
-  background: #030f23;
+
+.t-field {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-control);
+  background: var(--sheet);
+}
+.t-field:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+  border-color: var(--ink);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

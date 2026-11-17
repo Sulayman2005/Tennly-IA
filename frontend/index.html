@@ -3,18 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Couleur de la barre du navigateur sur mobile (17/11/2026) : bleu nuit Tennly. -->
-    <meta name="theme-color" content="#f5f5f7" />
-    <!-- Couleur de barre correcte dès le premier affichage (17/11/2026) : sur
-         l'accueil, bleu nuit tout de suite, sans attendre que l'appli démarre
-         (sinon Safari affichait parfois la barre en blanc sur l'accueil). -->
-    <script>
-      if (location.pathname === '/') {
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#030f23')
-        document.documentElement.classList.add('is-home')
-      }
-    </script>
-    <title>Tennly — L'analyse tennis par IA</title>
+    <meta name="theme-color" content="#f4f2ec" />
+    <title>Tennly — Probabilités des matchs ATP et WTA</title>
     <!-- SEO (13/10/2026, avant lancement) : description + Open Graph/Twitter
          Card par défaut, repris dans chaque page via useHead() (voir
          frontend/src/composables/useSeo.js et le hook dans router/index.js)
@@ -25,16 +15,16 @@
          à jour par page, mais un aperçu de lien qui ne charge pas de JS
          (certains réseaux sociaux, messageries) ne verra que CE contenu
          statique-ci, jamais le contenu dynamique d'une page précise. -->
-    <meta name="description" content="Tennly analyse chaque match ATP/WTA avec des données réelles : probabilités, facteurs clés et fiabilité du modèle, pour comprendre un match plutôt que le subir." />
+    <meta name="description" content="Pour chaque match ATP et WTA : les chances de victoire de chaque joueur, calculées sur l'historique réel, et les facteurs qui les expliquent." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tennly" />
-    <meta property="og:title" content="Tennly — L'analyse tennis par IA" />
-    <meta property="og:description" content="Probabilités détaillées, comparatif des facteurs et analyse IA complète pour chaque match ATP/WTA." />
+    <meta property="og:title" content="Tennly — Probabilités des matchs ATP et WTA" />
+    <meta property="og:description" content="Les chances de victoire de chaque joueur, les facteurs qui les expliquent et le bilan public du modèle." />
     <meta property="og:image" content="https://tennly.fr/logo-mark.png" />
     <meta property="og:url" content="https://tennly.fr/" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Tennly — L'analyse tennis par IA" />
-    <meta name="twitter:description" content="Probabilités détaillées, comparatif des facteurs et analyse IA complète pour chaque match ATP/WTA." />
+    <meta name="twitter:title" content="Tennly — Probabilités des matchs ATP et WTA" />
+    <meta name="twitter:description" content="Les chances de victoire de chaque joueur, les facteurs qui les expliquent et le bilan public du modèle." />
     <meta name="twitter:image" content="https://tennly.fr/logo-mark.png" />
     <link rel="canonical" href="https://tennly.fr/" />
     <!-- Logo (17/09/2026) : icône balle de tennis fournie par le CEO,
@@ -42,24 +32,6 @@
          back-office, et ici comme favicon / icône d'accueil iOS). -->
     <link rel="icon" type="image/png" href="/logo-mark.png" />
     <link rel="apple-touch-icon" href="/logo-mark.png" />
-    <!-- Police d'affichage "Anton" (11/09/2026) : réservée à la carte
-         résultat d'un match terminé (MatchDetailView.vue, .result-winner/
-         .result-eyebrow) pour un vrai effet "titre d'affiche" — jamais
-         utilisée ailleurs sur le site, qui reste sur la police système
-         (voir tokens.css). Chargée globalement ici plutôt qu'en @import
-         dans le composant : une seule requête, mise en cache pour tout le
-         site si d'autres écrans en ont besoin plus tard.
-
-         Police mono "JetBrains Mono" (15/09/2026) : réservée à la page
-         /fiabilite (ModelReliabilityView.vue), passée en thème sombre
-         "technique" — chiffres et libellés de données en monospace pour
-         un effet console/terminal, jamais utilisée ailleurs. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Anton&family=Libre+Caslon+Display&family=Montserrat:wght@300;400;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <!-- Whop Pixel (31/10/2026) : attribution publicitaire, installé
          via docs.whop.com/developer/ads/pixel pour le compte Whop
          Tennly (biz_BG6w6suZAvIii7) -- snippet officiel, non modifié. -->
