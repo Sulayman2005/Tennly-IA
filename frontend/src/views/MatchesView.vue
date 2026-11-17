@@ -168,7 +168,7 @@ const listSub = computed(() => {
     <div class="ml-inner">
       <!-- En-tête photo : loupe + calendrier, titre, mois, pastilles des jours -->
       <header class="ml-hero">
-        <img class="ml-hero-img" src="/images/tennis-ball-hero.jpg" alt="" />
+        <img class="ml-hero-img" src="/images/courts-aerial.jpg" alt="" />
         <div class="ml-hero-shade" aria-hidden="true"></div>
 
         <div class="ml-hero-top">
@@ -634,5 +634,15 @@ const listSub = computed(() => {
 }
 .ml-hero {
   color: #fff;
+}
+
+/* Photo de courts vue du ciel (17/11/2026) : image claire, donc voile bleu nuit
+   un peu plus marqué en bas pour garder le titre et les jours lisibles. */
+.ml-hero-img {
+  object-position: 50% 40%;
+}
+.ml-hero-shade {
+  background:
+    linear-gradient(180deg, rgba(7, 21, 45, 0.25) 0%, rgba(7, 21, 45, 0.05) 30%, rgba(7, 21, 45, 0.55) 70%, rgba(7, 21, 45, 0.85) 100%);
 }
 </style>
