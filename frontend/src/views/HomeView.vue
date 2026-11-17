@@ -33,6 +33,102 @@ import MatchCard from '@/components/MatchCard.vue'
 
 const router = useRouter()
 
+// Accueil réduit au hero (17/11/2026).
+const SHOW_HOME_SECTIONS = false
+
+// ------------------------------------------------------------------
+// Défiler vers le bas (molette, pavé tactile ou doigt) = ouvrir le tableau
+// des matchs, avec une "résistance" : le contenu ne monte qu'un peu, de
+// moins en moins, et il faut tirer assez loin pour déclencher.
+// ------------------------------------------------------------------
+const PULL_TRIGGER = 90 // px "ressentis" (après résistance) pour déclencher (~190 px de doigt)
+const pull = ref(0)
+const pullProgress = computed(() => Math.min(1, pull.value / PULL_TRIGGER))
+const pullReady = computed(() => pull.value >= PULL_TRIGGER)
+const pullStyle = computed(() => ({
+  transform: pull.value ? `translateY(${-pull.value}px)` : null,
+  transition: pullDragging.value ? 'none' : 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
+}))
+const pullDragging = ref(false)
+let pullNavigating = false
+// Résistance : plus on tire, moins ça avance.
+function resist(raw) {
+  return 170 * (1 - Math.exp(-raw / 260))
+}
+function goFromPull() {
+  if (pullNavigating) return
+  pullNavigating = true
+  router.push('/matchs')
+}
+let touchY0 = null
+let rawPull = 0
+function onTouchStart(e) {
+  if (e.touches.length !== 1) return
+  touchY0 = e.touches[0].clientY
+  rawPull = 0
+  pullDragging.value = true
+}
+function onTouchMove(e) {
+  if (touchY0 === null) return
+  const dy = touchY0 - e.touches[0].clientY
+  if (dy <= 0) {
+    pull.value = 0
+    return
+  }
+  e.preventDefault()
+  rawPull = dy
+  pull.value = resist(rawPull)
+}
+function onTouchEnd() {
+  if (touchY0 === null) return
+  touchY0 = null
+  pullDragging.value = false
+  if (pull.value >= PULL_TRIGGER) goFromPull()
+  else pull.value = 0
+}
+let wheelRaw = 0
+let wheelTimer = null
+function onWheel(e) {
+  if (e.deltaY <= 0) return
+  e.preventDefault()
+  pullDragging.value = true
+  wheelRaw += e.deltaY
+  pull.value = resist(wheelRaw)
+  if (pull.value >= PULL_TRIGGER) {
+    goFromPull()
+    return
+  }
+  clearTimeout(wheelTimer)
+  wheelTimer = setTimeout(() => {
+    wheelRaw = 0
+    pullDragging.value = false
+    pull.value = 0
+  }, 260)
+}
+function onKey(e) {
+  if (['ArrowDown', 'PageDown', ' '].includes(e.key) && !e.target.closest?.('input, textarea, button, a')) {
+    e.preventDefault()
+    goFromPull()
+  }
+}
+onMounted(() => {
+  window.addEventListener('touchstart', onTouchStart, { passive: true })
+  window.addEventListener('touchmove', onTouchMove, { passive: false })
+  window.addEventListener('touchend', onTouchEnd)
+  window.addEventListener('touchcancel', onTouchEnd)
+  window.addEventListener('wheel', onWheel, { passive: false })
+  window.addEventListener('keydown', onKey)
+})
+onUnmounted(() => {
+  window.removeEventListener('touchstart', onTouchStart)
+  window.removeEventListener('touchmove', onTouchMove)
+  window.removeEventListener('touchend', onTouchEnd)
+  window.removeEventListener('touchcancel', onTouchEnd)
+  window.removeEventListener('wheel', onWheel)
+  window.removeEventListener('keydown', onKey)
+  clearTimeout(wheelTimer)
+})
+
 /* ------------------------------------------------------------------ */
 /* Utilitaires                                                          */
 /* ------------------------------------------------------------------ */
@@ -546,7 +642,7 @@ onUnmounted(() => {
       <img class="tv-hero-photo" src="/images/hero-tennly3.webp" alt="" fetchpriority="high" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
-      <div class="tv-hero-content">
+      <div class="tv-hero-content" :style="pullStyle">
         <h1 class="tv-hero-title" v-reveal="80">Chaque <b>victoire</b> de <b>tennis</b> prédite grâce aux <b>données</b> réelles</h1>
 
         <div class="tv-hero-actions" v-reveal="200">
@@ -571,9 +667,18 @@ onUnmounted(() => {
             </svg>
           </button>
         </div>
+
+        <!-- Glisser / faire défiler vers le bas = ouvrir le tableau des matchs -->
+        <div class="tv-pull" :class="{ ready: pullReady }" aria-hidden="true">
+          <span class="tv-pull-ring" :style="{ '--p': pullProgress }"></span>
+          <span>{{ pullReady ? 'Relâche pour voir les matchs' : 'Glisse pour voir les matchs' }}</span>
+        </div>
       </div>
     </section>
 
+    <!-- 17/11/2026 : l'accueil se limite au hero. Les sections ci-dessous
+         sont gardées dans le code mais plus affichées (SHOW_HOME_SECTIONS). -->
+    <template v-if="SHOW_HOME_SECTIONS">
     <!-- ================= TOURNOIS COUVERTS ================= -->
     <section class="vf-covered-sec">
       <div class="vf-covered">
@@ -848,6 +953,7 @@ onUnmounted(() => {
         <p>© 2026 Tennly. Tous droits réservés.</p>
       </div>
     </footer>
+    </template>
   </div>
 </template>
 
@@ -3878,5 +3984,46 @@ onUnmounted(() => {
 }
 .tv-hero-cta:hover .tv-hero-arrow {
   transform: translate(2px, -2px);
+}
+
+/* Accueil = un seul écran (17/11/2026) + indicateur "glisse pour voir les matchs". */
+.tv-hero {
+  height: 100svh;
+  min-height: 0;
+}
+.tv-pull {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.6);
+  transition: color 0.2s ease;
+}
+.tv-pull.ready {
+  color: var(--tn-lime);
+}
+.tv-pull-ring {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(var(--tn-lime) calc(var(--p, 0) * 360deg), rgba(255, 255, 255, 0.18) 0);
+  -webkit-mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+  mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+  animation: tvPullHint 1.8s ease-in-out infinite;
+}
+@keyframes tvPullHint {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-pull-ring {
+    animation: none;
+  }
 }
 </style>

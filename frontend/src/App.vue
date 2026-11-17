@@ -177,6 +177,15 @@ onMounted(() => {
   <main>
     <RouterView />
   </main>
+  <!-- Liens légaux (17/11/2026) : l'accueil n'a plus de pied de page, ils
+       restent donc accessibles depuis toutes les autres pages. -->
+  <footer v-if="route.name !== 'home'" class="site-footer">
+    <RouterLink :to="{ name: 'legal-notice' }">Mentions légales</RouterLink>
+    <RouterLink :to="{ name: 'privacy' }">Confidentialité</RouterLink>
+    <RouterLink :to="{ name: 'cgu' }">CGU</RouterLink>
+    <RouterLink :to="{ name: 'cgv' }">CGV</RouterLink>
+    <span>© 2026 Tennly</span>
+  </footer>
 </template>
 
 <style scoped>
@@ -490,5 +499,18 @@ main {
 .mobile-nav-leave-to {
   opacity: 0;
   transform: translateY(-8px);
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  padding: 28px 20px 36px;
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.site-footer a:hover {
+  color: var(--ink);
 }
 </style>
