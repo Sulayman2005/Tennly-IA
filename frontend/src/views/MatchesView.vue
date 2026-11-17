@@ -653,4 +653,56 @@ const listSub = computed(() => {
   background:
     linear-gradient(180deg, rgba(7, 21, 45, 0.25) 0%, rgba(7, 21, 45, 0.05) 30%, rgba(7, 21, 45, 0.55) 70%, rgba(7, 21, 45, 0.85) 100%);
 }
+
+/* En-tête photo plus compact (17/11/2026) : il prenait trop de place. */
+.ml-hero {
+  min-height: 0;
+  padding: 12px 12px 14px;
+  border-radius: 28px;
+}
+.ml-round {
+  width: 40px;
+  height: 40px;
+}
+.ml-round svg {
+  width: 18px;
+  height: 18px;
+}
+.ml-hero-title {
+  margin-top: 26px;
+  padding: 0 4px 10px;
+}
+.ml-hero-title h1 {
+  font-size: 22px;
+}
+.ml-hero-title span {
+  font-size: 13px;
+}
+.ml-days {
+  gap: 5px;
+}
+.ml-day {
+  gap: 4px;
+  padding: 8px 0 12px;
+}
+.ml-day span {
+  font-size: 11px;
+}
+.ml-day b {
+  font-size: 15px;
+}
+.ml-day i {
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+}
+@media (min-width: 900px) {
+  .ml-hero {
+    min-height: 0;
+    padding: 16px 18px 18px;
+  }
+  .ml-hero-title {
+    margin-top: 40px;
+  }
+}
 </style>
