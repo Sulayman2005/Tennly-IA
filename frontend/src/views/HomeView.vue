@@ -3767,4 +3767,39 @@ onUnmounted(() => {
       #07152d 100%
     );
 }
+
+/* Texte du hero remis en bas (17/11/2026) : le dégradé bleu nuit -> blanc ne
+   pousse plus le contenu du hero ; il est porté par le haut de la section
+   suivante ("ATP · WTA · Grands Chelems"). */
+.tv-hero,
+.tv-hero {
+  padding-bottom: 28px;
+}
+.tv-hero::after {
+  display: none;
+}
+@media (min-width: 900px) {
+  .tv-hero {
+    padding-bottom: 64px;
+  }
+}
+.vf-covered-sec {
+  padding-top: 300px;
+  background: linear-gradient(
+    180deg,
+    #07152d 0px,
+    #0c2148 40px,
+    #1d3466 80px,
+    #2a4478 115px,
+    #4a64a0 155px,
+    #7a90c0 195px,
+    #aebde0 235px,
+    #d6dff0 270px,
+    #eef2f9 300px,
+    #ffffff 340px
+  );
+}
+.vf-covered-sec .vf-covered {
+  margin-top: 0;
+}
 </style>
