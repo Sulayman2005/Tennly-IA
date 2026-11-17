@@ -792,4 +792,22 @@ const listSub = computed(() => {
     animation: none;
   }
 }
+
+/* Logos seuls, sans pastille blanche (17/11/2026). */
+.ml-comps-track {
+  gap: 34px;
+  align-items: center;
+}
+.ml-comp {
+  width: auto;
+  height: 44px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ml-comp img {
+  height: 30px;
+  max-width: 80px;
+}
 </style>
