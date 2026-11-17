@@ -585,65 +585,6 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- ================= 3. VIDÉO DE DÉMO (téléphone juste sous le hero, comme Visifoot) ================= -->
-    <section class="vf-section vf-phone-sec vf-phone-sec--hero">
-      <div class="vf-wrap vf-phone-grid vf-phone-grid--solo">
-        <div class="vf-phone-stage" v-reveal="120">
-          <span
-            v-for="(l, i) in floatingLogos"
-            :key="l.label"
-            class="vf-float"
-            :class="'vf-float-' + (i + 1)"
-            aria-hidden="true"
-          >
-            <b class="tour-mono" :class="l.cls">
-              <img :src="l.logo" alt="" class="tour-mono-img" :class="{ 'is-full': l.logoFull }" />
-            </b>
-          </span>
-
-          <div class="vf-phone" aria-hidden="true">
-            <div class="vf-phone-notch"></div>
-            <div class="vf-phone-screen vf-phone-screen--video">
-              <video
-                v-if="!reduceMotion"
-                class="vf-phone-video"
-                src="/videos/demo-tennly-phone.mp4?v=4"
-                poster="/images/demo-tennly-phone-poster.png?v=3"
-                autoplay
-                muted
-                loop
-                playsinline
-              ></video>
-              <img
-                v-else
-                class="vf-phone-video"
-                src="/images/demo-tennly-phone-poster.png?v=3"
-                alt="Démo Tennly : choisir un match, lancer l'analyse et voir le résultat."
-              />
-            </div>
-          </div>
-
-          <div v-if="featured" class="vf-toast" aria-hidden="true">
-            <i class="vf-live"></i>
-            <span>
-              <b>Analyse prête</b>
-              {{ featured.prediction.favoritePlayer.fullName.split(' ').at(-1) }} favori ·
-              {{ Math.round(featured.prediction.probabilityFavorite * 100) }} %
-            </span>
-          </div>
-        </div>
-
-        <div class="vf-phone-copy">
-          <p class="vf-kicker vf-center" v-reveal><i class="vf-live" aria-hidden="true"></i>Analyse prête</p>
-          <h2 class="vf-h2" v-reveal="60">Des analyses IA pour anticiper <span>chaque match.</span></h2>
-          <p class="vf-lead" v-reveal="120">
-            Probabilités, facteurs clés et radar des forces en présence : de quoi comprendre comment un match peut se
-            dérouler avant le premier échange.
-          </p>
-        </div>
-      </div>
-    </section>
-
     <!-- ================= TOURNOIS COUVERTS ================= -->
     <section class="vf-covered-sec">
       <div class="vf-covered">
