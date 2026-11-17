@@ -245,11 +245,9 @@ const listSub = computed(() => {
         </button>
       </div>
 
-      <div class="ml-head">
-        <div>
-          <h2>{{ listTitle }}</h2>
-          <p>{{ listSub }}</p>
-        </div>
+      <!-- Titre "Tous les tournois" + nombre de matchs retirés (17/11/2026, sur
+           demande) ; seul le bouton "En direct" reste, s'il y a des matchs en cours. -->
+      <div v-if="liveCount" class="ml-head ml-head--live">
         <button v-if="liveCount" type="button" class="ml-live" :class="{ on: liveOnly }" @click="liveOnly = !liveOnly">
           <i aria-hidden="true"></i>En direct · {{ liveCount }}
         </button>
@@ -715,5 +713,13 @@ const listSub = computed(() => {
   .ml-hero-title {
     margin-top: 90px;
   }
+}
+
+.ml-head--live {
+  justify-content: flex-end;
+  margin: 18px 4px 4px;
+}
+.ml-panel {
+  margin-top: 18px;
 }
 </style>
