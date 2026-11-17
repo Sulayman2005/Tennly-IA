@@ -17,6 +17,7 @@ import NewsView from '@/views/NewsView.vue'
 import PlayerListView from '@/views/PlayerListView.vue'
 import PlayerProfileView from '@/views/PlayerProfileView.vue'
 import TournamentDetailView from '@/views/TournamentDetailView.vue'
+import CompetitionView from '@/views/CompetitionView.vue'
 import CguView from '@/views/legal/CguView.vue'
 import CgvView from '@/views/legal/CgvView.vue'
 import LegalNoticeView from '@/views/legal/LegalNoticeView.vue'
@@ -60,6 +61,7 @@ const router = createRouter({
     // (ex. "Roland-Garros"), vue-router encode/décode ce segment de route
     // automatiquement — voir TournamentDetailView.vue pour l'appel API
     // correspondant (encodeURIComponent explicite côté fetch).
+    { path: '/competitions/:slug', name: 'competition', component: CompetitionView, meta: { title: 'Compétition | Tennly', description: 'Matchs à venir et derniers résultats de cette compétition sur Tennly.' } },
     { path: '/tournois/:name', name: 'tournament-detail', component: TournamentDetailView, props: true, meta: { title: 'Tournoi | Tennly', description: 'Matchs, joueurs et dates de ce tournoi sur Tennly.' } },
     { path: '/inscription', name: 'inscription', component: ConnexionView, meta: { title: 'Inscription | Tennly', description: 'Crée ton compte Tennly et choisis ta formule.' } },
     // "Mon compte" (profil, abonnement, mot de passe) — jusqu'ici cette route

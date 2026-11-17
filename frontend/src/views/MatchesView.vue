@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import MatchCard from '@/components/MatchCard.vue'
 
@@ -80,12 +80,12 @@ function openMatch(match) {
 // ------------------------------------------------------------------
 // Bandeau des compétitions couvertes (17/11/2026) : logos en gris qui défilent.
 const COMPETITIONS = [
-  { label: 'Circuit ATP', logo: '/logos/mono/atp.png' },
-  { label: 'Circuit WTA', logo: '/logos/mono/wta.png' },
-  { label: 'Australian Open', logo: '/logos/mono/ao.png' },
-  { label: 'Roland-Garros', logo: '/logos/mono/rg.png' },
-  { label: 'Wimbledon', logo: '/logos/mono/wm.png' },
-  { label: 'US Open', logo: '/logos/mono/us.png' },
+  { label: 'Circuit ATP', logo: '/logos/mono/atp.png', slug: 'atp' },
+  { label: 'Circuit WTA', logo: '/logos/mono/wta.png', slug: 'wta' },
+  { label: 'Australian Open', logo: '/logos/mono/ao.png', slug: 'ao' },
+  { label: 'Roland-Garros', logo: '/logos/mono/rg.png', slug: 'rg' },
+  { label: 'Wimbledon', logo: '/logos/mono/wm.png', slug: 'wm' },
+  { label: 'US Open', logo: '/logos/mono/us.png', slug: 'us' },
 ]
 const searchQuery = ref('')
 const searchOpen = ref(false)
@@ -234,9 +234,17 @@ const listSub = computed(() => {
       <!-- Compétitions couvertes : logos monochromes qui défilent lentement -->
       <div class="ml-comps" aria-label="Compétitions analysées par Tennly">
         <div class="ml-comps-track">
-          <span v-for="(c, i) in [...COMPETITIONS, ...COMPETITIONS]" :key="c.label + i" class="ml-comp" :aria-hidden="i >= COMPETITIONS.length ? 'true' : null">
-            <img :src="c.logo" :alt="i >= COMPETITIONS.length ? '' : c.label" loading="lazy" />
-          </span>
+          <RouterLink
+            v-for="(c, i) in [...COMPETITIONS, ...COMPETITIONS]"
+            :key="c.label + i"
+            :to="{ name: 'competition', params: { slug: c.slug } }"
+            class="ml-comp"
+            :aria-label="c.label"
+            :aria-hidden="i >= COMPETITIONS.length ? 'true' : null"
+            :tabindex="i >= COMPETITIONS.length ? -1 : null"
+          >
+            <img :src="c.logo" alt="" loading="lazy" />
+          </RouterLink>
         </div>
       </div>
 
@@ -755,7 +763,7 @@ const listSub = computed(() => {
   display: flex;
   gap: 12px;
   width: max-content;
-  animation: mlComps 34s linear infinite;
+  animation: mlComps 24s linear infinite;
 }
 .ml-comps:hover .ml-comps-track {
   animation-play-state: paused;
@@ -809,5 +817,13 @@ const listSub = computed(() => {
 .ml-comp img {
   height: 30px;
   max-width: 80px;
+}
+.ml-comp {
+  cursor: pointer;
+}
+.ml-comp:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 4px;
+  border-radius: 8px;
 }
 </style>
