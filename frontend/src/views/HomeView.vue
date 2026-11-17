@@ -41,19 +41,29 @@ const SHOW_HOME_SECTIONS = false
 // des matchs, avec une "résistance" : le contenu ne monte qu'un peu, de
 // moins en moins, et il faut tirer assez loin pour déclencher.
 // ------------------------------------------------------------------
-const PULL_TRIGGER = 90 // px "ressentis" (après résistance) pour déclencher (~190 px de doigt)
+const PULL_TRIGGER = 80 // px "ressentis" (après résistance) pour déclencher (~280 px de doigt)
 const pull = ref(0)
 const pullProgress = computed(() => Math.min(1, pull.value / PULL_TRIGGER))
 const pullReady = computed(() => pull.value >= PULL_TRIGGER)
 const pullStyle = computed(() => ({
   transform: pull.value ? `translateY(${-pull.value}px)` : null,
-  transition: pullDragging.value ? 'none' : 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
+  transition: pullDragging.value ? 'none' : 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)',
+}))
+// La photo suit aussi le geste, plus lentement et en se réduisant un peu.
+// (propriétés translate/scale séparées : elles s'ajoutent au transform déjà
+// posé en CSS sur la photo, mobile comme ordinateur)
+const pullPhotoStyle = computed(() => ({
+  translate: pull.value ? `0 ${-pull.value * 0.35}px` : null,
+  scale: pull.value ? String(1 - pull.value / 1400) : null,
+  transition: pullDragging.value ? 'none' : 'translate 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), scale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)',
 }))
 const pullDragging = ref(false)
 let pullNavigating = false
 // Résistance : plus on tire, moins ça avance.
 function resist(raw) {
-  return 170 * (1 - Math.exp(-raw / 260))
+  // Résistance forte (17/11/2026) : le doigt doit aller bien plus loin que le
+  // contenu, qui plafonne vers 110 px -> effet "élastique" nettement ressenti.
+  return 110 * (1 - Math.exp(-raw / 210))
 }
 // Retour haptique : Android via navigator.vibrate ; iPhone (Safari iOS 18+),
 // qui ne gère pas vibrate, via un clic sur un interrupteur caché <input switch>
@@ -658,7 +668,7 @@ onUnmounted(() => {
          puis un rond (balle) + une pilule blanche pour lancer l'analyse.
          L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
     <section class="tv-hero">
-      <img class="tv-hero-photo" src="/images/hero-tennly3.webp" alt="" fetchpriority="high" />
+      <img class="tv-hero-photo" src="/images/hero-tennly3.webp" alt="" fetchpriority="high" :style="pullPhotoStyle" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content" :style="pullStyle">
@@ -666,7 +676,7 @@ onUnmounted(() => {
 
         <div class="tv-hero-actions" v-reveal="200">
           <button type="button" class="vf-cta tv-hero-cta" :class="{ launching }" @click="goToMatches">
-            <span>Start</span>
+            <span>START</span>
             <svg class="tv-hero-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>
             <svg class="vf-ball" viewBox="0 0 64 64" aria-hidden="true">
               <defs>
@@ -4052,5 +4062,13 @@ onUnmounted(() => {
   overflow: hidden;
   opacity: 0;
   pointer-events: none;
+}
+
+/* Titre un peu plus petit + bouton START en majuscules (17/11/2026). */
+.tv-hero-title {
+  font-size: clamp(29px, 8vw, 54px);
+}
+.vf-cta.tv-hero-cta {
+  letter-spacing: 0.08em;
 }
 </style>
