@@ -55,6 +55,21 @@ let pullNavigating = false
 function resist(raw) {
   return 170 * (1 - Math.exp(-raw / 260))
 }
+// Retour haptique : Android via navigator.vibrate ; iPhone (Safari iOS 18+),
+// qui ne gère pas vibrate, via un clic sur un interrupteur caché <input switch>
+// qui déclenche le petit retour haptique du système.
+const hapticLabel = ref(null)
+let hapticDone = false
+function haptic() {
+  if (hapticDone) return
+  hapticDone = true
+  try {
+    if (navigator.vibrate) navigator.vibrate(18)
+    else hapticLabel.value?.click()
+  } catch {
+    /* pas de vibration possible : on ignore */
+  }
+}
 function goFromPull() {
   if (pullNavigating) return
   pullNavigating = true
@@ -66,6 +81,7 @@ function onTouchStart(e) {
   if (e.touches.length !== 1) return
   touchY0 = e.touches[0].clientY
   rawPull = 0
+  hapticDone = false
   pullDragging.value = true
 }
 function onTouchMove(e) {
@@ -78,6 +94,8 @@ function onTouchMove(e) {
   e.preventDefault()
   rawPull = dy
   pull.value = resist(rawPull)
+  if (pull.value >= PULL_TRIGGER) haptic()
+  else hapticDone = false
 }
 function onTouchEnd() {
   if (touchY0 === null) return
@@ -95,6 +113,7 @@ function onWheel(e) {
   wheelRaw += e.deltaY
   pull.value = resist(wheelRaw)
   if (pull.value >= PULL_TRIGGER) {
+    haptic()
     goFromPull()
     return
   }
@@ -668,11 +687,9 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <!-- Glisser / faire défiler vers le bas = ouvrir le tableau des matchs -->
-        <div class="tv-pull" :class="{ ready: pullReady }" aria-hidden="true">
-          <span class="tv-pull-ring" :style="{ '--p': pullProgress }"></span>
-          <span>{{ pullReady ? 'Relâche pour voir les matchs' : 'Glisse pour voir les matchs' }}</span>
-        </div>
+        <!-- Vibration au moment où le glissement déclenche (iPhone : astuce de
+             l'interrupteur iOS 18, invisible ; Android : navigator.vibrate). -->
+        <label ref="hapticLabel" class="tv-haptic" aria-hidden="true"><input type="checkbox" switch tabindex="-1" /></label>
       </div>
     </section>
 
@@ -4025,5 +4042,15 @@ onUnmounted(() => {
   .tv-pull-ring {
     animation: none;
   }
+}
+
+/* Interrupteur caché qui sert uniquement au retour haptique sur iPhone. */
+.tv-haptic {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 </style>
