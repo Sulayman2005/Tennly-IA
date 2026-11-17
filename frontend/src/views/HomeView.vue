@@ -543,7 +543,7 @@ onUnmounted(() => {
          puis un rond (balle) + une pilule blanche pour lancer l'analyse.
          L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
     <section class="tv-hero">
-      <img class="tv-hero-photo" src="/images/hero-motion-navy.jpg" alt="" fetchpriority="high" />
+      <img class="tv-hero-photo" src="/images/hero-player.webp" alt="" fetchpriority="high" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content">
@@ -3598,5 +3598,43 @@ onUnmounted(() => {
   color: #07152d;
   font-weight: 600;
   box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+}
+
+/* Fond du hero en dégradé de couleur (17/11/2026) au lieu d'une image : la
+   joueuse est détourée (PNG/WebP transparent) et posée sur ce dégradé, donc
+   plus de "cadre" de photo visible. */
+.tv-hero {
+  background:
+    radial-gradient(60% 42% at 50% 38%, rgba(52, 86, 170, 0.55), transparent 72%),
+    radial-gradient(28% 20% at 88% 52%, rgba(182, 255, 39, 0.16), transparent 75%),
+    radial-gradient(30% 22% at 10% 34%, rgba(130, 144, 168, 0.22), transparent 75%),
+    radial-gradient(70% 40% at 50% 100%, rgba(29, 52, 102, 0.9), transparent 70%),
+    linear-gradient(180deg, #07152d 0%, #0b1f44 48%, #07152d 100%);
+}
+.tv-hero-photo {
+  top: 60px;
+  width: 128%;
+  max-width: 760px;
+  height: auto;
+  object-fit: contain;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 90%, transparent 100%);
+}
+@media (min-width: 900px) {
+  .tv-hero {
+    background:
+      radial-gradient(40% 50% at 72% 40%, rgba(52, 86, 170, 0.55), transparent 72%),
+      radial-gradient(18% 22% at 92% 58%, rgba(182, 255, 39, 0.14), transparent 75%),
+      linear-gradient(180deg, #07152d 0%, #0b1f44 55%, #07152d 100%);
+  }
+  .tv-hero-photo {
+    top: 40px;
+    left: auto;
+    right: 4%;
+    width: auto;
+    height: 92%;
+    max-width: none;
+    transform: none;
+  }
 }
 </style>
