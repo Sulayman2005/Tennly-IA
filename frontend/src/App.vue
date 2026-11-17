@@ -218,23 +218,21 @@ onMounted(() => {
   background: #fff;
 }
 
-/* Accueil (17/11/2026, style Apple) : header clair et translucide, collant,
-   texte foncé ; logo "Tennly" centré en mobile. */
+/* Accueil (17/11/2026) : header transparent posé sur la photo bleu nuit,
+   texte blanc, logo "Tennly" centré en mobile ; il défile avec la page. */
 .topbar.topbar--home {
-  background: #fff;
-  border-bottom-color: rgba(0, 0, 0, 0.06);
+  position: relative;
+  background: transparent;
+  border-bottom-color: transparent;
   backdrop-filter: none;
 }
 .topbar--home .logo,
 .topbar--home nav,
 .topbar--home .cta-mini {
-  color: #1d1d1f;
-}
-.topbar--home nav a:hover {
-  color: #000;
+  color: #fff;
 }
 .topbar--home .menu-toggle span {
-  background: #1d1d1f;
+  background: #fff;
 }
 @media (max-width: 860px) {
   .topbar.topbar--home {

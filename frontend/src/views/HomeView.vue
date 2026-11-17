@@ -543,7 +543,7 @@ onUnmounted(() => {
          puis un rond (balle) + une pilule blanche pour lancer l'analyse.
          L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
     <section class="tv-hero">
-      <img class="tv-hero-photo" src="/images/hero-motion-white.jpg" alt="" fetchpriority="high" />
+      <img class="tv-hero-photo" src="/images/hero-motion-navy.jpg" alt="" fetchpriority="high" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content">
@@ -551,20 +551,14 @@ onUnmounted(() => {
 
         <div class="tv-hero-actions" v-reveal="200">
           <button type="button" class="tv-hero-round" aria-label="Lancer l'analyse" @click="goToMatches">
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <defs>
-                <radialGradient id="tbG40" cx="36%" cy="30%" r="78%">
-                  <stop offset="0" stop-color="#f3ff85" />
-                  <stop offset="0.55" stop-color="#cdee2f" />
-                  <stop offset="1" stop-color="#8fb414" />
-                </radialGradient>
-                <clipPath id="tbC40"><circle cx="32" cy="32" r="29" /></clipPath>
-              </defs>
-              <circle cx="32" cy="32" r="29" fill="url(#tbG40)" />
-              <g clip-path="url(#tbC40)" fill="none" stroke="#fbfff0" stroke-width="3.4" stroke-linecap="round">
-                <path d="M5 12 C 27 22, 27 42, 5 52" />
-                <path d="M59 12 C 37 22, 37 42, 59 52" />
-              </g>
+            <svg class="tv-player" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="37" cy="11" r="5.2" class="fill" />
+              <path d="M35 19 L27 36" />
+              <path d="M27 36 L17 44 L9 42" />
+              <path d="M27 36 L36 46 L33 57" />
+              <path d="M34 22 L45 25 L50 19" />
+              <path d="M33 22 L23 27" />
+              <ellipse cx="54.5" cy="13" rx="5" ry="6.2" transform="rotate(35 54.5 13)" />
             </svg>
           </button>
           <button type="button" class="vf-cta tv-hero-cta" :class="{ launching }" @click="goToMatches">
@@ -3545,5 +3539,64 @@ onUnmounted(() => {
 .vf-factor-icon {
   background: var(--tn-navy);
   color: var(--tn-lime);
+}
+
+/* =====================================================================
+   HERO bleu nuit "copie de la maquette" (17/11/2026) : fond #07152D, photo
+   en mouvement, titre blanc, rond en verre (joueur) + pilule blanche.
+   Le reste de la page garde le fond blanc.
+   ===================================================================== */
+.vf {
+  margin-top: -63px;
+}
+@media (min-width: 861px) {
+  .vf {
+    margin-top: -74px;
+  }
+}
+.tv-hero {
+  min-height: min(100svh, 880px);
+  padding-top: 96px;
+  background: #07152d;
+}
+.tv-hero-fade {
+  background:
+    linear-gradient(180deg, rgba(7, 21, 45, 0.6) 0%, rgba(7, 21, 45, 0) 14%),
+    linear-gradient(0deg, #07152d 0%, rgba(7, 21, 45, 0.9) 18%, rgba(7, 21, 45, 0) 46%);
+}
+.tv-hero-title {
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+}
+.tv-hero-round {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.06) 70%);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 14px 30px -12px rgba(0, 0, 0, 0.6);
+}
+.tv-player {
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tv-player .fill {
+  fill: #fff;
+  stroke: none;
+}
+.tv-player ellipse {
+  stroke-width: 2.4;
+}
+.vf-cta.tv-hero-cta {
+  background: #fff;
+  color: #07152d;
+  font-weight: 600;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
 }
 </style>
