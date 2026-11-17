@@ -45,7 +45,7 @@ watch(
   (name) => {
     document.documentElement.classList.toggle('is-home', name === 'home')
     // Couleur de la barre du navigateur (Safari iPhone) : bleu nuit sur l'accueil, blanc ailleurs.
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', name === 'home' ? '#07152d' : '#ffffff')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', name === 'home' ? '#030f23' : '#ffffff')
   },
   { immediate: true },
 )

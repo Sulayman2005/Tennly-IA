@@ -543,7 +543,7 @@ onUnmounted(() => {
          puis un rond (balle) + une pilule blanche pour lancer l'analyse.
          L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
     <section class="tv-hero">
-      <img class="tv-hero-photo" src="/images/hero-tennly-cut.webp" alt="" fetchpriority="high" />
+      <img class="tv-hero-photo" src="/images/hero-tennly3.webp" alt="" fetchpriority="high" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content">
@@ -3801,5 +3801,55 @@ onUnmounted(() => {
 }
 .vf-covered-sec .vf-covered {
   margin-top: 0;
+}
+
+/* Image finale du hero (17/11/2026) : elle a déjà son propre fond bleu marine
+   (#030f23 sur les bords). Le hero prend exactement cette couleur pour que
+   l'image se fonde sans aucun bord visible. */
+.tv-hero {
+  background: #030f23;
+}
+.tv-hero-photo {
+  top: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 620px;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%);
+}
+.tv-hero-fade {
+  background: linear-gradient(0deg, #030f23 0%, rgba(3, 15, 35, 0.85) 14%, rgba(3, 15, 35, 0) 36%);
+}
+@media (min-width: 900px) {
+  .tv-hero-photo {
+    left: auto;
+    right: 3%;
+    width: auto;
+    max-width: none;
+    height: 100%;
+    object-fit: fill;
+    transform: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 86%, transparent 100%);
+  }
+}
+.vf-covered-sec {
+  background: linear-gradient(
+    180deg,
+    #030f23 0px,
+    #0c2148 50px,
+    #1d3466 90px,
+    #2a4478 120px,
+    #4a64a0 160px,
+    #7a90c0 198px,
+    #aebde0 236px,
+    #d6dff0 270px,
+    #eef2f9 300px,
+    #ffffff 340px
+  );
 }
 </style>

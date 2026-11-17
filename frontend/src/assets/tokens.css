@@ -123,5 +123,5 @@ a {
    et rebond du défilement), à la place du vert foncé. Classe posée par App.vue. */
 html.is-home,
 html.is-home body {
-  background: #07152d;
+  background: #030f23;
 }
