@@ -589,9 +589,9 @@ onMounted(async () => {
           <span v-else>{{ initials(match.playerA.fullName) }}</span>
         </div>
 
-        <div class="vx-name vx-name--a" :class="{ long: lastName(match.playerA).length > 8 }">{{ lastName(match.playerA) }}</div>
+        <div class="vx-name vx-name--a" :style="{ '--len': Math.max(lastName(match.playerA).length, 5) }">{{ lastName(match.playerA) }}</div>
         <div class="vx-vs">VS</div>
-        <div class="vx-name vx-name--b" :class="{ long: lastName(match.playerB).length > 8 }">{{ lastName(match.playerB) }}</div>
+        <div class="vx-name vx-name--b" :style="{ '--len': Math.max(lastName(match.playerB).length, 5) }">{{ lastName(match.playerB) }}</div>
 
         <div class="vx-photo vx-photo--b" aria-hidden="true">
           <img v-if="showPhoto(match.playerB)" :src="match.playerB.photoUrl" alt="" @error="onPhotoError(match.playerB.id)" />
@@ -2768,4 +2768,27 @@ h3 {
 @keyframes vxReveal { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @keyframes vxStamp { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: none; } }
 @keyframes vxDraw { to { stroke-dashoffset: 0; } }
+
+/* Affiche versus : correctifs (17/11/2026) — les noms s'adaptent à la largeur
+   disponible (nom long = police plus petite) et les photos remplissent bien
+   leur cadre. */
+.vx {
+  container-type: inline-size;
+  box-shadow: 0 30px 60px -32px rgba(7, 21, 45, 0.4);
+}
+.vx-name,
+.vx-name.long {
+  font-size: min(14cqw, calc(118cqw / var(--len, 7)));
+}
+.vx-name--b {
+  font-size: min(14cqw, calc(76cqw / var(--len, 7)));
+}
+.vx-photo img {
+  position: absolute;
+  inset: 0;
+}
+.vx-photo span {
+  position: relative;
+  font-size: 22cqw;
+}
 </style>

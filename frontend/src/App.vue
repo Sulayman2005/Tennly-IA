@@ -36,12 +36,17 @@ watch(
 // HomeView.vue) : le header suit, pour ne pas laisser une barre blanche
 // au-dessus d'un hero sombre. Toutes les autres pages gardent le header clair.
 // Thème sombre sur toutes les pages (comme la page d'accueil).
-const isDarkPage = computed(() => true)
+// Header sombre seulement sur l'accueil (hero bleu nuit) ; clair partout ailleurs (17/11/2026).
+const isDarkPage = computed(() => route.name === 'home')
 
 // Accueil : fond de page blanc (voir html.is-home dans tokens.css).
 watch(
   () => route.name,
-  (name) => document.documentElement.classList.toggle('is-home', name === 'home'),
+  (name) => {
+    document.documentElement.classList.toggle('is-home', name === 'home')
+    // Couleur de la barre du navigateur (Safari iPhone) : bleu nuit sur l'accueil, blanc ailleurs.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', name === 'home' ? '#07152d' : '#ffffff')
+  },
   { immediate: true },
 )
 
@@ -183,8 +188,9 @@ onMounted(() => {
   border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   z-index: 20;
 }
 

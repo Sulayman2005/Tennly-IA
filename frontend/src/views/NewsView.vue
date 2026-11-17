@@ -392,7 +392,7 @@ const vReveal = {
   text-wrap: balance;
 }
 .page-head h1 .accent {
-  background: linear-gradient(90deg, var(--green), #1f8a6b);
+  background: linear-gradient(90deg, var(--green), #3b63b8);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

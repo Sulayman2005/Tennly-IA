@@ -598,4 +598,41 @@ const listSub = computed(() => {
     animation: none;
   }
 }
+
+/* Style Apple clair (17/11/2026) : fond gris très clair, puces blanches,
+   panneau de matchs blanc ; seule la carte photo du haut reste foncée. */
+.ml {
+  background: var(--bg);
+  color: var(--ink);
+}
+.ml-chip {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(7, 21, 45, 0.06), inset 0 0 0 1px rgba(7, 21, 45, 0.07);
+}
+.ml-chip:hover {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(7, 21, 45, 0.06), inset 0 0 0 1px rgba(7, 21, 45, 0.18);
+}
+.ml-chip.active {
+  background: var(--navy);
+  color: #fff;
+  box-shadow: none;
+}
+.ml-head h2 {
+  color: var(--ink);
+}
+.ml-head p {
+  color: var(--grey);
+}
+.ml-live.on {
+  outline-color: var(--navy);
+}
+.ml-panel {
+  background: transparent;
+  padding: 0;
+}
+.ml-hero {
+  color: #fff;
+}
 </style>

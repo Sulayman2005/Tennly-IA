@@ -390,7 +390,7 @@ const filteredPlayers = computed(() => {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--lime);
+  color: var(--ink);
 }
 .page-head h1 {
   margin: 0;
