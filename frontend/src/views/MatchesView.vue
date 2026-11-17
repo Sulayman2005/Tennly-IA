@@ -78,6 +78,15 @@ function openMatch(match) {
 // Refonte 17/11/2026 (maquette "Scores & Schedules") : jours en pastilles,
 // tournois en puces, bouton "En direct", recherche dans une loupe.
 // ------------------------------------------------------------------
+// Bandeau des compétitions couvertes (17/11/2026) : logos en gris qui défilent.
+const COMPETITIONS = [
+  { label: 'Circuit ATP', logo: '/logos/mono/atp.png' },
+  { label: 'Circuit WTA', logo: '/logos/mono/wta.png' },
+  { label: 'Australian Open', logo: '/logos/mono/ao.png' },
+  { label: 'Roland-Garros', logo: '/logos/mono/rg.png' },
+  { label: 'Wimbledon', logo: '/logos/mono/wm.png' },
+  { label: 'US Open', logo: '/logos/mono/us.png' },
+]
 const searchQuery = ref('')
 const searchOpen = ref(false)
 function normalizeSearch(str) {
@@ -221,6 +230,15 @@ const listSub = computed(() => {
           </button>
         </div>
       </header>
+
+      <!-- Compétitions couvertes : logos monochromes qui défilent lentement -->
+      <div class="ml-comps" aria-label="Compétitions analysées par Tennly">
+        <div class="ml-comps-track">
+          <span v-for="(c, i) in [...COMPETITIONS, ...COMPETITIONS]" :key="c.label + i" class="ml-comp" :aria-hidden="i >= COMPETITIONS.length ? 'true' : null">
+            <img :src="c.logo" :alt="i >= COMPETITIONS.length ? '' : c.label" loading="lazy" />
+          </span>
+        </div>
+      </div>
 
       <!-- Puces tournois -->
       <div class="ml-chips" role="tablist" aria-label="Filtrer par tournoi">
@@ -721,5 +739,57 @@ const listSub = computed(() => {
 }
 .ml-panel {
   margin-top: 18px;
+}
+
+/* Bandeau des compétitions (17/11/2026) : logos gris sur pastilles blanches,
+   défilement lent et continu, pause au survol. */
+.ml-comps {
+  position: relative;
+  overflow: hidden;
+  margin: 16px -14px 0;
+  padding: 4px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+.ml-comps-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  animation: mlComps 34s linear infinite;
+}
+.ml-comps:hover .ml-comps-track {
+  animation-play-state: paused;
+}
+.ml-comp {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 52px;
+  overflow: hidden;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(7, 21, 45, 0.05), inset 0 0 0 1px rgba(7, 21, 45, 0.06);
+}
+.ml-comp img {
+  display: block;
+  width: auto;
+  height: 30px;
+  max-width: 66px;
+  object-fit: contain;
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+.ml-comp:hover img {
+  opacity: 0.9;
+}
+@keyframes mlComps {
+  to { transform: translateX(calc(-50% - 6px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-comps-track {
+    animation: none;
+  }
 }
 </style>
