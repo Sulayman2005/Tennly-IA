@@ -527,7 +527,12 @@ function afterVersusIntro() {
     // match pas encore joué, où le pronostic LUI-MÊME est le contenu à
     // vendre et mérite l'invitation immédiate (comportement d'origine,
     // inchangé ici).
-    showUnlockPopup.value = true
+    // 17/11/2026 (sur demande explicite "quand on analyse un match je veux
+    // qu'on soit directement renvoyé sur la page de paiement") : on ouvre
+    // directement le popup de paiement (PaywallModal) au lieu de passer
+    // d'abord par l'annonce "Débloque l'analyse complète" (showUnlockPopup,
+    // gardée dans le template mais plus ouverte automatiquement).
+    paywallOpen.value = true
   }
 }
 
@@ -917,7 +922,7 @@ onMounted(async () => {
            public), cette carte repliée est donc l'affichage normal et
            principal, pas un simple repli. -->
       <div v-else-if="forbidden" class="unlock-inline">
-        <button type="button" class="unlock-inline-btn" @click="showUnlockPopup = true">
+        <button type="button" class="unlock-inline-btn" @click="paywallOpen = true">
           <span class="unlock-inline-icon">🔒</span> Débloquer l'analyse complète
         </button>
       </div>
