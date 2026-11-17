@@ -48,6 +48,14 @@ final class CheckoutSessionController extends AbstractController
         // un accès immédiat (art. L221-28 13° du Code de la consommation). On
         // revalide ici même si le frontend a déjà la case à cocher : un appel
         // direct à cette API ne doit jamais pouvoir la contourner.
+        // Formule pas encore reliée à un plan Whop (VIP / Ultra VIP tant que
+        // leurs produits ne sont pas créés côté Whop, voir
+        // Version20261117100000) : refus clair plutôt qu'une erreur Whop.
+        if (null === $plan->getWhopPlanId()) {
+            return $this->json([
+                'detail' => 'Cette formule arrive très bientôt. En attendant, tu peux choisir la formule Classique.',
+            ], Response::HTTP_CONFLICT);
+        }
         if (true !== ($payload['withdrawalWaiverAccepted'] ?? null)) {
             return $this->json([
                 'detail' => 'Tu dois confirmer renoncer à ton droit de rétractation pour un accès immédiat avant de continuer.',
