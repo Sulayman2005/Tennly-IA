@@ -705,4 +705,15 @@ const listSub = computed(() => {
     margin-top: 40px;
   }
 }
+
+/* En-tête un peu plus haut (17/11/2026) : plus de photo AU-DESSUS du titre,
+   le bas (jours) ne bouge pas — place gardée sous la carte pour des sponsors. */
+.ml-hero-title {
+  margin-top: 70px;
+}
+@media (min-width: 900px) {
+  .ml-hero-title {
+    margin-top: 90px;
+  }
+}
 </style>
