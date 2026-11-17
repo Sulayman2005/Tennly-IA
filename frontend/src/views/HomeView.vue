@@ -543,7 +543,7 @@ onUnmounted(() => {
          puis un rond (balle) + une pilule blanche pour lancer l'analyse.
          L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
     <section class="tv-hero">
-      <img class="tv-hero-photo" src="/images/hero-motion.jpg" alt="" fetchpriority="high" />
+      <img class="tv-hero-photo" src="/images/hero-motion-white.jpg" alt="" fetchpriority="high" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content">
@@ -954,7 +954,7 @@ onUnmounted(() => {
   right: 50%;
   margin-left: -50vw;
   margin-right: -50vw;
-  margin-top: -1px;
+  margin-top: 0;
   overflow: hidden;
   /* Fond uni pour toute la page (comme Visifoot) : une seule couleur, aucune bande ni dégradé. */
   background: var(--vf-bg);
@@ -2392,17 +2392,7 @@ onUnmounted(() => {
   font-weight: 800;
 }
 /* ===================== HERO "affiche" (17/11/2026) ===================== */
-/* La page remonte sous le header (transparent sur l'accueil, voir App.vue) pour
-   que la photo commence tout en haut de l'écran. Hauteur du header : 63 px en
-   mobile, 74 px au-delà de 860 px. */
-.vf {
-  margin-top: -63px;
-}
-@media (min-width: 861px) {
-  .vf {
-    margin-top: -74px;
-  }
-}
+
 .tv-hero {
   position: relative;
   isolation: isolate;
@@ -3343,5 +3333,140 @@ onUnmounted(() => {
     filter: none;
     transition: none;
   }
+}
+
+/* =====================================================================
+   THÈME CLAIR "style Apple" (17/11/2026)
+   Fond blanc, texte quasi noir, gris Apple pour les cartes, titres en
+   Inter serré (plus d'Anton en majuscules), boutons noirs. Bloc
+   volontairement regroupé ici pour pouvoir l'ajuster ou le retirer d'un coup.
+   ===================================================================== */
+.vf {
+  --vf-bg: #ffffff;
+  --vf-bg2: #f5f5f7;
+  --vf-card: #f5f5f7;
+  --vf-card-hi: #ececf0;
+  --vf-line: rgba(0, 0, 0, 0.08);
+  --vf-ink: #1d1d1f;
+  --vf-mute: #6e6e73;
+  --vf-lime: #2f8f2f;
+  --vf-teal: #1f9d57;
+  --vf-display: 'Inter', -apple-system, 'SF Pro Display', system-ui, sans-serif;
+  background: #fff;
+  color: #1d1d1f;
+  -webkit-font-smoothing: antialiased;
+}
+.vf-h1,
+.vf-h2,
+.vf-versus,
+.vf-covered-title,
+.vf-proba-cell b {
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.035em;
+}
+.vf-h2 {
+  font-size: clamp(32px, 7.4vw, 56px);
+  line-height: 1.06;
+}
+.vf-h2 span,
+.vf-h1 span,
+.vf-covered-title em {
+  background: linear-gradient(90deg, #1f9d57, #7cc417);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.vf-kicker {
+  color: #1f9d57;
+  font-family: 'Inter', system-ui, sans-serif;
+  letter-spacing: 0.08em;
+}
+.vf-lead {
+  color: var(--vf-mute);
+}
+/* Boutons pleins : noirs, texte blanc (comme les boutons Apple). */
+.vf-btn,
+.vf-cta,
+.vf-search-go,
+.vf-news-badge {
+  background: #1d1d1f;
+  color: #fff;
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.45);
+}
+.vf-cta:hover,
+.vf-btn:hover {
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.5);
+}
+.vf-news-more,
+.vf-news-read,
+.vf-faq-a a {
+  color: #1f9d57;
+}
+.vf-news-hero,
+.vf-news-slide {
+  border-color: transparent;
+  box-shadow: 0 24px 50px -28px rgba(0, 0, 0, 0.35);
+}
+.vf-factor,
+.vf-faq-item {
+  border-color: transparent;
+}
+.vf-footer p {
+  color: var(--vf-mute);
+}
+/* Hero (plus besoin de passer sous le header : il est clair et collant) */
+.tv-hero {
+  min-height: min(calc(100svh - 63px), 800px);
+  padding-top: 24px;
+  background: #fff;
+}
+.tv-hero-fade {
+  background: linear-gradient(0deg, #fff 0%, rgba(255, 255, 255, 0.94) 16%, rgba(255, 255, 255, 0) 44%);
+}
+.tv-hero-title {
+  color: #1d1d1f;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-transform: none;
+  text-shadow: none;
+}
+.tv-hero-round {
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #f5f5f7;
+  backdrop-filter: none;
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.35);
+}
+.vf-cta.tv-hero-cta {
+  background: #1d1d1f;
+  color: #fff;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+}
+.vf-cta.tv-hero-cta:hover {
+  box-shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.6);
+}
+.vf-versus {
+  color: #1d1d1f;
+}
+.vf-news-hero-title,
+.vf-nums-title {
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: -0.03em;
+}
+.vf-nums-title {
+  color: #fff;
+}
+.vf-faq-item.open {
+  border-color: rgba(31, 157, 87, 0.35);
+}
+.vf-toast {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45);
+}
+.vf-toast b {
+  color: #1d1d1f;
 }
 </style>
