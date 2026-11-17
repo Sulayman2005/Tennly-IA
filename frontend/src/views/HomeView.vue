@@ -543,7 +543,7 @@ onUnmounted(() => {
          puis un rond (balle) + une pilule blanche pour lancer l'analyse.
          L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
     <section class="tv-hero">
-      <img class="tv-hero-photo" src="/images/hero-tennly.webp?v=2" alt="" fetchpriority="high" />
+      <img class="tv-hero-photo" src="/images/hero-tennly-cut.webp" alt="" fetchpriority="high" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content">
@@ -3680,6 +3680,33 @@ onUnmounted(() => {
     height: 100%;
     object-fit: fill;
     transform: none;
+  }
+}
+
+/* Hero : dégradé de couleur (17/11/2026, v2). Le joueur est détouré avec ses
+   traînées de flou (WebP transparent) et posé directement sur le dégradé. */
+.tv-hero {
+  background:
+    radial-gradient(62% 40% at 50% 36%, rgba(46, 78, 160, 0.6), transparent 72%),
+    radial-gradient(30% 20% at 90% 30%, rgba(182, 255, 39, 0.18), transparent 75%),
+    radial-gradient(32% 22% at 8% 26%, rgba(130, 144, 168, 0.26), transparent 75%),
+    radial-gradient(80% 36% at 50% 104%, rgba(29, 52, 102, 0.95), transparent 70%),
+    linear-gradient(180deg, #07152d 0%, #0c2148 50%, #07152d 100%);
+}
+.tv-hero-photo {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.tv-hero-fade {
+  background: linear-gradient(0deg, #07152d 0%, rgba(7, 21, 45, 0.7) 14%, rgba(7, 21, 45, 0) 36%);
+}
+@media (min-width: 900px) {
+  .tv-hero {
+    background:
+      radial-gradient(38% 52% at 74% 42%, rgba(46, 78, 160, 0.6), transparent 72%),
+      radial-gradient(16% 22% at 92% 26%, rgba(182, 255, 39, 0.16), transparent 75%),
+      radial-gradient(30% 30% at 20% 30%, rgba(130, 144, 168, 0.16), transparent 75%),
+      linear-gradient(180deg, #07152d 0%, #0c2148 55%, #07152d 100%);
   }
 }
 </style>
