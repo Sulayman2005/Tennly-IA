@@ -34,7 +34,14 @@ async function loadMatches({ silent = false } = {}) {
     error.value = null
   }
   try {
-    const nowIso = new Date().toISOString()
+    // (17/11/2026) Matchs "à venir" depuis le début de la fenêtre de 7 jours
+    // (il y a 3 jours, minuit) et plus seulement à partir de maintenant : un
+    // match d'aujourd'hui dont l'heure est passée mais dont le résultat n'est
+    // pas encore importé restait sinon invisible (ni "à venir", ni "terminé").
+    const since = new Date()
+    since.setHours(0, 0, 0, 0)
+    since.setDate(since.getDate() - 3)
+    const nowIso = since.toISOString()
     const [liveData, upcoming, finishedData] = await Promise.all([
       api.get('/api/tennis_matches?status=live&order[scheduledAt]=asc&itemsPerPage=50'),
       fetchAllPages(`?status=scheduled&scheduledAt[strictly_after]=${encodeURIComponent(nowIso)}&order[scheduledAt]=asc&order[id]=asc&itemsPerPage=50`),
@@ -44,7 +51,8 @@ async function loadMatches({ silent = false } = {}) {
     const rest = finishedData['hydra:member'] ?? finishedData['member'] ?? finishedData
     matches.value = [...live, ...upcoming, ...rest]
     error.value = null
-    autoPickDay()
+    // (17/11/2026) On reste toujours sur aujourd'hui, même sans match ce jour-là :
+    // sauter automatiquement sur un autre jour faisait croire que la date était fausse.
   } catch (e) {
     if (!silent) error.value = e
   } finally {
