@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Couleur de la barre du navigateur sur mobile (17/11/2026) : bleu nuit Tennly. -->
     <meta name="theme-color" content="#ffffff" />
+    <!-- Couleur de barre correcte dès le premier affichage (17/11/2026) : sur
+         l'accueil, bleu nuit tout de suite, sans attendre que l'appli démarre
+         (sinon Safari affichait parfois la barre en blanc sur l'accueil). -->
+    <script>
+      if (location.pathname === '/') {
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#030f23')
+        document.documentElement.classList.add('is-home')
+      }
+    </script>
     <title>Tennly — L'analyse tennis par IA</title>
     <!-- SEO (13/10/2026, avant lancement) : description + Open Graph/Twitter
          Card par défaut, repris dans chaque page via useHead() (voir
