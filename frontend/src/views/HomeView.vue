@@ -3717,4 +3717,54 @@ onUnmounted(() => {
     height: 200px;
   }
 }
+
+/* Dégradés plus doux (17/11/2026) : transitions plus longues et progressives
+   (paliers bleutés, pas de bande grise) pour qu'on ne voie plus la démarcation. */
+.tv-hero {
+  padding-bottom: 230px;
+}
+.tv-hero::after {
+  height: 380px;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 21, 45, 0) 0%,
+    rgba(12, 33, 72, 0.35) 14%,
+    rgba(29, 52, 102, 0.7) 26%,
+    #2a4478 36%,
+    #4a64a0 46%,
+    #7a90c0 56%,
+    #aebde0 66%,
+    #d6dff0 76%,
+    #eef2f9 86%,
+    #ffffff 100%
+  );
+}
+@media (min-width: 900px) {
+  .tv-hero {
+    padding-bottom: 260px;
+  }
+  .tv-hero::after {
+    height: 420px;
+  }
+}
+.vf-final {
+  padding-top: 240px;
+  background:
+    radial-gradient(60% 40% at 50% 66%, rgba(46, 78, 160, 0.5), transparent 72%),
+    radial-gradient(26% 20% at 90% 80%, rgba(182, 255, 39, 0.14), transparent 75%),
+    radial-gradient(30% 22% at 8% 74%, rgba(130, 144, 168, 0.2), transparent 75%),
+    linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #eef2f9 7%,
+      #d6dff0 13%,
+      #aebde0 19%,
+      #7a90c0 25%,
+      #4a64a0 31%,
+      #2a4478 37%,
+      #142a5c 45%,
+      #0c2148 60%,
+      #07152d 100%
+    );
+}
 </style>
