@@ -543,7 +543,7 @@ onUnmounted(() => {
          puis un rond (balle) + une pilule blanche pour lancer l'analyse.
          L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
     <section class="tv-hero">
-      <img class="tv-hero-photo" src="/images/hero-player.webp" alt="" fetchpriority="high" />
+      <img class="tv-hero-photo" src="/images/hero-tennly.webp" alt="" fetchpriority="high" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content">
@@ -3634,6 +3634,51 @@ onUnmounted(() => {
     width: auto;
     height: 92%;
     max-width: none;
+    transform: none;
+  }
+}
+
+/* Image du hero générée pour Tennly (17/11/2026) : joueur fictif en mouvement
+   sur fond bleu nuit. Elle remplit le haut, puis se fond dans un dégradé qui
+   rejoint le bleu nuit de la palette (#07152D). */
+.tv-hero {
+  background: linear-gradient(180deg, #010818 0%, #020b1f 55%, #07152d 100%);
+}
+.tv-hero-photo {
+  top: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 640px;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 0%;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 98%);
+  mask-image: linear-gradient(180deg, #000 70%, transparent 98%);
+}
+.tv-hero-fade {
+  background: linear-gradient(0deg, #07152d 0%, rgba(7, 21, 45, 0.85) 16%, rgba(7, 21, 45, 0) 40%);
+}
+@media (min-width: 641px) {
+  .tv-hero-photo {
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%),
+      linear-gradient(180deg, #000 70%, transparent 98%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%),
+      linear-gradient(180deg, #000 70%, transparent 98%);
+    mask-composite: intersect;
+  }
+}
+@media (min-width: 900px) {
+  .tv-hero-photo {
+    left: auto;
+    right: 4%;
+    width: auto;
+    max-width: none;
+    height: 100%;
+    object-fit: fill;
     transform: none;
   }
 }
