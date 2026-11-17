@@ -66,7 +66,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <header class="topbar" :class="{ 'topbar--dark': isDarkPage }">
+  <header class="topbar" :class="{ 'topbar--dark': isDarkPage, 'topbar--home': route.name === 'home' && !mobileMenuOpen }">
     <RouterLink to="/" class="logo">
       <!-- Logo remplacé le 17/09/2026 (demande directe du CEO) : nouvelle
            icône "balle de tennis" fournie telle quelle, à la place de
@@ -215,6 +215,26 @@ onMounted(() => {
 }
 .topbar--dark .menu-toggle span {
   background: #fff;
+}
+
+/* Accueil (17/11/2026, nouveau design) : header transparent posé sur la photo,
+   logo "Tennly" centré en mobile ; il défile avec la page (pas collant). */
+.topbar.topbar--home {
+  position: relative;
+  background: transparent;
+  border-bottom-color: transparent;
+  backdrop-filter: none;
+}
+@media (max-width: 860px) {
+  .topbar.topbar--home {
+    justify-content: center;
+  }
+  .topbar--home .menu-toggle {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
 }
 
 .logo {

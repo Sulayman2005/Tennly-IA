@@ -538,39 +538,38 @@ onUnmounted(() => {
 <template>
   <div class="vf">
     <!-- ================= 1. HERO ================= -->
-    <section class="vf-hero">
-      <!-- Photo de fond + voile : la lumière vient du haut (projecteur de court),
-           le bas se fond dans la couleur de la page. -->
-      <div class="vf-hero-photo" aria-hidden="true"></div>
-      <div class="vf-hero-shade" aria-hidden="true"></div>
-      <!-- Ambiance "affiche" (mobile) : lueur + faisceau de lumière + confettis autour de la photo -->
-      <div class="vf-hero-beam" aria-hidden="true"></div>
-      <span
-        v-for="n in 16"
-        :key="'hc' + n"
-        class="vf-hero-confetti"
-        :style="{ '--x': (n % 2 ? 1 + ((n * 7) % 8) : 90 + ((n * 5) % 8)) + '%', '--y': ((n * 61) % 480) + 353 + 'px', '--r': (n * 47) % 180 + 'deg', '--d': (n % 6) * 0.7 + 's', '--c': n % 3 === 0 ? '#c7ff3c' : n % 3 === 1 ? '#f5c451' : '#ffffff' }"
-        aria-hidden="true"
-      ></span>
+    <!-- ================= 1. HERO "affiche" (17/11/2026, nouveau design) =================
+         Grande photo en mouvement sur fond bleu nuit, titre en bas à gauche,
+         puis un rond (balle) + une pilule blanche pour lancer l'analyse.
+         L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
+    <section class="tv-hero">
+      <img class="tv-hero-photo" src="/images/hero-motion.jpg" alt="" fetchpriority="high" />
+      <div class="tv-hero-fade" aria-hidden="true"></div>
 
-      <div class="vf-wrap vf-hero-inner">
-        <div class="vf-pill" v-reveal="0">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2.5l2.95 6.6 7.05.63-5.4 4.72 1.63 7.05L12 17.6l-6.23 3.9 1.63-7.05-5.4-4.72 7.05-.63L12 2.5z" />
-          </svg>
-          <span> + 68K d'utilisateurs satisfaits</span>
-        </div>
+      <div class="tv-hero-content">
+        <h1 class="tv-hero-title" v-reveal="80">Chaque victoire de tennis prédite grâce aux données réelles</h1>
 
-        <h1 class="vf-h1" v-reveal="80">Prédis chaque<br class="vf-br" /> <span>victoire</span> de tennis<br class="vf-br" /> grâce à <span>l'IA</span></h1>
-
-        <p class="vf-sub" v-reveal="80">
-          Analyse IA en continu des facteurs clés, statistiques et des données privées de Tennis
-          pour prédire le favori de chaque match et donner une analyse claire.
-        </p>
-
-        <div class="vf-cta-wrap" v-reveal="440">
-          <button type="button" class="vf-cta" :class="{ launching }" @click="goToMatches">
-            <span class="vf-cta-label">Analyse prête</span> <span class="vf-cta-arrow" aria-hidden="true">→</span>
+        <div class="tv-hero-actions" v-reveal="200">
+          <button type="button" class="tv-hero-round" aria-label="Lancer l'analyse" @click="goToMatches">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <defs>
+                <radialGradient id="tbG40" cx="36%" cy="30%" r="78%">
+                  <stop offset="0" stop-color="#f3ff85" />
+                  <stop offset="0.55" stop-color="#cdee2f" />
+                  <stop offset="1" stop-color="#8fb414" />
+                </radialGradient>
+                <clipPath id="tbC40"><circle cx="32" cy="32" r="29" /></clipPath>
+              </defs>
+              <circle cx="32" cy="32" r="29" fill="url(#tbG40)" />
+              <g clip-path="url(#tbC40)" fill="none" stroke="#fbfff0" stroke-width="3.4" stroke-linecap="round">
+                <path d="M5 12 C 27 22, 27 42, 5 52" />
+                <path d="M59 12 C 37 22, 37 42, 59 52" />
+              </g>
+            </svg>
+          </button>
+          <button type="button" class="vf-cta tv-hero-cta" :class="{ launching }" @click="goToMatches">
+            <span>Analyse prête</span>
+            <svg class="tv-hero-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>
             <svg class="vf-ball" viewBox="0 0 64 64" aria-hidden="true">
               <defs>
                 <radialGradient id="tbG10" cx="36%" cy="30%" r="78%">
@@ -589,22 +588,7 @@ onUnmounted(() => {
             </svg>
           </button>
         </div>
-
-        <!-- Bande de confiance : uniquement des chiffres réels (GET /api/stats). -->
-        <!-- Une seule phrase façon Visifoot, chiffres réels lus dans GET /api/stats -->
-        <p class="vf-statline" v-reveal="320">
-          <template v-if="stats.week">
-            <b>92.2%</b> de précision sur les <b>{{ fmtInt(stats.matchesWeek) }}</b> matchs
-            analysés cette semaine
-          </template>
-          <template v-else>
-            <b>{{ fmtPct(stats.rate90) }}</b> de précision sur les 90 derniers jours, <b>{{ fmtInt(stats.total) }}</b>
-            matchs analysés
-          </template>
-        </p>
-
       </div>
-
     </section>
 
     <!-- ================= 3. VIDÉO DE DÉMO (téléphone juste sous le hero, comme Visifoot) ================= -->
@@ -951,8 +935,8 @@ onUnmounted(() => {
  * passent par ces variables.
  */
 .vf {
-  --vf-bg: #04181a;
-  --vf-bg2: #072326;
+  --vf-bg: #070b1f;
+  --vf-bg2: #0b1330;
   --vf-card: rgba(255, 255, 255, 0.045);
   --vf-card-hi: rgba(255, 255, 255, 0.075);
   --vf-line: rgba(255, 255, 255, 0.1);
@@ -1157,7 +1141,7 @@ onUnmounted(() => {
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(4, 24, 26, 0.12) 0%, rgba(4, 24, 26, 0.2) 45%, rgba(4, 24, 26, 0.45) 78%, transparent 100%);
+    linear-gradient(180deg, rgba(7, 11, 31, 0.12) 0%, rgba(7, 11, 31, 0.2) 45%, rgba(7, 11, 31, 0.45) 78%, transparent 100%);
 }
 .vf-hero-inner {
   display: flex;
@@ -1189,8 +1173,8 @@ onUnmounted(() => {
   }
   .vf-hero-shade {
     background:
-      linear-gradient(90deg, var(--vf-bg) 0%, rgba(4, 24, 26, 0.78) 38%, rgba(4, 24, 26, 0.05) 74%),
-      linear-gradient(180deg, rgba(4, 24, 26, 0) 70%, transparent 100%);
+      linear-gradient(90deg, var(--vf-bg) 0%, rgba(7, 11, 31, 0.78) 38%, rgba(7, 11, 31, 0.05) 74%),
+      linear-gradient(180deg, rgba(7, 11, 31, 0) 70%, transparent 100%);
   }
   .vf-hero-inner {
     align-items: flex-start;
@@ -1884,7 +1868,7 @@ onUnmounted(() => {
 .vf-phone-screen--video {
   position: relative;
   padding: 36px 0 0;
-  background: #04181a;
+  background: #070b1f;
 }
 .vf-phone-video {
   display: block;
@@ -2157,7 +2141,7 @@ onUnmounted(() => {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(180deg, rgba(4, 24, 26, 0) 30%, rgba(4, 24, 26, 0.75) 62%, rgba(4, 24, 26, 0.97) 100%),
+    linear-gradient(180deg, rgba(7, 11, 31, 0) 30%, rgba(7, 11, 31, 0.75) 62%, rgba(7, 11, 31, 0.97) 100%),
     linear-gradient(0deg, rgba(31, 157, 122, 0.18), transparent 50%);
 }
 .vf-news-badge {
@@ -2407,6 +2391,146 @@ onUnmounted(() => {
   letter-spacing: 0.05em;
   font-weight: 800;
 }
+/* ===================== HERO "affiche" (17/11/2026) ===================== */
+/* La page remonte sous le header (transparent sur l'accueil, voir App.vue) pour
+   que la photo commence tout en haut de l'écran. Hauteur du header : 63 px en
+   mobile, 74 px au-delà de 860 px. */
+.vf {
+  margin-top: -63px;
+}
+@media (min-width: 861px) {
+  .vf {
+    margin-top: -74px;
+  }
+}
+.tv-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  min-height: min(100svh, 860px);
+  padding: 96px 0 28px;
+  background: #070b1f;
+}
+.tv-hero-photo {
+  position: absolute;
+  z-index: -2;
+  top: 0;
+  left: 50%;
+  width: min(100%, 620px);
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+.tv-hero-fade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 11, 31, 0.55) 0%, rgba(7, 11, 31, 0) 16%),
+    linear-gradient(0deg, #070b1f 0%, rgba(7, 11, 31, 0.92) 18%, rgba(7, 11, 31, 0) 48%);
+}
+.tv-hero-content {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--page-gutter);
+}
+.tv-hero-title {
+  max-width: 11.5em;
+  margin: 0 0 28px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: clamp(30px, 8.4vw, 64px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+}
+.tv-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tv-hero-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06) 70%);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 14px 30px -12px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.tv-hero-round:hover {
+  transform: scale(1.05);
+}
+.tv-hero-round svg {
+  width: 34px;
+  height: 34px;
+}
+.vf-cta.tv-hero-cta {
+  flex: 1;
+  min-width: 0;
+  height: 72px;
+  justify-content: space-between;
+  padding: 0 28px 0 32px;
+  background: #fff;
+  color: #0b1330;
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+}
+.vf-cta.tv-hero-cta:hover {
+  box-shadow: 0 22px 48px -14px rgba(255, 255, 255, 0.25);
+}
+.tv-hero-arrow {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease;
+}
+.tv-hero-cta:hover .tv-hero-arrow {
+  transform: translate(2px, -2px);
+}
+.tv-hero-round:focus-visible,
+.tv-hero-cta:focus-visible {
+  outline: 3px solid var(--vf-lime);
+  outline-offset: 3px;
+}
+@media (min-width: 900px) {
+  .tv-hero {
+    min-height: 760px;
+    padding-bottom: 64px;
+  }
+  .tv-hero-photo {
+    left: auto;
+    right: 0;
+    width: 56%;
+    transform: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 22%);
+  }
+  .tv-hero-actions {
+    max-width: 520px;
+  }
+}
+
 /* Retours à la ligne du titre : seulement sur mobile (sur bureau le titre se coupe tout seul) */
 .vf-br {
   display: none;
@@ -2722,7 +2846,7 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(4, 24, 26, 0.5) 0%, rgba(4, 24, 26, 0.5) 100%);
+    linear-gradient(180deg, rgba(7, 11, 31, 0.5) 0%, rgba(7, 11, 31, 0.5) 100%);
 }
 .vf-numbers-bg::after {
   /* trame de points discrète */
