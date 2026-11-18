@@ -149,7 +149,7 @@ async function choosePlan() {
             type="button"
             role="radio"
             class="plan"
-            :class="{ selected: selectedCode === p.code }"
+            :class="{ selected: selectedCode === p.code, recommended: Boolean(p.badge) }"
             :aria-checked="selectedCode === p.code"
             @click="selectedCode = p.code; errorMessage = ''"
           >
@@ -472,5 +472,17 @@ async function choosePlan() {
   .modal-body {
     padding: 22px 20px 24px;
   }
+}
+
+/* Formule VIP (recommandée) toujours encadrée en bleu nuit, même quand
+   elle n'est pas sélectionnée (18/11/2026). */
+.plan.recommended {
+  border: 2px solid #07152d;
+  background: linear-gradient(180deg, rgba(7, 21, 45, 0.05), transparent 70%);
+  box-shadow: 0 16px 30px -20px rgba(7, 21, 45, 0.55);
+}
+.plan.recommended .plan-badge {
+  background: #07152d;
+  color: #fff;
 }
 </style>
