@@ -331,22 +331,6 @@ const listSub = computed(() => {
         </div>
       </div>
 
-      <!-- Hommes / Femmes (18/11/2026) -->
-      <div class="ml-seg" role="tablist" aria-label="Circuit">
-        <button
-          v-for="g in GENDERS"
-          :key="g.key"
-          type="button"
-          role="tab"
-          class="ml-seg-btn"
-          :class="{ active: gender === g.key }"
-          :aria-selected="gender === g.key"
-          @click="gender = g.key; selectedTournament = null"
-        >
-          {{ g.label }}
-        </button>
-      </div>
-
       <!-- Puces tournois -->
       <div class="ml-chips" role="tablist" aria-label="Filtrer par tournoi">
         <button
@@ -354,13 +338,24 @@ const listSub = computed(() => {
           class="ml-chip ml-chip--icon"
           :class="{ active: !selectedTournament }"
           aria-label="Tous les tournois"
-          @click="selectedTournament = null; creditOnly = false"
+          @click="selectedTournament = null; creditOnly = false; gender = 'all'"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
         </button>
         <button type="button" class="ml-chip ml-chip--credit" :class="{ active: creditOnly }" @click="creditOnly = !creditOnly">
           <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" /><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></svg>
           Crédit
+        </button>
+        <!-- Hommes / Femmes au même endroit que Crédit (18/11/2026) -->
+        <button
+          v-for="g in GENDERS.filter((x) => x.key !== 'all')"
+          :key="g.key"
+          type="button"
+          class="ml-chip"
+          :class="{ active: gender === g.key }"
+          @click="gender = gender === g.key ? 'all' : g.key; selectedTournament = null"
+        >
+          {{ g.label }}
         </button>
         <button
           v-for="t in tournaments"
