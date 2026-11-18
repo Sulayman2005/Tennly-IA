@@ -3192,10 +3192,10 @@ h3 {
 
 /* Match terminé : favori confirmé en VERT (18/11/2026, demande explicite). */
 .result-pronostic.is-final.confirmed {
-  /* vert clair (18/11/2026) */
-  color: #0f5132;
-  border-color: #a8e6bd;
-  background: #c9f2d6;
+  /* vert clair transparent (18/11/2026) */
+  color: #b8f5cb;
+  border-color: rgba(134, 239, 172, 0.55);
+  background: rgba(74, 222, 128, 0.16);
 }
 /* Critères en clair (18/11/2026) */
 .duel-intro {
