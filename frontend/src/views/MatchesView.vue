@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import MatchCard from '@/components/MatchCard.vue'
+import TIcon from '@/components/ui/TIcon.vue'
 
 const router = useRouter()
 
@@ -178,652 +179,334 @@ const listSub = computed(() => {
     : 'toutes les dates'
   return `${n} match${n > 1 ? 's' : ''} · ${when}`
 })
+// Groupes par tournoi (refonte 18/11/2026) : la liste se lit comme une
+// feuille de tournoi, un en-tête par compétition.
+const groups = computed(() => {
+  const map = new Map()
+  for (const m of filteredMatches.value) {
+    const key = m.tournamentName ?? 'Autres matchs'
+    if (!map.has(key)) map.set(key, { name: key, matches: [] })
+    map.get(key).matches.push(m)
+  }
+  return [...map.values()]
+})
 </script>
 
 <template>
-  <section class="ml">
-    <div class="ml-inner">
-      <!-- En-tête photo : loupe + calendrier, titre, mois, pastilles des jours -->
-      <header class="ml-hero">
-        <img class="ml-hero-img" src="/images/courts-aerial.jpg" alt="" />
-        <div class="ml-hero-shade" aria-hidden="true"></div>
-
-        <div class="ml-hero-top">
-          <button type="button" class="ml-round" :class="{ on: searchOpen }" aria-label="Rechercher un match" @click="searchOpen = !searchOpen">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
-          </button>
-          <button
-            type="button"
-            class="ml-round"
-            :class="{ on: !selectedDay }"
-            :aria-label="selectedDay ? 'Voir toutes les dates' : 'Revenir à aujourd’hui'"
-            @click="toggleAllDates"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
-          </button>
-        </div>
-
-        <div v-if="searchOpen" class="ml-search">
-          <input v-model="searchQuery" type="text" placeholder="Joueur ou tournoi…" aria-label="Rechercher un match" autofocus />
-          <button v-if="searchQuery" type="button" aria-label="Effacer la recherche" @click="searchQuery = ''">✕</button>
-        </div>
-
-        <div class="ml-hero-title">
-          <h1>Tableau des matchs</h1>
-          <span>{{ selectedDay ? monthLabel : 'Toutes les dates' }}</span>
-        </div>
-
-        <div class="ml-days" role="tablist" aria-label="Choisir un jour">
-          <button
-            v-for="d in days"
-            :key="d.key"
-            type="button"
-            role="tab"
-            class="ml-day"
-            :class="{ active: selectedDay === d.key, empty: !countByDay[d.key] }"
-            :aria-selected="selectedDay === d.key"
-            @click="selectedDay = d.key; selectedTournament = null"
-          >
-            <span>{{ d.weekday }}</span>
-            <b>{{ d.num }}</b>
-            <i v-if="countByDay[d.key]" aria-hidden="true"></i>
-          </button>
-        </div>
-      </header>
-
-      <!-- Compétitions couvertes : logos monochromes qui défilent lentement -->
-      <div class="ml-comps" aria-label="Compétitions analysées par Tennly">
-        <div class="ml-comps-track">
-          <RouterLink
-            v-for="(c, i) in [...COMPETITIONS, ...COMPETITIONS]"
-            :key="c.label + i"
-            :to="{ name: 'competition', params: { slug: c.slug } }"
-            class="ml-comp"
-            :aria-label="c.label"
-            :aria-hidden="i >= COMPETITIONS.length ? 'true' : null"
-            :tabindex="i >= COMPETITIONS.length ? -1 : null"
-          >
-            <img :src="c.logo" alt="" loading="lazy" />
-          </RouterLink>
-        </div>
+  <section class="board">
+    <header class="board-head">
+      <div>
+        <h1>Matchs</h1>
+        <p class="board-sub">{{ listSub }}</p>
       </div>
+      <label class="search">
+        <TIcon name="search" />
+        <span class="visually-hidden">Rechercher un joueur ou un tournoi</span>
+        <input v-model="searchQuery" type="search" placeholder="Joueur ou tournoi" />
+      </label>
+    </header>
 
-      <!-- Puces tournois -->
-      <div class="ml-chips" role="tablist" aria-label="Filtrer par tournoi">
-        <button
-          type="button"
-          class="ml-chip ml-chip--icon"
-          :class="{ active: !selectedTournament }"
-          aria-label="Tous les tournois"
-          @click="selectedTournament = null"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
-        </button>
-        <button
-          v-for="t in tournaments"
-          :key="t"
-          type="button"
-          class="ml-chip"
-          :class="{ active: selectedTournament === t }"
-          @click="selectedTournament = selectedTournament === t ? null : t"
-        >
-          {{ t }}
-        </button>
-      </div>
-
-      <!-- Titre "Tous les tournois" + nombre de matchs retirés (17/11/2026, sur
-           demande) ; seul le bouton "En direct" reste, s'il y a des matchs en cours. -->
-      <div v-if="liveCount" class="ml-head ml-head--live">
-        <button v-if="liveCount" type="button" class="ml-live" :class="{ on: liveOnly }" @click="liveOnly = !liveOnly">
-          <i aria-hidden="true"></i>En direct · {{ liveCount }}
-        </button>
-      </div>
-
-      <div class="ml-panel">
-        <div v-if="loading" aria-hidden="true">
-          <div v-for="n in 4" :key="n" class="ml-skeleton"></div>
-        </div>
-        <p v-else-if="error" class="ml-state">Impossible de charger les matchs pour le moment.</p>
-        <p v-else-if="!filteredMatches.length" class="ml-state">
-          {{ searchQuery.trim() ? 'Aucun match ne correspond à ta recherche.' : 'Aucun match ce jour-là.' }}
-          <button v-if="selectedDay" type="button" class="ml-link" @click="selectedDay = null">Voir toutes les dates</button>
-        </p>
-        <div v-else>
-          <div v-for="(match, i) in filteredMatches" :key="match.id" class="ml-item" :style="{ animationDelay: Math.min(i, 10) * 0.05 + 's' }">
-            <MatchCard :match="match" @open="openMatch" />
-          </div>
-        </div>
-      </div>
+    <div class="days" role="tablist" aria-label="Choisir un jour">
+      <button
+        v-for="d in days"
+        :key="d.key"
+        type="button"
+        role="tab"
+        class="day"
+        :class="{ active: selectedDay === d.key, empty: !countByDay[d.key], today: d.isToday }"
+        :aria-selected="selectedDay === d.key"
+        @click="selectedDay = d.key; selectedTournament = null"
+      >
+        <span class="day-name">{{ d.isToday ? 'Auj.' : d.weekday }}</span>
+        <b>{{ d.num }}</b>
+        <span class="day-count">{{ countByDay[d.key] ? `${countByDay[d.key]} m.` : '–' }}</span>
+      </button>
+      <button type="button" role="tab" class="day day--all" :class="{ active: !selectedDay }" :aria-selected="!selectedDay" @click="toggleAllDates">
+        <span class="day-name">Toutes</span>
+        <b>±3 j</b>
+        <span class="day-count">{{ matches.length ? `${matches.length} m.` : '–' }}</span>
+      </button>
     </div>
+
+    <div class="filters">
+      <button v-if="liveCount" type="button" class="filter filter--live" :class="{ on: liveOnly }" :aria-pressed="liveOnly" @click="liveOnly = !liveOnly">
+        En cours · {{ liveCount }}
+      </button>
+      <button type="button" class="filter" :class="{ on: !selectedTournament }" :aria-pressed="!selectedTournament" @click="selectedTournament = null">
+        Tous les tournois
+      </button>
+      <button
+        v-for="t in tournaments"
+        :key="t"
+        type="button"
+        class="filter"
+        :class="{ on: selectedTournament === t }"
+        :aria-pressed="selectedTournament === t"
+        @click="selectedTournament = selectedTournament === t ? null : t"
+      >
+        {{ t }}
+      </button>
+    </div>
+
+    <div class="sheet">
+      <div v-if="loading" aria-label="Chargement des matchs">
+        <div v-for="n in 5" :key="n" class="skeleton"></div>
+      </div>
+      <div v-else-if="error" class="state">
+        <p>Les matchs n'ont pas pu être chargés. Vérifie ta connexion puis réessaie.</p>
+        <button type="button" class="t-btn t-btn--ghost" @click="loadMatches()">Réessayer</button>
+      </div>
+      <div v-else-if="!filteredMatches.length" class="state">
+        <p>{{ searchQuery.trim() ? `Aucun match pour « ${searchQuery.trim()} ».` : 'Aucun match prévu ce jour-là.' }}</p>
+        <button v-if="selectedDay" type="button" class="t-btn t-btn--ghost" @click="selectedDay = null">Voir toutes les dates</button>
+      </div>
+      <template v-else>
+        <section v-for="g in groups" :key="g.name" class="group">
+          <h2 class="group-head">
+            <span>{{ g.name }}</span>
+            <span class="group-count">{{ g.matches.length }} match{{ g.matches.length > 1 ? 's' : '' }}</span>
+          </h2>
+          <MatchCard v-for="match in g.matches" :key="match.id" :match="match" @open="openMatch" />
+        </section>
+      </template>
+    </div>
+
+    <nav class="comps" aria-label="Compétitions">
+      <span>Compétitions</span>
+      <RouterLink v-for="c in COMPETITIONS" :key="c.slug" :to="{ name: 'competition', params: { slug: c.slug } }">{{ c.label }}</RouterLink>
+    </nav>
   </section>
 </template>
 
 <style scoped>
-/* Refonte 17/11/2026 — palette : bleu nuit #07152D, blanc, vert fluo #B6FF27, gris acier #8290A8 */
-.ml {
-  --navy: #07152d;
-  --lime: #b6ff27;
-  --steel: #8290a8;
-  position: relative;
-  width: 100vw;
-  left: 50%;
-  margin-left: -50vw;
-  margin-top: -1px;
-  padding: 18px 0 64px;
-  background: var(--navy);
-  color: #fff;
-  min-height: 100vh;
+.board {
+  padding-top: 40px;
 }
-.ml-inner {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 0 14px;
-}
-.ml-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 34px;
-  padding: 18px 18px 20px;
-  min-height: 330px;
+.board-head {
   display: flex;
-  flex-direction: column;
-}
-.ml-hero-img {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 30%;
-}
-.ml-hero-shade {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, rgba(7, 21, 45, 0.05) 30%, rgba(7, 21, 45, 0.55) 100%);
-}
-.ml-hero-top {
-  display: flex;
+  align-items: flex-end;
   justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
 }
-.ml-round {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(7, 21, 45, 0.35);
-  backdrop-filter: blur(10px);
-  color: #fff;
-  cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+h1 {
+  margin: 0;
+  font-stretch: 70%;
+  font-weight: 850;
+  font-size: var(--fs-4xl);
+  line-height: 0.95;
+  text-transform: uppercase;
 }
-.ml-round:hover {
-  transform: scale(1.05);
+.board-sub {
+  margin: 8px 0 0;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
 }
-.ml-round.on {
-  background: #fff;
-  color: var(--navy);
+.board-sub::first-letter {
+  text-transform: uppercase;
 }
-.ml-round svg,
-.ml-chip--icon svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.ml-search {
+.search {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  padding: 0 16px;
-  height: 48px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
+  width: min(320px, 100%);
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-control);
+  background: var(--sheet);
+  color: var(--ink-3);
 }
-.ml-search input {
+.search:focus-within {
+  outline: 2px solid var(--ink);
+  border-color: var(--ink);
+}
+.search input {
   flex: 1;
   min-width: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 15px;
-  color: var(--navy);
-  outline: none;
-}
-.ml-search button {
-  border: 0;
+  border: none;
   background: none;
-  color: var(--steel);
-  cursor: pointer;
+  outline: none;
+  color: var(--ink);
 }
-.ml-hero-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: auto;
-  padding: 0 4px 14px;
+.search input::placeholder {
+  color: var(--ink-3);
 }
-.ml-hero-title h1 {
-  margin: 0;
-  font-size: clamp(24px, 6.4vw, 34px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.ml-hero-title span {
-  font-size: 14px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
-  white-space: nowrap;
-}
-.ml-days {
+
+.days {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin-top: 28px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-panel);
+  overflow: hidden;
 }
-.ml-day {
-  position: relative;
+.day {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 14px 0 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(10px);
-  color: #fff;
-  font: inherit;
+  gap: 1px;
+  padding: 10px 4px;
+  border: none;
+  border-right: 1px solid var(--rule);
+  background: var(--sheet);
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background-color 0.15s ease;
 }
-.ml-day span {
-  font-size: 12.5px;
-  font-weight: 600;
+.day:last-child {
+  border-right: none;
+}
+.day:hover {
+  background: var(--sunk);
+}
+.day-name {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
   text-transform: capitalize;
 }
-.ml-day b {
-  font-size: 16px;
+.day b {
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+}
+.day-count {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.day.today .day-name {
+  color: var(--ink);
   font-weight: 700;
 }
-.ml-day i {
-  position: absolute;
-  bottom: 6px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--lime);
+.day.empty b {
+  color: var(--ink-3);
 }
-.ml-day.empty {
-  opacity: 0.6;
+.day.active {
+  background: var(--ink);
+  color: var(--paper);
 }
-.ml-day.active {
-  background: #fff;
-  color: var(--navy);
-  opacity: 1;
+.day.active .day-name,
+.day.active .day-count {
+  color: rgba(251, 250, 246, 0.75);
 }
-.ml-day.active i {
-  background: var(--navy);
+.day.active b {
+  color: var(--lime);
 }
-.ml-chips {
+
+.filters {
   display: flex;
-  gap: 10px;
-  margin: 22px -14px 0;
-  padding: 0 14px 4px;
+  gap: 6px;
+  margin-top: 16px;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.ml-chips::-webkit-scrollbar {
-  display: none;
-}
-.ml-chip {
+.filter {
   flex: none;
-  height: 52px;
-  padding: 0 22px;
-  border-radius: 999px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.85);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-.ml-chip:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-.ml-chip.active {
-  background: #fff;
-  color: var(--navy);
-}
-.ml-chip--icon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  padding: 0;
-}
-.ml-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 26px 4px 16px;
-}
-.ml-head h2 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.ml-head p {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: var(--steel);
-  text-transform: none;
-}
-.ml-live {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 22px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--lime);
-  color: var(--navy);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 10px 26px -10px rgba(182, 255, 39, 0.6);
-}
-.ml-live i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #e5484d;
-  animation: mlPulse 1.4s ease-in-out infinite;
-}
-.ml-live.on {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-.ml-panel {
-  padding: 14px 12px 2px;
-  border-radius: 30px;
-  background: #fff;
-  color: var(--navy);
-}
-.ml-item {
-  animation: mlUp 0.45s ease both;
-}
-.ml-skeleton {
-  height: 170px;
-  margin-bottom: 14px;
-  border-radius: 20px;
-  background: linear-gradient(90deg, #eef1f6, #f7f9fc, #eef1f6) 0 0 / 200% 100%;
-  animation: mlShimmer 1.4s linear infinite;
-}
-.ml-state {
-  margin: 0;
-  padding: 30px 12px 40px;
-  text-align: center;
-  color: var(--steel);
-  font-size: 15px;
-}
-.ml-link {
-  display: block;
-  margin: 12px auto 0;
-  border: 0;
-  background: none;
-  color: var(--navy);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: var(--lime);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-.ml-round:focus-visible,
-.ml-day:focus-visible,
-.ml-chip:focus-visible,
-.ml-live:focus-visible {
-  outline: 3px solid var(--lime);
-  outline-offset: 2px;
-}
-@keyframes mlUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes mlShimmer {
-  to { background-position: -200% 0; }
-}
-@keyframes mlPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-@media (min-width: 900px) {
-  .ml {
-    padding-top: 32px;
-  }
-  .ml-hero {
-    min-height: 380px;
-    padding: 24px 26px 26px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ml-item,
-  .ml-skeleton,
-  .ml-live i {
-    animation: none;
-  }
-}
-
-/* Style Apple clair (17/11/2026) : fond gris très clair, puces blanches,
-   panneau de matchs blanc ; seule la carte photo du haut reste foncée. */
-.ml {
-  background: var(--bg);
-  color: var(--ink);
-}
-.ml-chip {
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(7, 21, 45, 0.06), inset 0 0 0 1px rgba(7, 21, 45, 0.07);
-}
-.ml-chip:hover {
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(7, 21, 45, 0.06), inset 0 0 0 1px rgba(7, 21, 45, 0.18);
-}
-.ml-chip.active {
-  background: var(--navy);
-  color: #fff;
-  box-shadow: none;
-}
-.ml-head h2 {
-  color: var(--ink);
-}
-.ml-head p {
-  color: var(--grey);
-}
-.ml-live.on {
-  outline-color: var(--navy);
-}
-.ml-panel {
-  background: transparent;
-  padding: 0;
-}
-.ml-hero {
-  color: #fff;
-}
-
-/* Photo de courts vue du ciel (17/11/2026) : image claire, donc voile bleu nuit
-   un peu plus marqué en bas pour garder le titre et les jours lisibles. */
-.ml-hero-img {
-  object-position: 50% 40%;
-}
-.ml-hero-shade {
-  background:
-    linear-gradient(180deg, rgba(7, 21, 45, 0.25) 0%, rgba(7, 21, 45, 0.05) 30%, rgba(7, 21, 45, 0.55) 70%, rgba(7, 21, 45, 0.85) 100%);
-}
-
-/* En-tête photo plus compact (17/11/2026) : il prenait trop de place. */
-.ml-hero {
-  min-height: 0;
-  padding: 12px 12px 14px;
-  border-radius: 28px;
-}
-.ml-round {
-  width: 40px;
-  height: 40px;
-}
-.ml-round svg {
-  width: 18px;
-  height: 18px;
-}
-.ml-hero-title {
-  margin-top: 26px;
-  padding: 0 4px 10px;
-}
-.ml-hero-title h1 {
-  font-size: 22px;
-}
-.ml-hero-title span {
-  font-size: 13px;
-}
-.ml-days {
-  gap: 5px;
-}
-.ml-day {
-  gap: 4px;
-  padding: 8px 0 12px;
-}
-.ml-day span {
-  font-size: 11px;
-}
-.ml-day b {
-  font-size: 15px;
-}
-.ml-day i {
-  bottom: 4px;
-  width: 4px;
-  height: 4px;
-}
-@media (min-width: 900px) {
-  .ml-hero {
-    min-height: 0;
-    padding: 16px 18px 18px;
-  }
-  .ml-hero-title {
-    margin-top: 40px;
-  }
-}
-
-/* En-tête un peu plus haut (17/11/2026) : plus de photo AU-DESSUS du titre,
-   le bas (jours) ne bouge pas — place gardée sous la carte pour des sponsors. */
-.ml-hero-title {
-  margin-top: 70px;
-}
-@media (min-width: 900px) {
-  .ml-hero-title {
-    margin-top: 90px;
-  }
-}
-
-.ml-head--live {
-  justify-content: flex-end;
-  margin: 18px 4px 4px;
-}
-.ml-panel {
-  margin-top: 18px;
-}
-
-/* Bandeau des compétitions (17/11/2026) : logos gris sur pastilles blanches,
-   défilement lent et continu, pause au survol. */
-.ml-comps {
-  position: relative;
-  overflow: hidden;
-  margin: 16px -14px 0;
-  padding: 4px 0;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
-}
-.ml-comps-track {
-  display: flex;
-  gap: 12px;
-  width: max-content;
-  animation: mlComps 24s linear infinite;
-}
-.ml-comps:hover .ml-comps-track {
-  animation-play-state: paused;
-}
-.ml-comp {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 52px;
-  overflow: hidden;
+  min-height: 34px;
   padding: 0 12px;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(7, 21, 45, 0.05), inset 0 0 0 1px rgba(7, 21, 45, 0.06);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-control);
+  background: transparent;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
 }
-.ml-comp img {
-  display: block;
-  width: auto;
-  height: 30px;
-  max-width: 66px;
-  object-fit: contain;
-  opacity: 0.55;
-  transition: opacity 0.2s ease;
+.filter:hover {
+  background: var(--sunk);
 }
-.ml-comp:hover img {
-  opacity: 0.9;
+.filter.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
-@keyframes mlComps {
-  to { transform: translateX(calc(-50% - 6px)); }
+.filter--live {
+  border-color: var(--ink);
 }
-@media (prefers-reduced-motion: reduce) {
-  .ml-comps-track {
-    animation: none;
-  }
+.filter--live.on {
+  background: var(--lime);
+  color: var(--ink);
 }
 
-/* Logos seuls, sans pastille blanche (17/11/2026). */
-.ml-comps-track {
-  gap: 34px;
-  align-items: center;
+.sheet {
+  margin-top: 28px;
 }
-.ml-comp {
-  width: auto;
-  height: 44px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
+.group + .group {
+  margin-top: 36px;
 }
-.ml-comp img {
-  height: 30px;
-  max-width: 80px;
+.group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--ink);
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: var(--fs-xl);
+  text-transform: uppercase;
 }
-.ml-comp {
-  cursor: pointer;
+.group-count {
+  font-stretch: 100%;
+  font-weight: 500;
+  font-size: var(--fs-sm);
+  text-transform: none;
+  color: var(--ink-3);
 }
-.ml-comp:focus-visible {
-  outline: 2px solid var(--navy);
-  outline-offset: 4px;
-  border-radius: 8px;
+
+.skeleton {
+  height: 72px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--sunk);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.state {
+  padding: 40px 0;
+  border-top: 2px solid var(--ink);
+}
+.state p {
+  margin: 0 0 16px;
+  font-size: var(--fs-lg);
+}
+
+.comps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 56px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-sm);
+}
+.comps span {
+  color: var(--ink-3);
+}
+.comps a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+}
+.comps a:hover {
+  text-decoration-color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .board {
+    padding-top: 28px;
+  }
+  .days {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(58px, 1fr);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
 }
 </style>

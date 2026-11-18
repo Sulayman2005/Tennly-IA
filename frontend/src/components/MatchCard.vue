@@ -1,554 +1,310 @@
 <script setup>
-// 17/11/2026 (nouvelle palette Tennly) : toutes les cartes de match sont en
-// bleu nuit, quelle que soit la surface (la surface reste écrite sur la carte).
-const NAVY_CARD = {
-  '--surface-from': '#07152D',
-  '--surface-to': '#1d3466',
-  '--surface-glow': 'rgba(130, 144, 168, 0.35)',
-  '--surface-shadow': 'rgba(7, 21, 45, 0.45)',
-  '--surface-tint': 'rgba(130, 144, 168, 0.18)',
-}
-import { reactive } from 'vue'
+// Ligne de match « feuille de match » (refonte 18/11/2026) : deux joueurs
+// empilés comme sur un tableau de score, puis le score réel ou la
+// probabilité du favori. Toute la ligne ouvre l'analyse (emit('open')).
+import { computed, reactive } from 'vue'
 import TourBadge from '@/components/TourBadge.vue'
-import { initials, avatarGradient, flagUrl, surfaceCardVars, hasPhoto, surfaceLabel } from '@/utils/playerVisuals'
+import SurfaceTag from '@/components/ui/SurfaceTag.vue'
+import TIcon from '@/components/ui/TIcon.vue'
+import { initials, avatarGradient, flagUrl, hasPhoto } from '@/utils/playerVisuals'
 import { useFreeSampleStore } from '@/stores/freeSample'
 
 const props = defineProps({
   match: { type: Object, required: true },
 })
+const emit = defineEmits(['open'])
 
-// Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
-// match.freeSample (brut) ne veut plus dire "gratuit pour ce visiteur",
-// seulement "éligible au tirage" (un pool, voir TennisMatch::$freeSample
-// côté backend) — le badge doit comparer à l'assignation personnelle du
-// visiteur courant (voir stores/freeSample.js), jamais à ce champ seul.
+// Le match offert est propre à chaque visiteur (voir stores/freeSample.js) :
+// on compare à son assignation, jamais à match.freeSample seul.
 const freeSampleStore = useFreeSampleStore()
 freeSampleStore.fetchFreeSampleMatch()
 
-const emit = defineEmits(['open'])
+const CONFIDENCE = { faible: 'Confiance faible', moyen: 'Confiance moyenne', eleve: 'Confiance élevée' }
 
-const confidenceLabel = {
-  faible: 'Confiance faible',
-  moyen: 'Confiance moyenne',
-  eleve: 'Confiance élevée',
-}
+// confidenceLevel n'est envoyé qu'aux abonnés et admins (groupe match:read:prediction).
+const hasPrediction = computed(() => typeof props.match.prediction?.probabilityFavorite === 'number')
+const isFinished = computed(() => ['finished', 'walkover'].includes(props.match.status))
+const isOffered = computed(() => freeSampleStore.match?.id === props.match.id)
 
 function isFavorite(player) {
   return props.match.prediction?.favoritePlayer?.id === player.id
 }
-
-// Une URL Wikimedia en base ne garantit pas que l'image charge encore
-// (page renommée, fichier supprimé côté Commons) : si <img> déclenche
-// @error, on bascule sur l'avatar initiales pour CE joueur précis plutôt
-// que de laisser un cadre cassé — voir showPhoto() ci-dessous.
-const photoErrored = reactive(new Set())
-function onPhotoError(playerId) {
-  photoErrored.add(playerId)
+function isWinner(player) {
+  return props.match.winner?.id === player.id
 }
+
+const photoErrored = reactive(new Set())
 function showPhoto(player) {
   return hasPhoto(player) && !photoErrored.has(player.id)
 }
 
-// Libellé de statut (11/09/2026, complété le 10/09/2026) : jusqu'ici tout
-// match non 'scheduled' affichait juste "Terminé", y compris un forfait
-// (status 'walkover') — pas faux, mais moins précis que ce qu'on sait déjà
-// côté back (voir MatchStatus.php). 'winner'/'scoreText' sont exposés par
-// l'API depuis le début (Groups 'match:read' sur TennisMatch.php) mais
-// n'ont jamais été affichés nulle part côté frontend : ça n'avait aucun
-// intérêt tant que import_upcoming_matches.py ne les renseignait jamais
-// (voir update_match_results.py, qui vient combler ce trou côté données).
-// Le cas 'live' manquait carrément ici (un match en cours retombait dans
-// le "return 'Terminé'" par défaut — un match toujours en train de se
-// jouer affiché comme terminé) — ajouté explicitement, voir aussi le badge
-// dédié .mc-live dans le template.
-function statusLabel(status) {
-  if (status === 'scheduled') return 'À venir'
-  if (status === 'live') return 'En direct'
-  if (status === 'walkover') return 'Terminé (forfait)'
-  return 'Terminé'
-}
-
-function isWinner(player) {
-  return props.match.winner?.id === player.id
-}
+const timeLabel = computed(() => {
+  const d = new Date(props.match.scheduledAt)
+  return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+})
+const dateLabel = computed(() =>
+  new Date(props.match.scheduledAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
+)
+const statusLabel = computed(() => {
+  const s = props.match.status
+  if (s === 'live') return 'En cours'
+  if (s === 'walkover') return 'Forfait'
+  if (s === 'finished') return 'Terminé'
+  return timeLabel.value
+})
+const favoritePct = computed(() => Math.round((props.match.prediction?.probabilityFavorite ?? 0) * 100))
+const players = computed(() => [props.match.playerA, props.match.playerB])
 </script>
 
 <template>
   <div
     class="match-card"
-    :style="NAVY_CARD"
+    :class="{ 'is-live': match.status === 'live', 'is-done': isFinished }"
     role="link"
     tabindex="0"
     :aria-label="`Voir l'analyse : ${match.playerA.fullName} contre ${match.playerB.fullName}`"
     @click="emit('open', match)"
     @keydown.enter="emit('open', match)"
   >
-    <div class="mc-top">
-      <span class="mc-tag">
-        <TourBadge :tour="match.playerA.tour" on-dark />
-        <!-- Repli (19/09/2026, sur demande explicite) : certains matchs
-             (ex. tours de Coupe Davis) arrivent sans round exploitable côté
-             import — ça affichait un "· ?" moche sur toutes ces cartes.
-             On masque simplement le round quand il est vide ou vaut "?". -->
-        <!-- 13/11/2026 : plus de lien vers le tournoi ni vers les joueurs —
-             toute la carte ouvre l'analyse du match (emit('open')). -->
-        <span class="mc-tournament-link">{{ match.tournamentName }}</span>{{ match.round && match.round !== '?' ? ' · ' + match.round : '' }}
-      </span>
-      <span class="mc-surface">{{ surfaceLabel(match.surface) }}</span>
-      <!-- Badge "En direct" dédié (10/09/2026) : distinct de .mc-status pour
-           qu'un match en cours ressorte visuellement (pastille rouge
-           pulsante, convention universelle du direct) plutôt que de se
-           fondre dans le même texte discret que "Terminé"/"À venir". -->
-      <!-- Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
-           CE match précis reste accessible en analyse complète SEULEMENT
-           s'il est celui assigné au visiteur courant (voir
-           stores/freeSample.js) — ce badge le signale directement dans la
-           liste, avant même d'ouvrir la fiche. -->
-      <span v-if="freeSampleStore.match?.id === match.id" class="mc-free">Analyse gratuite</span>
-      <span v-if="match.status === 'live'" class="mc-live"><i></i>EN DIRECT</span>
-      <span class="mc-time">
-        {{ new Date(match.scheduledAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) }}
-        · <span class="mc-status" :class="{ done: match.status !== 'scheduled' && match.status !== 'live' }">{{ statusLabel(match.status) }}</span>
-      </span>
+    <div class="mc-when">
+      <span class="mc-status">{{ statusLabel }}</span>
+      <span class="mc-date">{{ dateLabel }}</span>
     </div>
-    <div class="mc-body">
-      <div class="mc-player">
-        <div class="mc-avatar" :class="{ 'is-favorite': isFavorite(match.playerA) }" :style="!showPhoto(match.playerA) ? avatarGradient(match.playerA.fullName) : null">
-          <img
-            v-if="showPhoto(match.playerA)"
-            :src="match.playerA.photoUrl"
-            class="mc-photo"
-            alt=""
-            loading="lazy"
-            @error="onPhotoError(match.playerA.id)"
-          />
-          <span v-else class="mc-initials">{{ initials(match.playerA.fullName) }}</span>
-          <img
-            v-if="flagUrl(match.playerA.countryCode)"
-            :src="flagUrl(match.playerA.countryCode)"
-            class="mc-flag"
-            alt=""
-            loading="lazy"
-            @error="$event.target.style.display = 'none'"
-          />
-        </div>
-        <div class="mc-info">
-          <div class="mc-name">
-            <span class="mc-name-link">{{ match.playerA.fullName }}</span>
-            <svg v-if="isWinner(match.playerA)" class="mc-winner-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">
-              <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
-              <path d="M7 12.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </div>
-          <!-- Repli (19/09/2026, sur demande explicite) : certains joueurs
-               n'ont pas de classement ATP/WTA connu (atpWtaRank absent/null,
-               ex. joueurs très peu classés ou tout juste pros) — ça affichait
-               "N° mondial" sans aucun chiffre. -->
-          <div class="mc-rank">{{ match.playerA.atpWtaRank ? `N°${match.playerA.atpWtaRank} mondial` : 'Non classé' }}</div>
-        </div>
-      </div>
-      <div class="mc-vs">VS</div>
-      <div class="mc-player mc-player-right">
-        <div class="mc-info">
-          <div class="mc-name">
-            <svg v-if="isWinner(match.playerB)" class="mc-winner-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">
-              <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
-              <path d="M7 12.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span class="mc-name-link">{{ match.playerB.fullName }}</span>
-          </div>
-          <div class="mc-rank">{{ match.playerB.atpWtaRank ? `N°${match.playerB.atpWtaRank} mondial` : 'Non classé' }}</div>
-        </div>
-        <div class="mc-avatar" :class="{ 'is-favorite': isFavorite(match.playerB) }" :style="!showPhoto(match.playerB) ? avatarGradient(match.playerB.fullName) : null">
-          <img
-            v-if="showPhoto(match.playerB)"
-            :src="match.playerB.photoUrl"
-            class="mc-photo"
-            alt=""
-            loading="lazy"
-            @error="onPhotoError(match.playerB.id)"
-          />
-          <span v-else class="mc-initials">{{ initials(match.playerB.fullName) }}</span>
-          <img
-            v-if="flagUrl(match.playerB.countryCode)"
-            :src="flagUrl(match.playerB.countryCode)"
-            class="mc-flag"
-            alt=""
-            loading="lazy"
-            @error="$event.target.style.display = 'none'"
-          />
-        </div>
+
+    <div class="mc-players">
+      <div
+        v-for="p in players"
+        :key="p.id"
+        class="mc-player"
+        :class="{ 'is-winner': isWinner(p), 'is-loser': isFinished && match.winner && !isWinner(p), 'is-fav': isFavorite(p) }"
+      >
+        <span class="mc-avatar" :style="!showPhoto(p) ? avatarGradient(p.fullName) : null">
+          <img v-if="showPhoto(p)" :src="p.photoUrl" alt="" loading="lazy" @error="photoErrored.add(p.id)" />
+          <template v-else>{{ initials(p.fullName) }}</template>
+        </span>
+        <img
+          v-if="flagUrl(p.countryCode)"
+          :src="flagUrl(p.countryCode)"
+          class="mc-flag"
+          alt=""
+          width="16"
+          height="12"
+          loading="lazy"
+          @error="$event.target.style.display = 'none'"
+        />
+        <span class="mc-name">{{ p.fullName }}</span>
+        <span class="mc-rank">{{ p.atpWtaRank ? `N°${p.atpWtaRank}` : 'NC' }}</span>
+        <TIcon v-if="isWinner(p)" name="check" :size="14" class="mc-won" />
+        <span v-if="isWinner(p)" class="visually-hidden">vainqueur</span>
       </div>
     </div>
-    <!-- Score réel (voir ml-service/update_match_results.py, 11/09/2026) :
-         donnée publique, jamais réservée aux abonnés — contrairement à
-         mc-bottom juste en dessous (confidenceLevel), on ne conditionne pas
-         cet affichage à un quelconque statut d'abonnement. -->
-    <div v-if="match.status !== 'scheduled' && match.scoreText" class="mc-result">
-      <span class="mc-result-score">{{ match.scoreText }}</span>
+
+    <div class="mc-meta">
+      <span class="mc-event">
+        <TourBadge :tour="match.playerA.tour" />
+        {{ match.tournamentName }}<template v-if="match.round && match.round !== '?'"> · {{ match.round }}</template>
+      </span>
+      <SurfaceTag :surface="match.surface" />
     </div>
-    <!-- match.prediction existe pour tout le monde (au moins { id }, voir
-         TennisMatch::$prediction côté backend) mais confidenceLevel n'est
-         présent que pour un ROLE_ADMIN ou un abonné actif (groupe
-         'match:read:prediction', décision produit du 02/09/2026) — d'où le
-         test sur confidenceLevel et non sur match.prediction seul, sinon
-         cette pastille tenterait de s'afficher avec des données absentes
-         pour un non-abonné. -->
-    <div class="mc-bottom" v-if="match.prediction?.confidenceLevel">
-      <span class="mc-confidence">{{ confidenceLabel[match.prediction.confidenceLevel] }}</span>
-      <span class="mc-proba">{{ Math.round(match.prediction.probabilityFavorite * 100) }} % {{ match.prediction.favoritePlayer.fullName.split(' ').at(-1) }} favori</span>
+
+    <div class="mc-end">
+      <span v-if="isFinished && match.scoreText" class="mc-score">{{ match.scoreText }}</span>
+      <template v-else-if="hasPrediction">
+        <span class="mc-proba">
+          <b>{{ favoritePct }} %</b> {{ match.prediction.favoritePlayer.fullName.split(' ').at(-1) }}
+        </span>
+        <span class="mc-confidence">{{ CONFIDENCE[match.prediction.confidenceLevel] }}</span>
+      </template>
+      <span v-else-if="isOffered" class="mc-offered">Analyse offerte</span>
+      <span v-else class="mc-locked"><TIcon name="lock" :size="14" />Abonnés</span>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* Nom de joueur / tournoi : simple texte depuis le 13/11/2026 (plus de liens),
-   un clic n'importe où sur la carte ouvre l'analyse du match. */
-.mc-tournament-link,
-.mc-name-link {
-  color: inherit;
-  text-decoration: none;
-}
-.match-card:focus-visible {
-  outline: 3px solid #c7ff3c;
-  outline-offset: 3px;
-}
-
 .match-card {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background:
-    radial-gradient(130% 160% at 105% -10%, var(--surface-glow) 0%, transparent 55%),
-    linear-gradient(135deg, var(--surface-from), var(--surface-to));
-  color: #fff;
-  border-radius: 20px;
-  padding: 20px 24px;
-  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1.5fr) minmax(0, 1fr) 10rem;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--rule);
   cursor: pointer;
-  transform: translateY(0) scale(1);
-  transition:
-    transform 0.4s var(--ease-premium),
-    box-shadow 0.4s var(--ease-premium),
-    background 0.5s ease;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
-}
-/* Texture "lignes de court" très discrète — donne un peu de matière au
-   dégradé sans jamais gêner la lecture (opacité 6%), plutôt qu'un aplat de
-   couleur totalement plat. */
-.match-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.07;
-  background-image: repeating-linear-gradient(115deg, #fff 0 1.5px, transparent 1.5px 26px);
-  pointer-events: none;
-}
-/* Sweep lumineux au survol : un seul passage, jamais en boucle. */
-.match-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.16) 50%, transparent 58%);
-  transform: translateX(-130%);
-  transition: transform 0.85s ease;
-  pointer-events: none;
+  transition: background-color 0.15s ease;
 }
 .match-card:hover {
-  transform: translateY(-6px) scale(1.012);
-  box-shadow:
-    0 22px 44px -14px var(--surface-shadow),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: var(--sheet);
 }
-.match-card:hover::before {
-  transform: translateX(130%);
-}
-@media (prefers-reduced-motion: reduce) {
-  .match-card,
-  .match-card::before {
-    transition: none;
-  }
+.match-card:focus-visible {
+  outline-offset: -2px;
 }
 
-.mc-top {
-  position: relative;
-  z-index: 2;
+.mc-when {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  font-size: 11px;
-  opacity: 0.78;
-  margin-bottom: 18px;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-sm);
 }
-.mc-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.mc-surface {
+.mc-status {
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 10px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  margin-right: auto;
 }
-/* Badge "En direct" (10/09/2026) : rouge + pastille pulsante, jamais la
-   couleur de surface (déjà utilisée pour --surface-tint/--surface-glow
-   partout ailleurs sur cette carte) ni le citron vert (réservé au positif —
-   favori, confiance, victoire) — le rouge est la convention universelle du
-   direct, personne ne doit avoir à deviner ce que ça veut dire. */
-/* Badge "essai gratuit" (28/10/2026) : citron vert, la couleur réservée au
-   positif sur cette carte (favori, confiance, victoire) — jamais le rouge
-   du direct ni le gris neutre des autres badges, pour que ce match se
-   distingue clairement comme "à essayer en premier". */
-.mc-free {
-  display: inline-flex;
-  align-items: center;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 10px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(199, 255, 60, 0.18);
-  color: var(--lime);
-  border: 1px solid rgba(199, 255, 60, 0.45);
+.mc-date {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
 }
-.mc-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  font-size: 10px;
-  padding: 3px 10px 3px 8px;
-  border-radius: 999px;
-  background: rgba(255, 69, 58, 0.22);
-  color: #fff;
-  border: 1px solid rgba(255, 69, 58, 0.5);
+.is-live .mc-status {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--lime);
 }
-.mc-live i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--red);
-  box-shadow: 0 0 0 2px rgba(255, 69, 58, 0.35);
-  animation: mcLivePulse 1.6s ease-in-out infinite;
+.is-done .mc-status {
+  color: var(--ink-3);
+  font-weight: 600;
 }
-@keyframes mcLivePulse {
-  0%,
-  100% {
-    opacity: 1;
-    box-shadow: 0 0 0 2px rgba(255, 69, 58, 0.35);
-  }
-  50% {
-    opacity: 0.55;
-    box-shadow: 0 0 0 4px rgba(255, 69, 58, 0.16);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mc-live i {
-    animation: none;
-  }
-}
-.mc-body {
-  position: relative;
-  z-index: 2;
+
+.mc-players {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 .mc-player {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
   min-width: 0;
 }
-.mc-player-right {
-  flex-direction: row-reverse;
-  text-align: right;
-}
-
 .mc-avatar {
-  position: relative;
   flex: none;
-  width: 56px;
-  height: 56px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.22),
-    0 6px 16px rgba(0, 0, 0, 0.28);
-  transition:
-    transform 0.4s var(--ease-premium),
-    box-shadow 0.4s ease;
+  background: var(--sunk);
+  font-size: 10px;
+  font-weight: 700;
 }
-.match-card:hover .mc-avatar {
-  transform: translateY(-2px) scale(1.04);
-}
-.mc-avatar.is-favorite {
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.3),
-    0 0 0 3px var(--lime),
-    0 6px 18px rgba(199, 255, 60, 0.32);
-}
-.mc-photo {
+.mc-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.mc-initials {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
 .mc-flag {
-  position: absolute;
-  bottom: -2px;
-  right: -2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #fff;
+  flex: none;
+  width: 16px;
+  height: 12px;
   object-fit: cover;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-}
-.mc-player-right .mc-flag {
-  right: auto;
-  left: -2px;
-}
-
-/* mc-info (05/10/2026, fix overflow mobile) : enfant flex imbriqué dans
-   .mc-player (lui-même flex) — sans min-width: 0 explicite, un enfant flex
-   refuse de rétrécir sous la largeur de son contenu non coupé ("Naomi
-   Osaka" / "N°17 mondial" en une seule ligne), ce qui poussait le bloc
-   joueur droit hors de .match-card et le faisait couper net par son
-   overflow: hidden plutôt que de passer à la ligne proprement comme le
-   bloc gauche. */
-.mc-info {
-  min-width: 0;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px var(--rule);
 }
 .mc-name {
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: -0.01em;
-  overflow-wrap: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
 }
 .mc-rank {
-  font-size: 11px;
-  opacity: 0.7;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: break-word;
-}
-.mc-vs {
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.is-fav .mc-name,
+.is-winner .mc-name {
   font-weight: 800;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.8);
 }
-.mc-status {
-  font-weight: 700;
-  opacity: 0.9;
+.is-loser .mc-name {
+  color: var(--ink-2);
 }
-.mc-status.done {
-  opacity: 0.65;
-}
-.mc-winner-icon {
-  color: var(--lime);
-  vertical-align: -1px;
-}
-.mc-result {
-  position: relative;
-  z-index: 2;
-  margin-top: 10px;
-  text-align: center;
-}
-.mc-result-score {
-  display: inline-flex;
-  padding: 5px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.mc-bottom {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 12px;
-}
-.mc-confidence {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--surface-tint);
-  color: #fff;
-  font-weight: 600;
-  font-size: 11px;
-}
-.mc-proba {
-  font-weight: 800;
-  color: var(--lime);
-  font-variant-numeric: tabular-nums;
+.mc-won {
+  color: var(--good);
 }
 
-@media (max-width: 480px) {
+.mc-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.mc-event {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mc-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+.mc-score {
+  font-weight: 700;
+  font-size: var(--fs-md);
+}
+.mc-proba b {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--lime);
+  font-weight: 750;
+}
+.mc-confidence {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.mc-offered {
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--lime);
+  font-weight: 700;
+}
+.mc-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 760px) {
   .match-card {
-    padding: 16px 18px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'when end'
+      'players players'
+      'meta meta';
+    gap: 8px 12px;
+    padding: 14px 4px;
   }
-  .mc-body {
+  .mc-when {
+    grid-area: when;
+    flex-direction: row;
+    align-items: center;
     gap: 8px;
   }
-  .mc-avatar {
-    width: 44px;
-    height: 44px;
+  .mc-players {
+    grid-area: players;
   }
-  .mc-initials {
-    font-size: 13px;
+  .mc-meta {
+    grid-area: meta;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
   }
-  .mc-name {
-    font-size: 13px;
-  }
-  .mc-vs {
-    width: 28px;
-    height: 28px;
-    font-size: 9px;
-  }
-  .mc-surface {
-    order: 3;
-    margin-right: 0;
+  .mc-end {
+    grid-area: end;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
   }
 }
 </style>

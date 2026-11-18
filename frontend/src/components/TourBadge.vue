@@ -24,23 +24,26 @@ defineProps({
 .tour-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 7px;
-  border-radius: 999px;
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.6;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  color: var(--ink-2);
 }
-.tour-badge.atp {
-  background: rgba(0, 113, 227, 0.14);
-  color: var(--blue);
-}
+/* ATP et WTA se distinguent par le libellé ; la WTA en aplat encre pour
+   rester lisible sans dépendre d'une couleur. */
 .tour-badge.wta {
-  background: rgba(217, 70, 160, 0.14);
-  color: #d946a0;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 .tour-badge.on-dark {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+  border-color: rgba(251, 250, 246, 0.5);
+  background: transparent;
+  color: var(--paper);
 }
 </style>
