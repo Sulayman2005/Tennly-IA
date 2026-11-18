@@ -204,6 +204,16 @@ function toggleAllDates() {
 
 const selectedTournament = ref(null)
 const liveOnly = ref(false)
+// Hommes / Femmes (18/11/2026) : ATP = hommes, WTA = femmes (Player::$tour).
+const gender = ref('all')
+const GENDERS = [
+  { key: 'all', label: 'Tous' },
+  { key: 'atp', label: 'Hommes' },
+  { key: 'wta', label: 'Femmes' },
+]
+// Filtre "Crédit" (18/11/2026) : le système de crédits n'existe pas encore,
+// le filtre affiche donc honnêtement "bientôt" au lieu d'une liste.
+const creditOnly = ref(false)
 function matchesSearch(m) {
   const q = normalizeSearch(searchQuery.value.trim())
   if (!q) return true
@@ -211,7 +221,12 @@ function matchesSearch(m) {
 }
 // Matchs du jour choisi (+ recherche), avant le filtre tournoi.
 const dayMatches = computed(() =>
-  matches.value.filter((m) => (!selectedDay.value || dayKey(m.scheduledAt) === selectedDay.value) && matchesSearch(m)),
+  matches.value.filter(
+    (m) =>
+      (!selectedDay.value || dayKey(m.scheduledAt) === selectedDay.value) &&
+      (gender.value === 'all' || (m.playerA?.tour || 'atp') === gender.value) &&
+      matchesSearch(m),
+  ),
 )
 const tournaments = computed(() => {
   const names = []
@@ -316,6 +331,22 @@ const listSub = computed(() => {
         </div>
       </div>
 
+      <!-- Hommes / Femmes (18/11/2026) -->
+      <div class="ml-seg" role="tablist" aria-label="Circuit">
+        <button
+          v-for="g in GENDERS"
+          :key="g.key"
+          type="button"
+          role="tab"
+          class="ml-seg-btn"
+          :class="{ active: gender === g.key }"
+          :aria-selected="gender === g.key"
+          @click="gender = g.key; selectedTournament = null"
+        >
+          {{ g.label }}
+        </button>
+      </div>
+
       <!-- Puces tournois -->
       <div class="ml-chips" role="tablist" aria-label="Filtrer par tournoi">
         <button
@@ -323,9 +354,13 @@ const listSub = computed(() => {
           class="ml-chip ml-chip--icon"
           :class="{ active: !selectedTournament }"
           aria-label="Tous les tournois"
-          @click="selectedTournament = null"
+          @click="selectedTournament = null; creditOnly = false"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
+        </button>
+        <button type="button" class="ml-chip ml-chip--credit" :class="{ active: creditOnly }" @click="creditOnly = !creditOnly">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" /><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></svg>
+          Crédit
         </button>
         <button
           v-for="t in tournaments"
@@ -351,6 +386,10 @@ const listSub = computed(() => {
         <div v-if="loading" aria-hidden="true">
           <div v-for="n in 4" :key="n" class="ml-skeleton"></div>
         </div>
+        <p v-else-if="creditOnly" class="ml-state">
+          Les matchs à crédit arrivent bientôt.
+          <button type="button" class="ml-link" @click="creditOnly = false">Voir tous les matchs</button>
+        </p>
         <p v-else-if="error" class="ml-state">Impossible de charger les matchs pour le moment.</p>
         <p v-else-if="!filteredMatches.length" class="ml-state">
           {{ searchQuery.trim() ? 'Aucun match ne correspond à ta recherche.' : 'Aucun match ce jour-là.' }}
@@ -909,5 +948,50 @@ const listSub = computed(() => {
 .ml-comps-track,
 .ml-comps:hover .ml-comps-track {
   animation: none;
+}
+
+/* Hommes / Femmes : sélecteur segmenté façon iOS (18/11/2026) */
+.ml-seg {
+  display: flex;
+  gap: 4px;
+  margin: 20px 0 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: #e6e9ef;
+}
+.ml-seg-btn {
+  flex: 1;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5f6b80;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.ml-seg-btn.active {
+  background: #fff;
+  color: #07152d;
+  box-shadow: 0 4px 12px -6px rgba(7, 21, 45, 0.35);
+}
+.ml-seg-btn:focus-visible {
+  outline: 3px solid rgba(7, 21, 45, 0.25);
+  outline-offset: 2px;
+}
+.ml-chip--credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ml-chip--credit svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 </style>
