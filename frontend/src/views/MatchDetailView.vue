@@ -3138,4 +3138,14 @@ h3 {
 .hh-player.is-cutout img {
   filter: none;
 }
+
+/* Versus descendu (18/11/2026) : le bloc est abaissé pour tomber au niveau
+   du regard, et les intitulés de stats sont un peu plus petits pour ne plus
+   toucher les chiffres. */
+.hh-stage {
+  transform: translateY(8svh);
+}
+.hh-row span {
+  font-size: 3.5cqw;
+}
 </style>
