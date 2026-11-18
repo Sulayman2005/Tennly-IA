@@ -1282,10 +1282,32 @@ const listSub = computed(() => {
 }
 @keyframes mlBreathe {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.025); }
+  50% { transform: scale(1.05); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ml-item :deep(.match-card) {
+    animation: none;
+  }
+}
+
+/* Animation plus marquée + trait bleu autour de la première carte de la
+   liste, qui pulse avec elle (18/11/2026). */
+.ml-item :deep(.match-card) {
+  animation-duration: 2.2s;
+}
+.ml-item:first-child :deep(.match-card) {
+  animation: mlBreathe 2.2s ease-in-out infinite, mlRing 2.2s ease-in-out infinite;
+  box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7);
+}
+@keyframes mlRing {
+  0%, 100% { box-shadow: 0 0 0 3px #4f8ef7, 0 14px 30px -18px rgba(79, 142, 247, 0.55); }
+  50% { box-shadow: 0 0 0 4px #4f8ef7, 0 22px 50px -16px rgba(79, 142, 247, 0.85); }
+}
+.ml-item:first-child {
+  padding-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-item:first-child :deep(.match-card) {
     animation: none;
   }
 }
