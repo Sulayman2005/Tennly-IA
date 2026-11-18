@@ -1314,11 +1314,12 @@ const listSub = computed(() => {
 
 /* Logos des compétitions en bleu marine plein (18/11/2026) : les fichiers
    sont déjà en #07152D, seule l'opacité les rendait gris. */
+/* Ajusté : entre gris et bleu marine, sans être trop foncé. */
 .ml-comp img {
-  opacity: 1;
+  opacity: 0.72;
   filter: none;
 }
 .ml-comp:hover img {
-  opacity: 0.75;
+  opacity: 1;
 }
 </style>
