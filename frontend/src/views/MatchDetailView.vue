@@ -2965,7 +2965,9 @@ h3 {
 }
 .hh-stage {
   position: relative;
-  width: min(100vw, calc(100svh * 9 / 16));
+  /* scène réduite et centrée (18/11/2026) : tout le versus prend moins
+     de place, avec de l'air autour */
+  width: min(82vw, calc(100svh * 9 / 16 * 0.82));
   aspect-ratio: 9 / 16;
   container-type: inline-size;
 }
