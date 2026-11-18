@@ -65,19 +65,18 @@ const versusStats = computed(() => {
   if (!m) return []
   const a = m.playerA
   const b = m.playerB
+  const n = (v) => (v != null ? Math.round(v) : '—')
   const rows = []
   if (a.atpWtaRank || b.atpWtaRank) {
-    rows.push({ label: 'Classement', a: a.atpWtaRank ? `#${a.atpWtaRank}` : '—', b: b.atpWtaRank ? `#${b.atpWtaRank}` : '—' })
+    rows.push({ label: 'Classement', a: a.atpWtaRank || '—', b: b.atpWtaRank || '—' })
+  }
+  if (a.eloOverall != null || b.eloOverall != null) {
+    rows.push({ label: 'Elo global', a: n(a.eloOverall), b: n(b.eloOverall) })
   }
   const ea = eloForSurface(a, m.surface)
   const eb = eloForSurface(b, m.surface)
-  if (ea != null || eb != null) {
-    rows.push({ label: `Elo ${surfaceLabel(m.surface)}`, a: ea != null ? Math.round(ea) : '—', b: eb != null ? Math.round(eb) : '—' })
-  }
-  const ha = handLabel(a.dominantHand)
-  const hb = handLabel(b.dominantHand)
-  if (ha || hb) rows.push({ label: 'Main', a: ha || '—', b: hb || '—' })
-  return rows
+  if (ea != null || eb != null) rows.push({ label: `Elo ${surfaceLabel(m.surface)}`, a: n(ea), b: n(eb) })
+  return rows.slice(0, 3)
 })
 const versusH2H = computed(() => {
   const h = headToHead.value
@@ -100,7 +99,7 @@ function onCutoutError(p) {
 function setThemeColor(c) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c)
 }
-watch(showVersusIntro, (v) => setThemeColor(v ? '#9db9e0' : '#f5f5f7'))
+watch(showVersusIntro, (v) => setThemeColor(v ? '#c6d8ef' : '#f5f5f7'))
 onBeforeUnmount(() => { if (showVersusIntro.value) setThemeColor('#f5f5f7') })
 
 // Popup "débloquer l'analyse complète" (16/09/2026, sur demande explicite,
@@ -618,40 +617,35 @@ onMounted(async () => {
            reste de la page (confrontation détaillée, puis analyse ou son
            déblocage) ne se révèle. Voir showVersusIntro dans le script pour
            la durée et le cas prefers-reduced-motion. -->
-      <!-- Écran "versus" plein écran (18/11/2026) : tout l'écran en dégradé
-           bleu brumeux, les deux joueurs dos à dos, un grand "VS" au centre
-           dans un cadre fin, peu de texte. Style Apple. -->
-      <div v-if="showVersusIntro" class="vz" role="img" :aria-label="`${match.playerA.fullName} contre ${match.playerB.fullName}`">
-        <div class="vz-stage">
-          <div class="vz-players" aria-hidden="true">
-            <div class="vz-photo vz-photo--a">
-              <img v-if="showPhoto(match.playerA)" :src="versusPhoto(match.playerA)" :class="{ 'is-cutout': !cutoutMissing[match.playerA.id] }" alt="" @error="onCutoutError(match.playerA)" />
-              <span v-else>{{ initials(match.playerA.fullName) }}</span>
-            </div>
-            <div class="vz-photo vz-photo--b">
-              <img v-if="showPhoto(match.playerB)" :src="versusPhoto(match.playerB)" :class="{ 'is-cutout': !cutoutMissing[match.playerB.id] }" alt="" @error="onCutoutError(match.playerB)" />
-              <span v-else>{{ initials(match.playerB.fullName) }}</span>
-            </div>
+      <!-- Écran "versus" façon visuel Head-to-Head ATP (18/11/2026) : stade
+           flouté en bleu glacier, deux joueurs détourés dos à dos en haut,
+           cadre fin "HEAD-TO-HEAD" avec le score (ou VS) et trois lignes de
+           stats symétriques. Format 9:16 centré. -->
+      <div v-if="showVersusIntro" class="hh" role="img" :aria-label="`${match.playerA.fullName} contre ${match.playerB.fullName}`">
+        <div class="hh-stage" aria-hidden="true">
+          <div class="hh-player hh-player--a" :class="{ 'is-cutout': showPhoto(match.playerA) && !cutoutMissing[match.playerA.id] }">
+            <img v-if="showPhoto(match.playerA)" :src="versusPhoto(match.playerA)" alt="" @error="onCutoutError(match.playerA)" />
+            <span v-else>{{ lastName(match.playerA) }}</span>
+          </div>
+          <div class="hh-player hh-player--b" :class="{ 'is-cutout': showPhoto(match.playerB) && !cutoutMissing[match.playerB.id] }">
+            <img v-if="showPhoto(match.playerB)" :src="versusPhoto(match.playerB)" alt="" @error="onCutoutError(match.playerB)" />
+            <span v-else>{{ lastName(match.playerB) }}</span>
           </div>
 
-          <div class="vz-frame" aria-hidden="true">
-            <div class="vz-pill">{{ versusH2H ? 'Face-à-face' : match.tournamentName }}</div>
-            <div class="vz-vs" :class="{ 'vz-vs--score': versusH2H }">{{ versusH2H || 'VS' }}</div>
-          </div>
+          <div class="hh-frame-top"></div>
+          <div class="hh-pill">Head-to-head</div>
+          <div class="hh-score">{{ versusH2H || 'VS' }}</div>
 
-          <div class="vz-stats" aria-hidden="true">
-            <div class="vz-row vz-row--names">
-              <b>{{ lastName(match.playerA) }}</b>
-              <span></span>
-              <b>{{ lastName(match.playerB) }}</b>
-            </div>
-            <div v-for="row in versusStats" :key="row.label" class="vz-row">
+          <div class="hh-stats">
+            <div v-for="row in versusStats" :key="row.label" class="hh-row">
               <b>{{ row.a }}</b>
               <span>{{ row.label }}</span>
               <b>{{ row.b }}</b>
             </div>
-            <div class="vz-progress"><span></span></div>
           </div>
+          <div class="hh-frame-bottom"></div>
+
+          <div class="hh-progress"><span></span></div>
         </div>
       </div>
 
@@ -2942,293 +2936,185 @@ h3 {
   background: #fff;
 }
 
-/* ============ Versus plein écran, dégradé bleu (18/11/2026) ============ */
-.vz {
+/* ======= Versus façon visuel Head-to-Head ATP (18/11/2026) =======
+   Tout est positionné en % de la hauteur de la scène 9:16 et dimensionné en
+   cqw (largeur de la scène) : la composition reste identique quel que soit
+   l'écran. */
+.hh {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom));
-  overflow: hidden;
-  color: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
-  background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .14 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-    radial-gradient(60% 40% at 100% 0%, rgba(255, 255, 255, 0.6), transparent 70%),
-    radial-gradient(55% 35% at 0% 100%, rgba(255, 255, 255, 0.65), transparent 70%),
-    radial-gradient(90% 50% at 50% 60%, rgba(255, 255, 255, 0.16), transparent 70%),
-    linear-gradient(180deg, #7f9fcc 0%, #96b3dc 40%, #a9c3e6 70%, #c9dbf1 100%);
-  animation: vzIn 0.35s ease both;
-}
-.vz-stage {
-  position: relative;
-  width: min(100%, 460px);
-  container-type: inline-size;
-}
-.vz-players {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  height: 112cqw;
-  max-height: 58svh;
-}
-.vz-photo {
-  position: relative;
-  width: 58%;
-  height: 100%;
-  overflow: hidden;
   display: grid;
   place-items: center;
-  -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent 96%);
-  mask-image: linear-gradient(180deg, #000 52%, transparent 96%);
+  overflow: hidden;
+  color: #fff;
+  font-family: 'Montserrat', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background: #c6d8ef url('/images/versus-stade.webp') center / cover no-repeat;
+  animation: hhFade 0.35s ease both;
 }
-.vz-photo img {
+.hh-stage {
+  position: relative;
+  width: min(100vw, calc(100svh * 9 / 16));
+  aspect-ratio: 9 / 16;
+  container-type: inline-size;
+}
+.hh-player {
+  position: absolute;
+  top: 6%;
+  height: 46%;
+  width: 54%;
+  display: grid;
+  place-items: center;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 70%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 70%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.hh-player.is-cutout {
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+}
+.hh-player img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 18%;
-  filter: saturate(0.9) contrast(1.04);
+  object-position: 50% 12%;
 }
-.vz-photo::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(150, 179, 220, 0.08), rgba(150, 179, 220, 0.45));
+.hh-player.is-cutout img {
+  object-position: 50% 0;
+  filter: drop-shadow(0 20px 34px rgba(7, 21, 45, 0.22));
 }
-.vz-photo span {
-  font-size: 30cqw;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: rgba(255, 255, 255, 0.9);
-}
-.vz-photo--a {
-  margin-right: -12%;
-  z-index: 1;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 52%, transparent 96%), linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 52%, transparent 96%), linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-  animation: vzFromLeft 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
-}
-.vz-photo--b {
-  margin-left: -12%;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 52%, transparent 96%), linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 52%, transparent 96%), linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-  animation: vzFromRight 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
-}
-.vz-frame {
-  position: relative;
-  z-index: 2;
-  margin: -22cqw 6% 0;
-  padding: 9cqw 6cqw 6cqw;
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  border-radius: 4px;
+.hh-player span {
+  font-weight: 800;
+  font-size: 9cqw;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
   text-align: center;
-  animation: vzRise 0.6s ease 0.35s both;
+  opacity: 0.9;
 }
-.vz-pill {
+.hh-player--a {
+  left: 3%;
+  z-index: 2;
+  animation: hhFromLeft 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
+}
+.hh-player--b {
+  right: 3%;
+  z-index: 1;
+  animation: hhFromRight 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+}
+.hh-frame-top {
   position: absolute;
-  top: 0;
+  z-index: 3;
+  top: 50%;
+  left: 20%;
+  right: 20%;
+  height: 21.5%;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-bottom: 0;
+  animation: hhFade 0.5s ease 0.35s both;
+}
+.hh-frame-bottom {
+  position: absolute;
+  z-index: 3;
+  top: 88%;
+  left: 20%;
+  right: 20%;
+  height: 3%;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-top: 0;
+  animation: hhFade 0.5s ease 0.55s both;
+}
+.hh-pill {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  max-width: 86%;
-  padding: 5px 14px;
-  border-radius: 6px;
+  padding: 0.6cqw 2.4cqw;
   background: #fff;
-  color: #7f9fcc;
-  font-size: 13px;
+  color: #9db9e0;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: 5.6cqw;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
   text-transform: uppercase;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  animation: hhFade 0.5s ease 0.4s both;
 }
-.vz-vs {
-  font-size: 34cqw;
+.hh-score {
+  position: absolute;
+  z-index: 4;
+  top: 53.5%;
+  left: 0;
+  right: 0;
+  text-align: center;
   font-weight: 800;
-  line-height: 0.85;
-  letter-spacing: -0.05em;
-  animation: vzStamp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
+  font-size: 30cqw;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 6px 30px rgba(7, 21, 45, 0.12);
+  animation: hhStamp 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
 }
-.vz-names {
+.hh-stats {
+  position: absolute;
+  z-index: 4;
+  top: 72%;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 1.6cqw;
+  animation: hhFade 0.5s ease 0.7s both;
+}
+.hh-row {
+  position: relative;
+  height: 8cqw;
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 6cqw;
-  font-size: clamp(14px, 5.2cqw, 20px);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  align-items: center;
+  justify-content: center;
 }
-.vz-names span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.hh-row b {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-weight: 800;
+  font-size: 6.6cqw;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.vz-names span:last-child {
-  text-align: right;
+.hh-row b:first-child {
+  left: 20%;
 }
-.vz-progress {
-  height: 3px;
-  margin-top: 6cqw;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.3);
+.hh-row b:last-child {
+  left: 80%;
+}
+.hh-row span {
+  font-weight: 700;
+  font-size: 3.9cqw;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hh-progress {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 4%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.35);
   overflow: hidden;
 }
-.vz-progress span {
+.hh-progress span {
   display: block;
   height: 100%;
   background: #fff;
   transform-origin: left;
   animation: viProgress 1.8s linear both;
 }
-@keyframes vzIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes vzFromLeft { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
-@keyframes vzFromRight { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
-@keyframes vzRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes vzStamp { from { opacity: 0; transform: scale(1.4); } to { opacity: 1; transform: none; } }
-
-/* Versus : stats façon "head-to-head" + joueurs espacés (18/11/2026). */
-.vz-players {
-  gap: 6%;
-  height: 100cqw;
-  max-height: 50svh;
-}
-.vz-photo {
-  width: 47%;
-}
-.vz-photo--a,
-.vz-photo--b {
-  margin: 0;
-}
-.vz-frame {
-  padding: 8cqw 6cqw 5cqw;
-  border-bottom: 0;
-  border-radius: 4px 4px 0 0;
-}
-.vz-vs--score {
-  font-size: 30cqw;
-  letter-spacing: -0.03em;
-}
-.vz-stats {
-  position: relative;
-  z-index: 2;
-  margin: 0 6%;
-  padding: 0 0 6cqw;
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  border-top: 0;
-  border-radius: 0 0 4px 4px;
-  animation: vzRise 0.6s ease 0.5s both;
-}
-.vz-row {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: baseline;
-  gap: 10px;
-  padding: 1.6cqw 5cqw;
-}
-.vz-row b {
-  font-size: clamp(16px, 6cqw, 24px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.vz-row b:first-child {
-  text-align: left;
-}
-.vz-row b:last-child {
-  text-align: right;
-}
-.vz-row span {
-  font-size: clamp(12px, 3.9cqw, 15px);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-align: center;
-  white-space: nowrap;
-}
-.vz-row--names {
-  padding-bottom: 3cqw;
-}
-.vz-row--names b {
-  font-size: clamp(14px, 5cqw, 19px);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.vz-progress {
-  margin: 4cqw 6cqw 0;
-}
-
-/* Versus : photos plus nettes (18/11/2026) — voile bleu allégé, plus de
-   filtre, zone nette plus grande avant le fondu. */
-.vz-photo::after {
-  background: linear-gradient(180deg, transparent 55%, rgba(150, 179, 220, 0.3) 100%);
-}
-.vz-photo img {
-  filter: none;
-  image-rendering: auto;
-}
-.vz-photo--a,
-.vz-photo--b {
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 66%, transparent 98%), linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 66%, transparent 98%), linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
-}
-
-/* Versus : fond UNI bleu, joueurs côte à côte parfaitement alignés, même
-   taille, même hauteur, aucun décalage (18/11/2026). */
-.vz {
-  background: #9db9e0;
-}
-.vz-players {
-  gap: 3%;
-  height: 100cqw;
-  max-height: 50svh;
-}
-.vz-photo,
-.vz-photo--a,
-.vz-photo--b {
-  width: 48.5%;
-  margin: 0;
-  border-radius: 22px 22px 0 0;
-  background: rgba(255, 255, 255, 0.18);
-  animation: vzRise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
-  -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
-}
-.vz-photo::after {
-  display: none;
-}
-.vz-photo img {
-  object-position: 50% 15%;
-}
-.vz-frame {
-  margin: -16cqw 0 0;
-}
-.vz-stats {
-  margin: 0;
-}
-
-/* Versus : joueurs détourés, sans fond (18/11/2026). La photo détourée est
-   recadrée sur la silhouette, tête en haut : les deux joueurs sont alignés
-   pile à la même hauteur. Sans détourage, on garde la photo en cadre arrondi. */
-.vz-photo:has(img.is-cutout) {
-  background: transparent;
-  border-radius: 0;
-}
-.vz-photo img.is-cutout {
-  object-fit: cover;
-  object-position: 50% 0;
-  filter: drop-shadow(0 18px 30px rgba(7, 21, 45, 0.18));
-}
+@keyframes hhFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hhFromLeft { from { opacity: 0; transform: translateX(-8%); } to { opacity: 1; transform: none; } }
+@keyframes hhFromRight { from { opacity: 0; transform: translateX(8%); } to { opacity: 1; transform: none; } }
+@keyframes hhStamp { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
 </style>
