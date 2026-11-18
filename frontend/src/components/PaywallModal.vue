@@ -20,31 +20,29 @@ const auth = useAuthStore()
 // honnêtement comme "bientôt" tant qu'il n'existe pas.
 const plans = [
   {
-    code: 'classique',
-    name: 'Classique',
-    price: '7,99 €',
-    perks: [{ label: 'Le favori de chaque match' }, { label: 'Probabilités, radar et facteurs détaillés' }],
-  },
-  {
     code: 'vip',
     name: 'VIP',
     price: '19,99 €',
     badge: 'Recommandé',
-    perks: [{ label: 'Tout Classique' }, { label: 'La sélection des grosses cotes', soon: true }],
+    perks: [
+      { label: 'Le favori de chaque match' },
+      { label: 'Probabilités, radar et facteurs détaillés' },
+      { label: 'La sélection des grosses cotes', soon: true },
+    ],
   },
   {
     code: 'ultra-vip',
     name: 'Ultra VIP',
     price: '49,99 €',
     perks: [
-      { label: 'Tout VIP (classique + grosses cotes)' },
+      { label: 'Tout VIP' },
       { label: '1 mois de Tennly offert à un ami', soon: true },
     ],
   },
 ]
 // Formule présélectionnée : celle choisie avant de se connecter (?plan=...,
 // voir choosePlan), sinon Classique.
-const selectedCode = ref(plans.some((p) => p.code === route.query.plan) ? route.query.plan : 'classique')
+const selectedCode = ref(plans.some((p) => p.code === route.query.plan) ? route.query.plan : 'vip')
 const selectedPlan = computed(() => plans.find((p) => p.code === selectedCode.value))
 
 const startingCheckout = ref(null)
@@ -116,12 +114,29 @@ async function choosePlan() {
 // l'API ne répond pas ou n'a pas encore assez de matchs.
 const reliability = ref(null)
 onMounted(async () => {
+  // Priorité : taux de réussite RÉEL quand le modèle est confiant (proba
+  // >= 70 %), calculé comme sur l'accueil à partir de /api/model-reliability.
+  try {
+    const data = await api.get('/api/model-reliability')
+    const buckets = (data.calibrationBuckets ?? []).filter((b) => b.rangeMin >= 0.7 && b.sampleSize > 0)
+    const count = buckets.reduce((acc, b) => acc + b.sampleSize, 0)
+    if (count >= 50) {
+      const rate = buckets.reduce((acc, b) => acc + b.sampleSize * b.actualWinRate, 0) / count
+      reliability.value = {
+        rate: (rate <= 1 ? rate * 100 : rate).toLocaleString('fr-FR', { maximumFractionDigits: 1 }),
+        label: `de réussite quand l'IA est confiante · ${count.toLocaleString('fr-FR')} matchs`,
+      }
+      return
+    }
+  } catch {
+    // on retombe sur le taux global ci-dessous
+  }
   try {
     const d = await api.get('/api/stats')
     if (d?.successRateLast90Days != null && (d.analyzedMatchesCount ?? 0) > 0) {
       reliability.value = {
         rate: Number(d.successRateLast90Days).toLocaleString('fr-FR', { maximumFractionDigits: 1 }),
-        count: Number(d.analyzedMatchesCount).toLocaleString('fr-FR'),
+        label: `de favoris justes sur 90 jours · ${Number(d.analyzedMatchesCount).toLocaleString('fr-FR')} matchs analysés`,
       }
     }
   } catch {
@@ -147,7 +162,7 @@ onMounted(async () => {
 
         <RouterLink v-if="reliability" to="/fiabilite" class="pw-proof">
           <b>{{ reliability.rate }} %</b>
-          <span>de favoris justes sur 90 jours · {{ reliability.count }} matchs analysés</span>
+          <span>{{ reliability.label }}</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </RouterLink>
       </header>
