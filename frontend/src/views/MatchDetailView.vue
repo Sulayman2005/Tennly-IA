@@ -624,11 +624,13 @@ onMounted(async () => {
       <div v-if="showVersusIntro" class="hh" role="img" :aria-label="`${match.playerA.fullName} contre ${match.playerB.fullName}`">
         <div class="hh-stage" aria-hidden="true">
           <div class="hh-player hh-player--a" :class="{ 'is-cutout': showPhoto(match.playerA) && !cutoutMissing[match.playerA.id] }">
-            <img v-if="showPhoto(match.playerA)" :src="versusPhoto(match.playerA)" alt="" @error="onCutoutError(match.playerA)" />
+            <img v-if="showPhoto(match.playerA)" class="hh-ghost" :src="versusPhoto(match.playerA)" alt="" />
+            <img v-if="showPhoto(match.playerA)" class="hh-main" :src="versusPhoto(match.playerA)" alt="" @error="onCutoutError(match.playerA)" />
             <span v-else>{{ lastName(match.playerA) }}</span>
           </div>
           <div class="hh-player hh-player--b" :class="{ 'is-cutout': showPhoto(match.playerB) && !cutoutMissing[match.playerB.id] }">
-            <img v-if="showPhoto(match.playerB)" :src="versusPhoto(match.playerB)" alt="" @error="onCutoutError(match.playerB)" />
+            <img v-if="showPhoto(match.playerB)" class="hh-ghost" :src="versusPhoto(match.playerB)" alt="" />
+            <img v-if="showPhoto(match.playerB)" class="hh-main" :src="versusPhoto(match.playerB)" alt="" @error="onCutoutError(match.playerB)" />
             <span v-else>{{ lastName(match.playerB) }}</span>
           </div>
 
@@ -3137,4 +3139,33 @@ h3 {
   -webkit-mask-image: radial-gradient(48% 50% at 50% 42%, #000 55%, transparent 100%);
   mask-image: radial-gradient(48% 50% at 50% 42%, #000 55%, transparent 100%);
 }
+
+/* Versus : effet de mouvement flouté sur les joueurs, comme le joueur de la
+   page d'accueil (18/11/2026). Une copie floue et étirée à l'horizontale
+   traîne derrière chaque joueur (traînée de vitesse), et le joueur lui-même
+   est très légèrement adouci avec un halo clair. */
+.hh-player img.hh-ghost {
+  z-index: 0;
+  opacity: 0.6;
+  filter: blur(12px) brightness(1.3) saturate(0.8);
+  transform: scaleX(1.22);
+  pointer-events: none;
+}
+.hh-player--a img.hh-ghost {
+  transform-origin: 100% 50%;
+  animation: hhStreakA 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.hh-player--b img.hh-ghost {
+  transform-origin: 0% 50%;
+  animation: hhStreakB 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+.hh-player img.hh-main {
+  z-index: 1;
+  filter: blur(0.6px) drop-shadow(0 0 14px rgba(255, 255, 255, 0.35));
+}
+.hh-player.is-cutout img.hh-main {
+  filter: blur(0.6px) drop-shadow(0 0 14px rgba(255, 255, 255, 0.35)) drop-shadow(0 20px 34px rgba(7, 21, 45, 0.18));
+}
+@keyframes hhStreakA { from { opacity: 0.9; transform: translateX(-12%) scaleX(1.5); } to { opacity: 0.6; transform: scaleX(1.22); } }
+@keyframes hhStreakB { from { opacity: 0.9; transform: translateX(12%) scaleX(1.5); } to { opacity: 0.6; transform: scaleX(1.22); } }
 </style>
