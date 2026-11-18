@@ -2791,4 +2791,111 @@ h3 {
   position: relative;
   font-size: 22cqw;
 }
+
+/* Affiche versus : dégradé bleu brumeux (18/11/2026) — fond bleu ciel
+   qui s'éclaircit vers le bas, halos blancs, photos fondues dans le bleu,
+   textes en blanc. */
+.vx {
+  --sky: #8fadd6;
+  color: #fff;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .12 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(70% 45% at 100% 0%, rgba(255, 255, 255, 0.55), transparent 70%),
+    radial-gradient(60% 40% at 0% 100%, rgba(255, 255, 255, 0.6), transparent 70%),
+    radial-gradient(80% 50% at 50% 55%, rgba(255, 255, 255, 0.18), transparent 70%),
+    linear-gradient(180deg, #7f9fcc 0%, #9db9e0 40%, #b7cdec 75%, #d3e1f4 100%);
+  box-shadow: 0 30px 60px -30px rgba(7, 21, 45, 0.45);
+}
+.vx-line-v,
+.vx-line-h {
+  background: #fff;
+  opacity: 0.75;
+}
+.vx-tag {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.vx-photo {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.25), rgba(127, 159, 204, 0.4));
+}
+.vx-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(143, 173, 214, 0.12) 0%, rgba(143, 173, 214, 0.5) 100%);
+  pointer-events: none;
+}
+.vx-photo img {
+  filter: saturate(0.85) contrast(1.04);
+}
+.vx-photo span {
+  color: #fff;
+}
+.vx-photo--a {
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 18%);
+  mask-image: linear-gradient(180deg, #000 55%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 18%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.vx-photo--b {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 62%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 62%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.vx-name {
+  color: #fff;
+}
+.vx-vs {
+  color: var(--navy);
+}
+.vx-vs::after {
+  background: #fff;
+}
+.vx-brand b {
+  color: var(--navy);
+}
+.vx-brand small {
+  color: #5f6b80;
+}
+.vx-scribble path {
+  stroke: #fff;
+  opacity: 0.9;
+}
+.vx-progress {
+  background: rgba(255, 255, 255, 0.3);
+}
+.vx-progress span {
+  background: #fff;
+}
+
+/* Versus : forme d'origine sur fond dégradé bleu brumeux (18/11/2026). */
+.versus-intro {
+  overflow: hidden;
+  border: 0;
+  color: #fff;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .12 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(70% 55% at 100% 0%, rgba(255, 255, 255, 0.5), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(255, 255, 255, 0.55), transparent 70%),
+    linear-gradient(180deg, #7f9fcc 0%, #9db9e0 45%, #b7cdec 80%, #d3e1f4 100%);
+  box-shadow: 0 30px 60px -30px rgba(7, 21, 45, 0.45);
+}
+.versus-intro .vi-avatar {
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.55), 0 18px 36px -14px rgba(7, 21, 45, 0.4);
+}
+.versus-intro .vi-name {
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(7, 21, 45, 0.25);
+}
+.versus-intro .vi-vs {
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(7, 21, 45, 0.25);
+}
+.versus-intro .vi-progress {
+  background: rgba(255, 255, 255, 0.35);
+}
+.versus-intro .vi-progress-bar {
+  background: #fff;
+}
 </style>
