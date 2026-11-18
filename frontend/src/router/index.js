@@ -29,7 +29,7 @@ import NotFoundView from '@/views/NotFoundView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'home', component: HomeView, meta: { title: 'Tennly — L\'analyse tennis par IA', description: 'Probabilités détaillées, comparatif des facteurs et analyse IA complète pour chaque match ATP/WTA.' } },
+    { path: '/', name: 'home', component: HomeView, meta: { title: 'Tennly — L\'analyse tennis', description: 'Probabilités détaillées, comparatif des facteurs et analyse complète pour chaque match ATP/WTA.' } },
     { path: '/matchs', name: 'matches', component: MatchesView, meta: { title: 'Matchs en cours et à venir | Tennly', description: 'Tous les matchs ATP/WTA en cours et à venir, avec aperçu gratuit des analyses.' } },
     { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true, meta: { title: 'Analyse de match | Tennly', description: 'Probabilités, facteurs clés et analyse détaillée de ce match.' } },
     // ?plan=classique|vip|vip-annuel : voir connexion.html et section 3.9.

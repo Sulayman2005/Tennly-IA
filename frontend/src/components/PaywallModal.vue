@@ -124,7 +124,7 @@ async function choosePlan() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </span>
         <h3 id="pw-title">Débloque l'analyse complète</h3>
-        <p>Probabilités détaillées, comparatif des facteurs et analyse IA de ce match.</p>
+        <p>Probabilités détaillées, comparatif des facteurs et analyse complète de ce match.</p>
       </header>
 
       <div class="modal-body">
@@ -175,25 +175,6 @@ async function choosePlan() {
                 : 'Se connecter pour continuer'
           }}
         </button>
-        <p v-if="!auth.isAuthenticated" class="login-hint">
-          Création de compte gratuite. Tu ne paies qu'au moment de valider ta formule.
-        </p>
-
-        <ul class="trust">
-          <li>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-3 8.1-7 9.5-4-1.4-7-5.2-7-9.5V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Paiement sécurisé<small>via Whop</small></span>
-          </li>
-          <li>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span>Sans engagement<small>résiliable à tout moment</small></span>
-          </li>
-          <li>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-            <span>Accès immédiat<small>dès le paiement validé</small></span>
-          </li>
-        </ul>
-        <p class="foot">Tennly ne stocke jamais tes coordonnées bancaires.</p>
       </div>
     </div>
   </div>

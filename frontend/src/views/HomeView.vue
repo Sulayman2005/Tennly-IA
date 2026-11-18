@@ -282,7 +282,7 @@ const heroAnalyzedMatches = computed(() => {
   return new Intl.NumberFormat('fr-FR').format(Math.round(animAnalyzedMatches.value))
 })
 const pillText = computed(() => {
-  if (stats.value.analyzedMatches === null) return 'Analyses IA · circuits ATP et WTA'
+  if (stats.value.analyzedMatches === null) return 'Analyses · circuits ATP et WTA'
   const n = new Intl.NumberFormat('fr-FR').format(stats.value.analyzedMatches)
   return stats.value.week ? `${n} matchs analysés cette semaine` : `${n} matchs déjà analysés`
 })
@@ -583,7 +583,7 @@ const factors = [
   },
   {
     title: 'Analyser en continu',
-    text: "Étudier les statistiques et l'historique des joueurs en continu grâce à l'IA, puis en faire un bilan clair.",
+    text: "Étudier les statistiques et l'historique des joueurs en continu, puis en faire un bilan clair.",
     icon: 'M4 20V10M12 20V4M20 20v-7',
   },
   {
@@ -604,7 +604,7 @@ const faqs = [
     a: "Le favori et ses chances de gagner sont gratuits sur tous les matchs. L'explication complète est réservée aux abonnés.",
   },
   {
-    q: 'Comment fonctionnent les analyses IA ?',
+    q: 'Comment fonctionnent les analyses ?',
     a: 'On analyse 6 points importants (niveau sur la surface, forme récente, service, retour, repos, confrontations directes), toujours à partir de vrais matchs déjà joués.',
   },
   {
