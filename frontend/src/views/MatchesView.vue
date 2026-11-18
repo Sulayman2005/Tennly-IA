@@ -217,7 +217,7 @@ const creditOnly = ref(false)
 
 // Panneau de filtres qui glisse depuis le bas (18/11/2026), ouvert par le
 // bouton bleu à côté de "Crédit".
-const filtersOpen = ref(false)
+const filtersOpen = ref(true) // filtres visibles dès l'arrivée (18/11/2026)
 function resetFilters() {
   gender.value = 'all'
   creditOnly.value = false
@@ -1292,5 +1292,16 @@ const listSub = computed(() => {
 }
 .ml-chip--icon svg {
   transition: transform 0.3s ease;
+}
+
+/* Filtres : apparition / disparition instantanée, sans glissement (18/11/2026). */
+.ml-reveal-enter-active,
+.ml-reveal-leave-active {
+  transition: none !important;
+}
+.ml-reveal-enter-from,
+.ml-reveal-leave-to {
+  opacity: 1;
+  transform: none;
 }
 </style>
