@@ -989,4 +989,30 @@ const listSub = computed(() => {
   stroke-width: 1.8;
   stroke-linecap: round;
 }
+
+/* Filtres plus compacts (18/11/2026) */
+.ml-chips {
+  gap: 8px;
+  margin-top: 16px;
+}
+.ml-chip {
+  height: 38px;
+  padding: 0 15px;
+  font-size: 13.5px;
+}
+.ml-chip--icon {
+  width: 38px;
+  padding: 0;
+}
+.ml-chip--icon svg {
+  width: 18px;
+  height: 18px;
+}
+.ml-chip--credit {
+  gap: 6px;
+}
+.ml-chip--credit svg {
+  width: 16px;
+  height: 16px;
+}
 </style>
