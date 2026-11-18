@@ -347,20 +347,24 @@ const listSub = computed(() => {
           type="button"
           class="ml-chip ml-chip--icon"
           :class="{ active: filtersOpen }"
-          aria-label="Ouvrir les filtres"
+          :aria-label="filtersOpen ? 'Masquer les filtres' : 'Afficher les filtres'"
           :aria-expanded="filtersOpen"
-          @click="filtersOpen = true"
+          @click="filtersOpen = !filtersOpen"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
         </button>
-        <button type="button" class="ml-chip ml-chip--credit" :class="{ active: creditOnly }" @click="creditOnly = !creditOnly">
+        <!-- Filtres masqués par défaut (18/11/2026) : le bouton les fait
+             apparaître / disparaître en glissant depuis la gauche. -->
+        <TransitionGroup name="ml-reveal">
+        <button v-if="filtersOpen" key="credit" type="button" class="ml-chip ml-chip--credit" :style="{ '--d': 0 }" :class="{ active: creditOnly }" @click="creditOnly = !creditOnly">
           <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" /><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></svg>
           Crédit
         </button>
         <!-- Hommes / Femmes au même endroit que Crédit (18/11/2026) -->
         <button
-          v-for="g in GENDERS.filter((x) => x.key !== 'all')"
+          v-for="(g, gi) in filtersOpen ? GENDERS.filter((x) => x.key !== 'all') : []"
           :key="g.key"
+          :style="{ '--d': gi + 1 }"
           type="button"
           class="ml-chip"
           :class="{ active: gender === g.key }"
@@ -369,15 +373,17 @@ const listSub = computed(() => {
           {{ g.label }}
         </button>
         <button
-          v-for="t in tournaments"
-          :key="t"
+          v-for="(t, ti) in filtersOpen ? tournaments : []"
+          :key="'t-' + t"
           type="button"
           class="ml-chip"
+          :style="{ '--d': ti + 3 }"
           :class="{ active: selectedTournament === t }"
           @click="selectedTournament = selectedTournament === t ? null : t"
         >
           {{ t }}
         </button>
+        </TransitionGroup>
       </div>
 
       <!-- Titre "Tous les tournois" + nombre de matchs retirés (17/11/2026, sur
@@ -408,71 +414,6 @@ const listSub = computed(() => {
         </div>
       </div>
     </div>
-    <!-- Panneau de filtres (18/11/2026) -->
-    <Teleport to="body">
-      <Transition name="ml-sheet">
-        <div v-if="filtersOpen" class="ml-sheet-wrap" @click.self="filtersOpen = false">
-          <div class="ml-sheet" role="dialog" aria-modal="true" aria-label="Filtres">
-            <div class="ml-sheet-grab" aria-hidden="true"></div>
-            <div class="ml-sheet-head">
-              <h3>Filtres</h3>
-              <button type="button" class="ml-sheet-close" aria-label="Fermer" @click="filtersOpen = false">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-              </button>
-            </div>
-
-            <p class="ml-sheet-label">Circuit</p>
-            <div class="ml-sheet-seg">
-              <button
-                v-for="g in GENDERS"
-                :key="g.key"
-                type="button"
-                :class="{ active: gender === g.key }"
-                @click="gender = g.key; selectedTournament = null"
-              >
-                {{ g.label }}
-              </button>
-            </div>
-
-            <p class="ml-sheet-label">Type de match</p>
-            <div class="ml-sheet-opts">
-              <button type="button" class="ml-sheet-opt" :class="{ active: creditOnly }" @click="creditOnly = !creditOnly">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" /><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></svg>
-                Crédit
-              </button>
-              <button v-if="liveCount" type="button" class="ml-sheet-opt" :class="{ active: liveOnly }" @click="liveOnly = !liveOnly">
-                <i class="ml-sheet-dot" aria-hidden="true"></i>
-                En direct · {{ liveCount }}
-              </button>
-            </div>
-
-            <template v-if="tournaments.length">
-              <p class="ml-sheet-label">Tournoi</p>
-              <div class="ml-sheet-opts">
-                <button type="button" class="ml-sheet-opt" :class="{ active: !selectedTournament }" @click="selectedTournament = null">Tous</button>
-                <button
-                  v-for="t in tournaments"
-                  :key="t"
-                  type="button"
-                  class="ml-sheet-opt"
-                  :class="{ active: selectedTournament === t }"
-                  @click="selectedTournament = selectedTournament === t ? null : t"
-                >
-                  {{ t }}
-                </button>
-              </div>
-            </template>
-
-            <div class="ml-sheet-foot">
-              <button type="button" class="ml-sheet-reset" @click="resetFilters">Réinitialiser</button>
-              <button type="button" class="ml-sheet-apply" @click="filtersOpen = false">
-                Voir {{ creditOnly ? 0 : filteredMatches.length }} match{{ (creditOnly ? 0 : filteredMatches.length) > 1 ? 's' : '' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
   </section>
 </template>
 
@@ -1321,5 +1262,35 @@ const listSub = computed(() => {
 }
 .ml-comp:hover img {
   opacity: 1;
+}
+
+/* Apparition / disparition des filtres (18/11/2026) : chaque pastille
+   glisse depuis le bouton, l'une après l'autre. */
+.ml-reveal-enter-active {
+  transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--d, 0) * 0.05s);
+}
+.ml-reveal-leave-active {
+  transition: opacity 0.18s ease, transform 0.2s ease;
+}
+.ml-reveal-enter-from,
+.ml-reveal-leave-to {
+  opacity: 0;
+  transform: translateX(-16px) scale(0.92);
+}
+.ml-reveal-leave-active {
+  position: absolute;
+}
+.ml-chips {
+  position: relative;
+}
+.ml-chip--icon {
+  transition: background 0.2s ease, color 0.2s ease, transform 0.3s ease;
+}
+.ml-chip--icon.active svg {
+  transform: rotate(90deg);
+}
+.ml-chip--icon svg {
+  transition: transform 0.3s ease;
 }
 </style>
