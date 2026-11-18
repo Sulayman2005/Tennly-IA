@@ -99,471 +99,179 @@ async function submitSignup() {
 </script>
 
 <template>
-  <div class="auth-wrap">
-    <div class="auth-glow" aria-hidden="true">
-      <span class="blob blob-a"></span>
-      <span class="blob blob-b"></span>
-    </div>
-    <!--
-      Panneau de marque, dans le même esprit que le hero de HomeView.vue
-      (eyebrow + accroche + palette --green/--lime) plutôt que le fond de
-      carte neutre qu'avait cette page jusqu'ici — voir README.md, section
-      "reste à faire" du 28/08/2026 : cette page gardait l'ancien style
-      pendant que la page d'accueil et le back-office avaient déjà été
-      alignés sur l'identité Apple/"terre battue" du projet. Purement
-      visuel, aucune logique ici.
-    -->
-    <div class="auth-brand-panel">
-      <div class="eyebrow"><i></i>TENNIS · TON COMPTE</div>
-      <h1>Retrouve tes <span class="accent">analyses</span><br />où que tu sois.</h1>
-      <p class="brand-lead">
-        Historique de performance 100 % public, aucune donnée inventée — crée
-        un compte gratuit en une minute.
-      </p>
-      <ul class="brand-points">
-        <li>Analyse calibrée sur données réelles ATP + WTA</li>
-        <li>Le compte est gratuit, sans engagement</li>
-        <li>Paiement à la demande, uniquement pour débloquer l'analyse complète d'un match</li>
-      </ul>
+  <div class="auth">
+    <h1 class="visually-hidden">{{ activeTab === 'login' ? 'Connexion' : 'Créer un compte' }}</h1>
+    <div class="tabs" role="tablist" aria-label="Connexion ou inscription">
+      <button type="button" role="tab" :aria-selected="activeTab === 'login'" :class="{ active: activeTab === 'login' }" @click="activeTab = 'login'; errorMessage = ''">
+        Connexion
+      </button>
+      <button type="button" role="tab" :aria-selected="activeTab === 'signup'" :class="{ active: activeTab === 'signup' }" @click="activeTab = 'signup'; errorMessage = ''">
+        Créer un compte
+      </button>
     </div>
 
-    <div class="auth-form-panel">
-      <div class="auth-card">
-        <div class="tabswitch">
-          <span class="tab-thumb" :class="{ right: activeTab === 'signup' }" aria-hidden="true"></span>
-          <button :class="{ active: activeTab === 'login' }" @click="activeTab = 'login'">Connexion</button>
-          <button :class="{ active: activeTab === 'signup' }" @click="activeTab = 'signup'">Créer un compte</button>
-        </div>
+    <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-        <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+    <form v-if="activeTab === 'login'" class="form" @submit.prevent="submitLogin">
+      <p class="lead">Connecte-toi pour retrouver ton abonnement et les analyses complètes.</p>
+      <label class="field">
+        <span>Adresse e-mail</span>
+        <input v-model="loginForm.email" class="t-field" type="email" autocomplete="email" required />
+      </label>
+      <label class="field">
+        <span class="field-row">Mot de passe <RouterLink class="small-link" :to="{ name: 'forgot-password' }">Oublié ?</RouterLink></span>
+        <input v-model="loginForm.password" class="t-field" type="password" autocomplete="current-password" required />
+      </label>
+      <button class="t-btn submit" type="submit" :disabled="submitting">
+        {{ submitting ? 'Connexion…' : 'Se connecter' }}
+      </button>
+    </form>
 
-        <form v-if="activeTab === 'login'" @submit.prevent="submitLogin">
-          <h2>Content de te revoir</h2>
-          <p class="lead">Connecte-toi pour retrouver tes analyses et ton abonnement.</p>
-          <label>Adresse email<input v-model="loginForm.email" type="email" required /></label>
-          <label>Mot de passe<input v-model="loginForm.password" type="password" required /></label>
-          <RouterLink class="forgot-link" :to="{ name: 'forgot-password' }">Mot de passe oublié ?</RouterLink>
-          <button class="btn-primary" type="submit" :disabled="submitting">
-            <span v-if="submitting" class="spinner" aria-hidden="true"></span>
-            {{ submitting ? 'Connexion…' : 'Se connecter' }}
-          </button>
-        </form>
-
-        <form v-else @submit.prevent="submitSignup">
-          <h2>Crée ton compte</h2>
-          <p class="lead">Crée ton compte gratuitement — tu ne paieras que si tu veux débloquer l'analyse complète d'un match.</p>
-          <label>Prénom<input v-model="signupForm.firstName" type="text" required /></label>
-          <label>Nom<input v-model="signupForm.lastName" type="text" required /></label>
-          <label>Adresse email<input v-model="signupForm.email" type="email" required /></label>
-          <label>Mot de passe<input v-model="signupForm.password" type="password" minlength="8" required /></label>
-          <label class="checkline"><input v-model="signupForm.acceptTerms" type="checkbox" /> J'accepte les CGU et la politique de confidentialité</label>
-          <button class="btn-primary" type="submit" :disabled="submitting">
-            <span v-if="submitting" class="spinner" aria-hidden="true"></span>
-            {{ submitting ? 'Création…' : 'Créer mon compte' }}
-          </button>
-          <p class="fine">
-            En créant un compte, tu confirmes avoir pris connaissance de l'avertissement jeu responsable : nos
-            analyses sont un outil d'aide à la décision, elles ne garantissent aucun gain.
-          </p>
-        </form>
+    <form v-else class="form" @submit.prevent="submitSignup">
+      <p class="lead">Le compte est gratuit. Tu ne paies que si tu prends un abonnement.</p>
+      <div class="two">
+        <label class="field">
+          <span>Prénom</span>
+          <input v-model="signupForm.firstName" class="t-field" type="text" autocomplete="given-name" required />
+        </label>
+        <label class="field">
+          <span>Nom</span>
+          <input v-model="signupForm.lastName" class="t-field" type="text" autocomplete="family-name" required />
+        </label>
       </div>
-    </div>
+      <label class="field">
+        <span>Adresse e-mail</span>
+        <input v-model="signupForm.email" class="t-field" type="email" autocomplete="email" required />
+      </label>
+      <label class="field">
+        <span>Mot de passe <small>(8 caractères minimum)</small></span>
+        <input v-model="signupForm.password" class="t-field" type="password" minlength="8" autocomplete="new-password" required />
+      </label>
+      <label class="check">
+        <input v-model="signupForm.acceptTerms" type="checkbox" />
+        <span>
+          J'accepte les <RouterLink :to="{ name: 'cgu' }">CGU</RouterLink> et la
+          <RouterLink :to="{ name: 'privacy' }">politique de confidentialité</RouterLink>.
+        </span>
+      </label>
+      <button class="t-btn submit" type="submit" :disabled="submitting">
+        {{ submitting ? 'Création du compte…' : 'Créer mon compte' }}
+      </button>
+      <p class="fine">
+        Jeu responsable : les analyses Tennly aident à comprendre un match. Elles ne garantissent aucun gain.
+      </p>
+    </form>
   </div>
 </template>
 
 <style scoped>
-.auth-wrap {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: stretch;
-  gap: 40px;
-  padding: 48px 0 60px;
-  overflow-x: clip;
+.auth {
+  max-width: 440px;
+  margin: 56px auto 0;
 }
-
-/* Halo décoratif (passe "premium", 15/09/2026) — même langage que les autres
-   pages déjà refaites cette session (HomeView.vue, MatchesView.vue,
-   ModelReliabilityView.vue) : purement d'ambiance, aucune donnée. */
-.auth-glow {
-  position: absolute;
-  inset: -40px -10% auto -10%;
-  height: 380px;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.blob {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(64px);
-  opacity: 0.28;
-  animation: authDrift 17s ease-in-out infinite;
-}
-.blob-a {
-  width: 320px;
-  height: 320px;
-  top: -90px;
-  left: 4%;
-  background: radial-gradient(circle, var(--lime), transparent 70%);
-  --drift-x: 24px;
-  --drift-y: 14px;
-}
-.blob-b {
-  width: 280px;
-  height: 280px;
-  top: -50px;
-  right: 8%;
-  background: radial-gradient(circle, var(--green), transparent 70%);
-  animation-duration: 21s;
-  animation-delay: -6s;
-  --drift-x: -22px;
-  --drift-y: 18px;
-}
-@keyframes authDrift {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(var(--drift-x, 20px), var(--drift-y, -14px)) scale(1.08);
-  }
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.auth-brand-panel {
-  position: relative;
-  overflow: hidden;
-  z-index: 1;
-  border-radius: var(--radius-card);
-  padding: 44px 40px;
-  background: linear-gradient(155deg, var(--green) 0%, var(--green2) 100%);
-  color: #fff;
+.tabs {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  animation: fadeUp 0.6s var(--ease-premium) both;
+  border-bottom: 2px solid var(--ink);
 }
-/* Léger grain diagonal (même technique que .face-off::after dans
-   MatchDetailView.vue) pour donner du relief au dégradé plutôt qu'un aplat
-   plat. */
-.auth-brand-panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.06;
-  background-image: repeating-linear-gradient(115deg, #fff 0 1.5px, transparent 1.5px 26px);
-  pointer-events: none;
-}
-.auth-brand-panel > * {
-  position: relative;
-  z-index: 1;
-}
-
-.auth-brand-panel .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.75);
-  margin-bottom: 18px;
-}
-
-.auth-brand-panel .eyebrow i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
-  animation: authPulse 2.4s ease-in-out infinite;
-}
-@keyframes authPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(199, 255, 60, 0.12);
-  }
-}
-
-.auth-brand-panel h1 {
-  font-size: 32px;
-  line-height: 1.2;
-  margin: 0 0 16px;
-}
-
-.auth-brand-panel h1 .accent {
-  color: var(--lime);
-}
-
-.brand-lead {
-  font-size: 15px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.8);
-  margin: 0 0 28px;
-  max-width: 38ch;
-}
-
-.brand-points {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.brand-points li {
-  position: relative;
-  padding-left: 20px;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.9);
-  opacity: 0;
-  animation: fadeUp 0.5s var(--ease-premium) both;
-}
-.brand-points li:nth-child(1) {
-  animation-delay: 0.25s;
-}
-.brand-points li:nth-child(2) {
-  animation-delay: 0.32s;
-}
-.brand-points li:nth-child(3) {
-  animation-delay: 0.39s;
-}
-
-.brand-points li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 7px;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--lime);
-}
-
-.auth-form-panel {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-@media (max-width: 780px) {
-  .auth-wrap {
-    grid-template-columns: 1fr;
-    padding: 24px 0 48px;
-  }
-
-  .auth-brand-panel {
-    padding: 32px 28px;
-  }
-
-  .auth-brand-panel h1 {
-    font-size: 26px;
-  }
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  animation: fadeUp 0.6s var(--ease-premium) 0.1s both;
-}
-/* Interrupteur à pastille glissante (passe "premium", 15/09/2026) : l'ancien
-   tabswitch changeait de fond instantanément d'un bouton à l'autre — .tab-
-   thumb est un calque séparé qui glisse en fondu derrière les boutons plutôt
-   que de faire "sauter" le fond d'un état à l'autre. */
-.tabswitch {
-  position: relative;
-  display: flex;
-  background: var(--card);
-  border-radius: 999px;
-  padding: 4px;
-  margin-bottom: 28px;
-}
-.tab-thumb {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: calc(50% - 4px);
-  height: calc(100% - 8px);
-  border-radius: 999px;
-  background: var(--green);
-  transition: transform 0.35s var(--ease-premium);
-  z-index: 0;
-}
-.tab-thumb.right {
-  transform: translateX(100%);
-}
-.tabswitch button {
-  position: relative;
-  z-index: 1;
+.tabs button {
   flex: 1;
+  padding: 0 0 12px;
   border: none;
-  background: transparent;
-  padding: 11px 0;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--grey);
+  border-bottom: 4px solid transparent;
+  margin-bottom: -2px;
+  background: none;
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: var(--fs-xl);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-3);
   cursor: pointer;
-  transition: color 0.25s var(--ease-premium);
+  text-align: left;
 }
-.tabswitch button.active {
-  color: #fff;
+.tabs button.active {
+  color: var(--ink);
+  border-bottom-color: var(--lime);
 }
-form {
+.error {
+  margin: 20px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: #f8e4e1;
+  color: var(--bad);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-form h2 {
-  margin: 0;
-  font-size: 22px;
+  gap: 16px;
+  margin-top: 20px;
 }
 .lead {
-  margin: -8px 0 0;
-  font-size: 13px;
-  color: var(--grey);
+  margin: 0 0 4px;
+  color: var(--ink-2);
 }
-label {
+.field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+.field small {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.field-row {
+  display: flex;
+  justify-content: space-between;
+}
+.small-link {
   font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-label input[type='text'],
-label input[type='email'],
-label input[type='password'] {
-  border: 1px solid var(--line);
-  background: var(--card);
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 14px;
-  font-weight: 400;
-  transition:
-    border-color 0.25s var(--ease-premium),
-    box-shadow 0.25s var(--ease-premium);
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
-label input[type='text']:focus,
-label input[type='email']:focus,
-label input[type='password']:focus {
-  outline: none;
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(15, 61, 62, 0.12);
+.check {
+  display: flex;
+  gap: 10px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
 }
-.checkline {
-  flex-direction: row;
-  align-items: center;
-  font-weight: 400;
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ink);
 }
-.forgot-link {
-  align-self: flex-end;
-  margin-top: -6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--green);
+.check a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.submit {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
 }
 .fine {
-  font-size: 11px;
-  color: var(--grey);
-  line-height: 1.5;
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
 }
-.error {
-  background: rgba(255, 69, 58, 0.16);
-  color: #ff7b72;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 13px;
-  animation: errorShake 0.4s var(--ease-premium);
-}
-@keyframes errorShake {
-  0%,
-  100% {
-    transform: translateX(0);
+@media (max-width: 420px) {
+  .auth {
+    margin-top: 32px;
   }
-  25% {
-    transform: translateX(-4px);
-  }
-  75% {
-    transform: translateX(4px);
-  }
-}
-
-/* Reflet au survol du bouton principal (même langage que .cta-main dans
-   HomeView.vue) + petit indicateur de chargement pendant submitting, plutôt
-   qu'un bouton figé sans retour visuel pendant l'appel réseau. */
-form .btn-primary {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-form .btn-primary::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -60%;
-  width: 40%;
-  height: 100%;
-  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  transform: skewX(-20deg);
-  transition: left 0.6s var(--ease-premium);
-}
-form .btn-primary:hover::after {
-  left: 130%;
-}
-form .btn-primary:disabled {
-  opacity: 0.75;
-  cursor: default;
-}
-.spinner {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
-  animation: spin 0.7s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-  .auth-brand-panel,
-  .auth-card,
-  .brand-points li {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  .blob {
-    animation: none !important;
+  .two {
+    grid-template-columns: 1fr;
   }
 }
 </style>

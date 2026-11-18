@@ -76,92 +76,84 @@ async function submit() {
 </template>
 
 <style scoped>
+/* Refonte « feuille de match » (18/11/2026) : même formulaire que /connexion. */
 .reset-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 64px 16px 80px;
+  max-width: 440px;
+  margin: 56px auto 0;
 }
-.reset-card {
-  width: 100%;
-  max-width: 420px;
-  background: var(--card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-soft);
-  padding: 36px 32px;
-}
-.reset-card h1 {
-  margin: 0 0 12px;
-  font-size: 22px;
-  color: var(--green);
+h1 {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: var(--fs-2xl);
+  text-transform: uppercase;
 }
 .lead {
-  margin: 0 0 24px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--grey);
+  margin: 20px 0 0;
+  color: var(--ink-2);
 }
 .lead a {
-  color: var(--green);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 650;
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.error {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: #f8e4e1;
+  color: var(--bad);
+  font-weight: 600;
+  font-size: var(--fs-sm);
 }
 form {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  margin-top: 20px;
 }
 label {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-weight: 650;
 }
-label input {
-  border: 1px solid var(--line);
-  background: var(--bg);
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 14px;
+input {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-control);
+  background: var(--sheet);
   font-weight: 400;
-  transition: border-color 0.25s var(--ease-premium), box-shadow 0.25s var(--ease-premium);
+  font-size: var(--fs-md);
 }
-label input:focus {
-  outline: none;
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(15, 61, 62, 0.12);
+input:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+  border-color: var(--ink);
 }
 .btn-primary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: var(--green);
   width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
 }
-.btn-primary:disabled {
-  opacity: 0.75;
-  cursor: default;
+form .btn-primary {
+  margin-top: 4px;
 }
 .spinner {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
-  animation: spin 0.7s linear infinite;
+  display: none;
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.error {
-  background: rgba(255, 69, 58, 0.16);
-  color: #ff7b72;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 13px;
-  margin: 0 0 16px;
+.back-link {
+  display: inline-block;
+  margin-top: 24px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 </style>
