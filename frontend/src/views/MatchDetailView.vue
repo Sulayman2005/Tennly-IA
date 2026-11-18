@@ -2949,7 +2949,8 @@ h3 {
   overflow: hidden;
   color: #fff;
   font-family: 'Montserrat', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  background: #c6d8ef url('/images/versus-stade.webp') center / cover no-repeat;
+  /* fond uni bleu clair sur toute la page (18/11/2026) */
+  background: #c6d8ef;
   animation: hhFade 0.35s ease both;
 }
 .hh-stage {
@@ -3117,4 +3118,11 @@ h3 {
 @keyframes hhFromLeft { from { opacity: 0; transform: translateX(-8%); } to { opacity: 1; transform: none; } }
 @keyframes hhFromRight { from { opacity: 0; transform: translateX(8%); } to { opacity: 1; transform: none; } }
 @keyframes hhStamp { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
+
+/* Photo pas encore détourée : on estompe au maximum son fond (ovale doux
+   centré sur le joueur) en attendant le détourage. */
+.hh-player:not(.is-cutout) {
+  -webkit-mask-image: radial-gradient(48% 50% at 50% 42%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(48% 50% at 50% 42%, #000 55%, transparent 100%);
+}
 </style>
