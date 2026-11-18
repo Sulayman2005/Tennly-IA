@@ -321,15 +321,15 @@ const snapshotRows = computed(() => {
   const b = snapshotB.value
 
   return [
-    pctRow('Forme récente (victoires)', a, b, 'recent_form'),
-    numberRow('Dynamique (Elo, 8 derniers matchs)', a, b, 'momentum', { signed: true }),
+    pctRow('Matchs gagnés récemment', a, b, 'recent_form'),
+    numberRow('Dynamique sur les 8 derniers matchs', a, b, 'momentum', { signed: true }),
     numberRow('Repos avant ce match', a, b, 'days_rest', { suffix: ' j', compare: false }),
     numberRow('Minutes jouées (10 derniers jours)', a, b, 'fatigue_minutes', { suffix: ' min', higher: false }),
-    pctRow("Taux d'exploit (vs mieux classé)", a, b, 'upset_rate'),
-    pctRow('Efficacité vs gauchers', a, b, 'winrate_vs_left'),
-    pctRow('Efficacité vs droitiers', a, b, 'winrate_vs_right'),
-    numberRow('Indice de service', a, b, 'serve_score'),
-    numberRow('Indice de retour', a, b, 'return_score'),
+    pctRow('Victoires contre un mieux classé', a, b, 'upset_rate'),
+    pctRow('Victoires contre les gauchers', a, b, 'winrate_vs_left'),
+    pctRow('Victoires contre les droitiers', a, b, 'winrate_vs_right'),
+    numberRow('Note de service (sur 100)', a, b, 'serve_score'),
+    numberRow('Note de retour (sur 100)', a, b, 'return_score'),
   ].filter(Boolean)
 })
 
@@ -359,22 +359,34 @@ function recordRow(label, statsA, statsB, winsKey, lossesKey) {
   if (pctA == null && pctB == null) return null
   return {
     label,
-    valueA: pctA != null ? `${wA}V-${lA}D (${pctA}%)` : '—',
-    valueB: pctB != null ? `${wB}V-${lB}D (${pctB}%)` : '—',
+    valueA: pctA != null ? `${wA} V · ${lA} D (${String(pctA).replace('.', ',')} %)` : '—',
+    valueB: pctB != null ? `${wB} V · ${lB} D (${String(pctB).replace('.', ',')} %)` : '—',
     rawA: pctA,
     rawB: pctB,
     higher: true,
   }
 }
 
-function statRow(label, statsA, statsB, key, { suffix = '', higher = true } = {}) {
+// Formatage lisible (18/11/2026) : les pourcentages arrivent en fraction
+// (0.6439) -> "64,4 %", les décimales sont arrondies, virgule française.
+function fmtStat(v, { pct = false, decimals = 0 } = {}) {
+  if (v == null) return '—'
+  let n = Number(v)
+  if (pct) {
+    if (n <= 1) n *= 100
+    return n.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %'
+  }
+  return n.toLocaleString('fr-FR', { maximumFractionDigits: decimals })
+}
+
+function statRow(label, statsA, statsB, key, { suffix = '', higher = true, pct = false, decimals = 0 } = {}) {
   const rawA = statsA?.[key] ?? null
   const rawB = statsB?.[key] ?? null
   if (rawA == null && rawB == null) return null
   return {
     label,
-    valueA: rawA != null ? `${rawA}${suffix}` : '—',
-    valueB: rawB != null ? `${rawB}${suffix}` : '—',
+    valueA: rawA != null ? fmtStat(rawA, { pct, decimals }) + (pct ? '' : suffix) : '—',
+    valueB: rawB != null ? fmtStat(rawB, { pct, decimals }) + (pct ? '' : suffix) : '—',
     rawA,
     rawB,
     higher,
@@ -385,21 +397,21 @@ const careerRows = computed(() => {
   if (!careerStatsA.value && !careerStatsB.value) return []
   const a = careerStatsA.value
   const b = careerStatsB.value
-  const rows = [recordRow('Bilan carrière', a, b, 'wins', 'losses')]
+  const rows = [recordRow('Victoires / défaites en carrière', a, b, 'wins', 'losses')]
 
   const surfaceField = SURFACE_CAREER_FIELD[match.value?.surface]
   if (surfaceField) {
-    rows.push(recordRow(`Bilan ${surfaceField.label}`, a, b, surfaceField.wins, surfaceField.losses))
+    rows.push(recordRow(`Victoires / défaites ${surfaceField.label}`, a, b, surfaceField.wins, surfaceField.losses))
   }
 
   rows.push(
-    statRow('Titres', a, b, 'titles'),
-    statRow('Aces / match', a, b, 'aces_per_match'),
-    statRow('Doubles fautes', a, b, 'double_faults', { higher: false }),
-    statRow('1ères balles in', a, b, 'first_in_pct', { suffix: '%' }),
-    statRow('Pts gagnés en 1ère balle', a, b, 'first_won_pct', { suffix: '%' }),
-    statRow('Pts gagnés en 2e balle', a, b, 'second_won_pct', { suffix: '%' }),
-    statRow('Balles de break sauvées', a, b, 'bp_saved_pct', { suffix: '%' }),
+    statRow('Titres remportés', a, b, 'titles'),
+    statRow('Aces par match', a, b, 'aces_per_match', { decimals: 1 }),
+    statRow('Doubles fautes (total carrière)', a, b, 'double_faults', { higher: false }),
+    statRow('Premières balles réussies', a, b, 'first_in_pct', { pct: true }),
+    statRow('Points gagnés sur 1re balle', a, b, 'first_won_pct', { pct: true }),
+    statRow('Points gagnés sur 2e balle', a, b, 'second_won_pct', { pct: true }),
+    statRow('Balles de break sauvées', a, b, 'bp_saved_pct', { pct: true }),
   )
 
   return rows.filter(Boolean)
@@ -426,14 +438,22 @@ function winsB(row) {
 // Le classement/Elo réel du joueur n'est volontairement pas répété ici :
 // déjà affiché juste au-dessus dans le bandeau versus (.face-off). Le radar
 // (RadarChart.vue) reste utilisé ailleurs (back-office, comparateur).
+// Description en clair de CE QUE MESURE chaque critère (18/11/2026, "trop
+// compliqué à comprendre pour les gens") : affichée sous chaque titre.
 const RADAR_DIMENSIONS = [
-  { key: 'eloSurface', label: 'Niveau sur cette surface' },
-  { key: 'forme', label: 'Forme récente' },
-  { key: 'repos', label: 'Repos avant ce match' },
-  { key: 'service', label: 'Service' },
-  { key: 'retour', label: 'Retour' },
-  { key: 'h2h', label: 'Confrontations directes' },
+  { key: 'eloSurface', label: 'Niveau sur cette surface', desc: "Sa note de niveau calculée sur ses résultats sur ce type de terrain." },
+  { key: 'forme', label: 'Forme récente', desc: 'Ses victoires et défaites sur les derniers matchs joués.' },
+  { key: 'repos', label: 'Repos avant ce match', desc: "Les jours de récupération depuis son dernier match et la fatigue accumulée." },
+  { key: 'service', label: 'Service', desc: 'Sa capacité à gagner ses jeux de service (aces, 1res balles, points gagnés).' },
+  { key: 'retour', label: 'Retour', desc: "Sa capacité à prendre le service adverse (points gagnés en retour, breaks)." },
+  { key: 'h2h', label: 'Confrontations directes', desc: "Le bilan des matchs déjà joués entre ces deux joueurs." },
 ]
+
+function verdict(nameA, nameB, scoreA, scoreB) {
+  const diff = scoreA - scoreB
+  if (Math.abs(diff) < 8) return { text: 'Égalité', side: 'eq' }
+  return diff > 0 ? { text: `Avantage ${nameA}`, side: 'a' } : { text: `Avantage ${nameB}`, side: 'b' }
+}
 
 function lastName(player) {
   return player?.fullName?.split(' ').at(-1) ?? ''
@@ -488,6 +508,8 @@ const tierRows = computed(() => {
     return {
       key: dim.key,
       label: dim.label,
+      desc: dim.desc,
+      verdict: verdict(nameA, nameB, scoreA, scoreB),
       scoreA,
       scoreB,
       pctA,
@@ -918,7 +940,7 @@ onMounted(async () => {
           <div class="result-body">
             <div class="result-top-row">
               <span class="result-eyebrow">{{ match.status === 'walkover' ? 'Victoire par forfait' : 'Match terminé' }}</span>
-              <span v-if="resultPronostic" class="result-pronostic" :class="resultPronostic.tone">{{ resultPronostic.label }}</span>
+              <span v-if="resultPronostic" class="result-pronostic is-final" :class="resultPronostic.tone">{{ resultPronostic.label }}</span>
             </div>
             <h2 class="result-winner">
               <RouterLink :to="{ name: 'player-profile', params: { id: match.winner.id } }" class="player-name-link">{{ match.winner.fullName }}</RouterLink>
@@ -977,7 +999,8 @@ onMounted(async () => {
 
       <template v-else-if="prediction">
         <div class="card tier-card">
-          <h3>Comparatif, critère par critère</h3>
+          <h3>Tout ce qu'on analyse, critère par critère</h3>
+          <p class="sub duel-intro">Pour chaque match, notre analyse compare les deux joueurs sur ces 6 critères. La barre montre qui domine.</p>
           <div class="sub duel-legend">
             <span class="duel-legend-item"><span class="duel-legend-dot a"></span>{{ lastName(match.playerA) }}</span>
             <span class="duel-legend-item"><span class="duel-legend-dot b"></span>{{ lastName(match.playerB) }}</span>
@@ -986,12 +1009,9 @@ onMounted(async () => {
             <div v-for="row in tierRows" :key="row.key" class="duel-row">
               <div class="duel-row-top">
                 <span class="duel-label">{{ row.label }}</span>
-                <span class="duel-scores">
-                  <b class="a">{{ row.tierA }}</b>
-                  <span class="duel-scores-sep">·</span>
-                  <b class="b">{{ row.tierB }}</b>
-                </span>
+                <span class="duel-verdict" :class="row.verdict.side">{{ row.verdict.text }}</span>
               </div>
+              <p class="duel-desc">{{ row.desc }}</p>
               <div class="duel-bar">
                 <div class="duel-fill a" :style="{ width: row.pctA + '%' }"></div>
                 <div class="duel-fill b" :style="{ width: row.pctB + '%' }"></div>
@@ -1041,7 +1061,8 @@ onMounted(async () => {
         </div>
 
         <div v-if="careerRows.length" class="card career-card">
-          <h3>Palmarès carrière</h3>
+          <h3>Statistiques en carrière</h3>
+          <p class="sub career-note">En gras : le joueur le meilleur sur la ligne. « — » : donnée pas encore disponible.</p>
           <div class="stats-table-wrap">
             <table class="stats-table">
               <thead>
@@ -3167,5 +3188,45 @@ h3 {
   mask-image: linear-gradient(180deg, #000 72%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
+}
+
+/* Match terminé : favori confirmé en VERT (18/11/2026, demande explicite). */
+.result-pronostic.is-final.confirmed {
+  color: #fff;
+  border-color: rgba(52, 199, 89, 0.9);
+  background: rgba(52, 199, 89, 0.85);
+}
+/* Critères en clair (18/11/2026) */
+.duel-intro {
+  margin: 4px 0 6px;
+  line-height: 1.45;
+}
+.duel-desc {
+  margin: 2px 0 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--grey);
+}
+.duel-verdict {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #eef0f4;
+  color: #5f6b80;
+}
+.duel-verdict.a {
+  background: #07152d;
+  color: #fff;
+}
+.duel-verdict.b {
+  background: rgba(47, 111, 224, 0.12);
+  color: #2f6fe0;
+}
+.career-note {
+  margin: 4px 0 10px;
+  font-size: 12.5px;
 }
 </style>
