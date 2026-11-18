@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
@@ -110,38 +110,51 @@ async function choosePlan() {
     startingCheckout.value = null
   }
 }
+
+// Preuve de confiance (18/11/2026) : taux de réussite RÉEL du modèle, lu dans
+// GET /api/stats (jamais un chiffre saisi à la main). Rien n'est affiché si
+// l'API ne répond pas ou n'a pas encore assez de matchs.
+const reliability = ref(null)
+onMounted(async () => {
+  try {
+    const d = await api.get('/api/stats')
+    if (d?.successRateLast90Days != null && (d.analyzedMatchesCount ?? 0) > 0) {
+      reliability.value = {
+        rate: Number(d.successRateLast90Days).toLocaleString('fr-FR', { maximumFractionDigits: 1 }),
+        count: Number(d.analyzedMatchesCount).toLocaleString('fr-FR'),
+      }
+    }
+  } catch {
+    reliability.value = null
+  }
+})
 </script>
 
 <template>
-  <!-- Croix + fermeture au clic extérieur retirées (19/09/2026, sur demande
-       explicite "je veux la même chose que débloque l'analyse") : ce popup
-       doit se comporter comme l'annonce "Débloque l'analyse complète" dans
-       MatchDetailView.vue — impossible à fermer sans choisir une formule
-       (le composant garde son emit('close') défini au cas où un futur appel
-       voudrait le fermer par programme, mais plus aucun contrôle dans ce
-       template n'en déclenche l'émission). -->
+  <!-- Refonte 18/11/2026 ("plus de trust", style Apple du reste du site) :
+       feuille blanche épurée, titre bleu nuit, preuve chiffrée réelle,
+       formules claires (VIP encadrée), bouton bleu nuit et rangée de
+       garanties (paiement sécurisé, sans engagement, accès immédiat — toutes
+       conformes aux CGV). Toujours impossible à fermer sans choisir. -->
   <div v-if="open" class="overlay">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+      <header class="pw-head">
+        <span class="pw-lock" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <h3 id="pw-title">Débloque l'analyse complète</h3>
+        <p>Probabilités détaillées, comparatif des facteurs et analyse IA de ce match.</p>
 
-      <!-- Bandeau "hero" sombre (même dégradé --green/--green2 + halo que
-           MatchCard.vue / MatchDetailView.vue) : la popup qui invite à
-           payer mérite le même effet "wow" que le reste de la page match
-           plutôt que le bloc de texte plat qu'elle avait avant, tandis que
-           le corps (formules, case CGV) reste sur fond clair pour que les
-           mentions légales restent parfaitement lisibles. -->
-      <div class="modal-hero">
-        <span class="lock-tag">🔒 Contenu réservé aux abonnés</span>
-        <h3>Débloquez l'analyse complète de ce match</h3>
-        <p>Probabilités détaillées, comparatif des facteurs et analyse IA complète — débloque ton accès pour continuer.</p>
-      </div>
+        <RouterLink v-if="reliability" to="/fiabilite" class="pw-proof">
+          <b>{{ reliability.rate }} %</b>
+          <span>de favoris justes sur 90 jours · {{ reliability.count }} matchs analysés</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </RouterLink>
+      </header>
 
       <div class="modal-body">
-        <p v-if="!auth.isAuthenticated" class="login-hint">
-          Connecte-toi ou crée un compte pour continuer — c'est gratuit, tu ne
-          paies qu'au moment de choisir une formule.
-        </p>
         <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-        <!-- 3 formules (17/11/2026) : on choisit une carte, puis un seul bouton. -->
+
         <div class="plans" role="radiogroup" aria-label="Choisis ta formule">
           <button
             v-for="p in plans"
@@ -155,7 +168,9 @@ async function choosePlan() {
           >
             <span v-if="p.badge" class="plan-badge">{{ p.badge }}</span>
             <span class="plan-head">
-              <span class="plan-radio" aria-hidden="true"></span>
+              <span class="plan-radio" aria-hidden="true">
+                <svg v-if="selectedCode === p.code" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
               <span class="plan-name">{{ p.name }}</span>
               <span class="plan-price">{{ p.price }}<small>/mois</small></span>
             </span>
@@ -166,33 +181,44 @@ async function choosePlan() {
             </ul>
           </button>
         </div>
-        <button class="plan-cta" :disabled="Boolean(startingCheckout)" @click="choosePlan()">
-          {{
-            startingCheckout
-              ? 'Redirection…'
-              : auth.isAuthenticated
-                ? `S'abonner · ${selectedPlan.name} ${selectedPlan.price}/mois`
-                : 'Se connecter pour continuer'
-          }}
-        </button>
 
         <label v-if="auth.isAuthenticated" class="waiver">
           <input v-model="withdrawalWaiverAccepted" type="checkbox" />
-          <!-- Texte regroupé dans un seul <span> (19/09/2026, correctif) :
-               le conteneur .waiver est en display:flex — laissé tel quel,
-               le texte brut + le <RouterLink> au milieu formaient plusieurs
-               "flex items" séparés au lieu d'un seul paragraphe, ce qui
-               cassait le retour à la ligne naturel et faisait rétrécir le
-               lien "voir les CGV" sur plusieurs lignes verticales. Un seul
-               <span> autour de tout le texte règle ça : la case à cocher et
-               ce span sont les deux seuls enfants flex. -->
           <span>
             Je demande l'exécution immédiate de mon abonnement et je renonce en conséquence à mon droit de rétractation
             de 14 jours (<RouterLink to="/cgv">voir les CGV</RouterLink>).
           </span>
         </label>
 
-        <div class="foot">Résiliable à tout moment en un clic. Aucun engagement caché.</div>
+        <button class="plan-cta" :disabled="Boolean(startingCheckout)" @click="choosePlan()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          {{
+            startingCheckout
+              ? 'Redirection vers le paiement…'
+              : auth.isAuthenticated
+                ? `Continuer · ${selectedPlan.name} ${selectedPlan.price}/mois`
+                : 'Se connecter pour continuer'
+          }}
+        </button>
+        <p v-if="!auth.isAuthenticated" class="login-hint">
+          Création de compte gratuite. Tu ne paies qu'au moment de valider ta formule.
+        </p>
+
+        <ul class="trust">
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-3 8.1-7 9.5-4-1.4-7-5.2-7-9.5V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Paiement sécurisé<small>via Whop</small></span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span>Sans engagement<small>résiliable à tout moment</small></span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span>Accès immédiat<small>dès le paiement validé</small></span>
+          </li>
+        </ul>
+        <p class="foot">Tennly ne stocke jamais tes coordonnées bancaires.</p>
       </div>
     </div>
   </div>
@@ -202,143 +228,141 @@ async function choosePlan() {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(7, 21, 45, 0.56);
-  backdrop-filter: blur(3px);
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   overflow-y: auto;
-  z-index: 50;
   box-sizing: border-box;
+  background: rgba(7, 21, 45, 0.35);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
 }
-
 @keyframes modalIn {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 .modal {
-  background: var(--card);
-  border-radius: 24px;
-  max-width: 520px;
+  position: relative;
   width: 100%;
+  max-width: 440px;
   max-height: calc(100vh - 40px);
+  margin: auto;
   overflow-y: auto;
   overflow-x: hidden;
-  position: relative;
   box-sizing: border-box;
-  margin: auto;
-  box-shadow: 0 32px 64px -20px rgba(7, 21, 45, 0.45);
-  animation: modalIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  border-radius: 28px;
+  background: #fff;
+  color: #07152d;
+  box-shadow: 0 40px 80px -30px rgba(7, 21, 45, 0.45), 0 0 0 1px rgba(7, 21, 45, 0.04);
+  animation: modalIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .modal {
-    animation: none;
-  }
+  .modal { animation: none; }
 }
 
-
-/* Même traitement visuel "wow" que MatchCard.vue / .face-off
-   (MatchDetailView.vue) : dégradé teal → vert profond avec un halo lime en
-   irradiation depuis le haut, plutôt que le bandeau de texte plat que cette
-   popup avait avant. */
-.modal-hero {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  padding: 30px 32px 26px;
+/* En-tête */
+.pw-head {
+  padding: 30px 26px 6px;
+  text-align: center;
+}
+.pw-lock {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #07152d;
   color: #fff;
-  background:
-    radial-gradient(130% 160% at 50% -20%, rgba(130, 144, 168, 0.28) 0%, transparent 60%),
-    linear-gradient(135deg, var(--green), var(--green2));
-}
-.modal-hero h3 {
-  margin: 0 0 8px;
-  font-size: 21px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-.modal-hero p {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.82);
-}
-.lock-tag {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 5px 12px;
-  border-radius: 999px;
   margin-bottom: 14px;
 }
-
-.modal-body {
-  padding: 28px 32px 32px;
+.pw-head h3 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
-
-.login-hint {
-  background: rgba(12, 33, 72, 0.06);
-  color: var(--green);
-  border: 1px solid rgba(12, 33, 72, 0.14);
-  padding: 10px 14px;
-  border-radius: 10px;
+.pw-head > p {
+  margin: 8px auto 0;
+  max-width: 320px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #5f6b80;
+}
+.pw-proof {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #f5f5f7;
+  color: #07152d;
+  text-align: left;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.pw-proof:hover { background: #eef0f4; }
+.pw-proof b {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pw-proof span {
+  flex: 1;
   font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.5;
-  margin-bottom: 16px;
+  line-height: 1.35;
+  color: #5f6b80;
 }
+.pw-proof svg { color: #8290a8; flex: none; }
 
-/* 3 formules (17/11/2026) : cartes sélectionnables + un seul bouton. */
+/* Corps */
+.modal-body {
+  padding: 20px 22px 24px;
+}
 .plans {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 4px 0 14px;
+  margin-bottom: 16px;
 }
 .plan {
   position: relative;
   display: block;
   width: 100%;
-  text-align: left;
-  padding: 14px 16px;
-  border-radius: 16px;
-  border: 1.5px solid var(--line);
-  background: transparent;
-  color: var(--ink);
+  padding: 15px 16px 14px;
+  border-radius: 18px;
+  border: 1.5px solid #e3e6ec;
+  background: #fff;
+  color: #07152d;
   font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
-.plan:hover {
-  border-color: rgba(130, 144, 168, 0.5);
+.plan:hover { border-color: #c4cad6; }
+.plan:focus-visible { outline: 3px solid rgba(7, 21, 45, 0.25); outline-offset: 2px; }
+.plan.recommended {
+  border: 2px solid #07152d;
+  box-shadow: 0 18px 34px -24px rgba(7, 21, 45, 0.6);
 }
 .plan.selected {
-  border-color: var(--lime);
-  background: linear-gradient(180deg, rgba(130, 144, 168, 0.1), transparent 70%);
-  box-shadow: 0 14px 28px -18px rgba(130, 144, 168, 0.6);
-}
-.plan:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 2px;
+  border: 2px solid #07152d;
+  background: #f7f8fb;
 }
 .plan-badge {
   position: absolute;
-  top: -9px;
-  right: 14px;
+  top: -10px;
+  right: 16px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--lime);
-  color: #07152d;
+  background: #07152d;
+  color: #fff;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -347,142 +371,186 @@ async function choosePlan() {
 .plan-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
 }
 .plan-radio {
-  width: 18px;
-  height: 18px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   flex: none;
   border-radius: 50%;
-  border: 2px solid var(--grey);
+  border: 1.5px solid #c4cad6;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 .plan.selected .plan-radio {
-  border-color: var(--lime);
-  background: radial-gradient(circle, var(--lime) 0 45%, transparent 50%);
+  border-color: #07152d;
+  background: #07152d;
 }
 .plan-name {
-  flex: 1;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 800;
+  letter-spacing: -0.01em;
 }
 .plan-price {
+  margin-left: auto;
   font-size: 18px;
   font-weight: 800;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .plan-price small {
-  font-size: 11.5px;
+  margin-left: 2px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--grey);
+  color: #8290a8;
 }
 .plan-perks {
   list-style: none;
-  margin: 8px 0 0 28px;
+  margin: 9px 0 0 33px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 .plan-perks li {
-  font-size: 12.5px;
-  color: var(--ink);
-  font-weight: 600;
+  position: relative;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #3a4558;
+  font-weight: 500;
 }
 .plan-perks li::before {
-  content: '✓ ';
-  color: var(--green);
-  font-weight: 800;
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 11px;
+  height: 7px;
+  border-left: 2px solid #07152d;
+  border-bottom: 2px solid #07152d;
+  transform: rotate(-45deg);
 }
 .soon {
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  font-size: 10px;
+  background: #f0f2f6;
+  font-size: 10.5px;
   font-style: normal;
   font-weight: 700;
-  color: var(--grey);
+  color: #5f6b80;
   vertical-align: 1px;
+  white-space: nowrap;
 }
+
+/* Bouton principal */
 .plan-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   width: 100%;
-  margin-bottom: 16px;
+  min-height: 54px;
+  padding: 14px 18px;
+  border: none;
+  border-radius: 16px;
   background: #07152d;
   color: #fff;
-  border: none;
-  border-radius: 12px;
-  padding: 14px;
-  font-weight: 800;
-  font-size: 14px;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 14px 28px -16px rgba(7, 21, 45, 0.7);
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
-.plan-cta:hover:not(:disabled) {
-  transform: translateY(-1px);
-  opacity: 0.92;
+.plan-cta:hover:not(:disabled) { transform: translateY(-1px); }
+.plan-cta:active:not(:disabled) { transform: scale(0.99); }
+.plan-cta:disabled { opacity: 0.6; cursor: not-allowed; }
+.login-hint {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: #5f6b80;
 }
-.plan-cta:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
+
+/* Garanties */
+.trust {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid #eceef2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
+.trust li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  color: #07152d;
+}
+.trust svg { color: #07152d; }
+.trust span {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.trust small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #8290a8;
+}
+.foot {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: #8290a8;
+}
+
+/* Case légale */
 .waiver {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 11.5px;
-  color: var(--grey);
-  line-height: 1.5;
+  margin-bottom: 14px;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(12, 33, 72, 0.045);
-  border: 1px solid var(--line);
-  margin-bottom: 16px;
+  border-radius: 14px;
+  background: #f5f5f7;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #5f6b80;
 }
-
 .waiver input {
-  margin-top: 2px;
   flex: none;
+  margin-top: 2px;
+  accent-color: #07152d;
 }
-
 .waiver :deep(a) {
-  color: var(--ink);
-  text-decoration: underline;
+  color: #07152d;
   font-weight: 600;
-}
-
-.foot {
-  text-align: center;
-  font-size: 12px;
-  color: var(--grey);
+  text-decoration: underline;
 }
 .error {
-  background: rgba(255, 69, 58, 0.16);
-  color: #ff7b72;
+  margin: 0 0 14px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: 12px;
+  background: #fff1f0;
+  color: #c4291c;
   font-size: 13px;
-  margin-bottom: 16px;
 }
 
 @media (max-width: 560px) {
-  .modal-hero {
-    padding: 26px 20px 22px;
-  }
-  .modal-body {
-    padding: 22px 20px 24px;
-  }
-}
-
-/* Formule VIP (recommandée) toujours encadrée en bleu nuit, même quand
-   elle n'est pas sélectionnée (18/11/2026). */
-.plan.recommended {
-  border: 2px solid #07152d;
-  background: linear-gradient(180deg, rgba(7, 21, 45, 0.05), transparent 70%);
-  box-shadow: 0 16px 30px -20px rgba(7, 21, 45, 0.55);
-}
-.plan.recommended .plan-badge {
-  background: #07152d;
-  color: #fff;
+  .overlay { padding: 12px; }
+  .pw-head { padding: 26px 20px 4px; }
+  .pw-head h3 { font-size: 22px; }
+  .modal-body { padding: 18px 16px 22px; }
 }
 </style>
