@@ -402,7 +402,7 @@ const listSub = computed(() => {
           <button v-if="selectedDay" type="button" class="ml-link" @click="selectedDay = null">Voir toutes les dates</button>
         </p>
         <div v-else>
-          <div v-for="(match, i) in filteredMatches" :key="match.id" class="ml-item" :style="{ animationDelay: Math.min(i, 10) * 0.05 + 's' }">
+          <div v-for="(match, i) in filteredMatches" :key="match.id" class="ml-item" :style="{ animationDelay: Math.min(i, 10) * 0.05 + 's', '--i': i % 6 }">
             <MatchCard :match="match" @open="openMatch" />
           </div>
         </div>
@@ -1259,5 +1259,34 @@ const listSub = computed(() => {
 .ml-sheet-enter-from .ml-sheet,
 .ml-sheet-leave-to .ml-sheet {
   transform: translateY(100%);
+}
+
+/* Cartes de match (18/11/2026) : toutes à la même taille, plus grandes, et
+   un léger mouvement de "respiration" (grossit / rétrécit) pour montrer
+   qu'on peut cliquer dessus. Décalé d'une carte à l'autre pour que ce soit
+   vivant sans être fatigant ; coupé si l'utilisateur limite les animations. */
+.ml-item :deep(.match-card) {
+  box-sizing: border-box;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 26px 26px;
+  border-radius: 24px;
+  animation: mlBreathe 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 0.35s);
+}
+.ml-item :deep(.match-card:hover),
+.ml-item :deep(.match-card:focus-visible) {
+  animation-play-state: paused;
+}
+@keyframes mlBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-item :deep(.match-card) {
+    animation: none;
+  }
 }
 </style>
