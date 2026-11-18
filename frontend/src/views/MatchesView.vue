@@ -214,6 +214,16 @@ const GENDERS = [
 // Filtre "Crédit" (18/11/2026) : le système de crédits n'existe pas encore,
 // le filtre affiche donc honnêtement "bientôt" au lieu d'une liste.
 const creditOnly = ref(false)
+
+// Panneau de filtres qui glisse depuis le bas (18/11/2026), ouvert par le
+// bouton bleu à côté de "Crédit".
+const filtersOpen = ref(false)
+function resetFilters() {
+  gender.value = 'all'
+  creditOnly.value = false
+  selectedTournament.value = null
+  liveOnly.value = false
+}
 function matchesSearch(m) {
   const q = normalizeSearch(searchQuery.value.trim())
   if (!q) return true
@@ -336,9 +346,10 @@ const listSub = computed(() => {
         <button
           type="button"
           class="ml-chip ml-chip--icon"
-          :class="{ active: !selectedTournament }"
-          aria-label="Tous les tournois"
-          @click="selectedTournament = null; creditOnly = false; gender = 'all'"
+          :class="{ active: filtersOpen }"
+          aria-label="Ouvrir les filtres"
+          :aria-expanded="filtersOpen"
+          @click="filtersOpen = true"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
         </button>
@@ -397,6 +408,71 @@ const listSub = computed(() => {
         </div>
       </div>
     </div>
+    <!-- Panneau de filtres (18/11/2026) -->
+    <Teleport to="body">
+      <Transition name="ml-sheet">
+        <div v-if="filtersOpen" class="ml-sheet-wrap" @click.self="filtersOpen = false">
+          <div class="ml-sheet" role="dialog" aria-modal="true" aria-label="Filtres">
+            <div class="ml-sheet-grab" aria-hidden="true"></div>
+            <div class="ml-sheet-head">
+              <h3>Filtres</h3>
+              <button type="button" class="ml-sheet-close" aria-label="Fermer" @click="filtersOpen = false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </div>
+
+            <p class="ml-sheet-label">Circuit</p>
+            <div class="ml-sheet-seg">
+              <button
+                v-for="g in GENDERS"
+                :key="g.key"
+                type="button"
+                :class="{ active: gender === g.key }"
+                @click="gender = g.key; selectedTournament = null"
+              >
+                {{ g.label }}
+              </button>
+            </div>
+
+            <p class="ml-sheet-label">Type de match</p>
+            <div class="ml-sheet-opts">
+              <button type="button" class="ml-sheet-opt" :class="{ active: creditOnly }" @click="creditOnly = !creditOnly">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" /><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></svg>
+                Crédit
+              </button>
+              <button v-if="liveCount" type="button" class="ml-sheet-opt" :class="{ active: liveOnly }" @click="liveOnly = !liveOnly">
+                <i class="ml-sheet-dot" aria-hidden="true"></i>
+                En direct · {{ liveCount }}
+              </button>
+            </div>
+
+            <template v-if="tournaments.length">
+              <p class="ml-sheet-label">Tournoi</p>
+              <div class="ml-sheet-opts">
+                <button type="button" class="ml-sheet-opt" :class="{ active: !selectedTournament }" @click="selectedTournament = null">Tous</button>
+                <button
+                  v-for="t in tournaments"
+                  :key="t"
+                  type="button"
+                  class="ml-sheet-opt"
+                  :class="{ active: selectedTournament === t }"
+                  @click="selectedTournament = selectedTournament === t ? null : t"
+                >
+                  {{ t }}
+                </button>
+              </div>
+            </template>
+
+            <div class="ml-sheet-foot">
+              <button type="button" class="ml-sheet-reset" @click="resetFilters">Réinitialiser</button>
+              <button type="button" class="ml-sheet-apply" @click="filtersOpen = false">
+                Voir {{ creditOnly ? 0 : filteredMatches.length }} match{{ (creditOnly ? 0 : filteredMatches.length) > 1 ? 's' : '' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
@@ -1014,5 +1090,174 @@ const listSub = computed(() => {
 .ml-chip--credit svg {
   width: 16px;
   height: 16px;
+}
+
+/* Panneau de filtres façon "store" iOS (18/11/2026) */
+.ml-sheet-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(7, 21, 45, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.ml-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 82vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0;
+  background: #fff;
+  color: #07152d;
+  box-shadow: 0 -20px 50px -20px rgba(7, 21, 45, 0.4);
+}
+.ml-sheet-grab {
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 999px;
+  background: #d7dbe3;
+}
+.ml-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ml-sheet-head h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ml-sheet-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #f0f2f6;
+  color: #07152d;
+  cursor: pointer;
+}
+.ml-sheet-close svg,
+.ml-sheet-opt svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ml-sheet-label {
+  margin: 20px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8290a8;
+}
+.ml-sheet-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #eef0f4;
+}
+.ml-sheet-seg button {
+  flex: 1;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5f6b80;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ml-sheet-seg button.active {
+  background: #fff;
+  color: #07152d;
+  box-shadow: 0 4px 12px -6px rgba(7, 21, 45, 0.35);
+}
+.ml-sheet-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ml-sheet-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid #e3e6ec;
+  border-radius: 999px;
+  background: #fff;
+  color: #07152d;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ml-sheet-opt.active {
+  border-color: #07152d;
+  background: #07152d;
+  color: #fff;
+}
+.ml-sheet-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e5484d;
+}
+.ml-sheet-foot {
+  display: flex;
+  gap: 10px;
+  margin-top: 26px;
+}
+.ml-sheet-reset,
+.ml-sheet-apply {
+  height: 50px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ml-sheet-reset {
+  flex: none;
+  padding: 0 18px;
+  border: 1.5px solid #e3e6ec;
+  background: #fff;
+  color: #07152d;
+}
+.ml-sheet-apply {
+  flex: 1;
+  border: 0;
+  background: #07152d;
+  color: #fff;
+}
+.ml-sheet-enter-active,
+.ml-sheet-leave-active {
+  transition: opacity 0.25s ease;
+}
+.ml-sheet-enter-active .ml-sheet,
+.ml-sheet-leave-active .ml-sheet {
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ml-sheet-enter-from,
+.ml-sheet-leave-to {
+  opacity: 0;
+}
+.ml-sheet-enter-from .ml-sheet,
+.ml-sheet-leave-to .ml-sheet {
+  transform: translateY(100%);
 }
 </style>
