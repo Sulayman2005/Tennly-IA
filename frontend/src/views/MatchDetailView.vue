@@ -103,7 +103,7 @@ function onCutoutError(p) {
 function setThemeColor(c) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c)
 }
-watch(showVersusIntro, (v) => setThemeColor(v ? '#a9c3e6' : '#f5f5f7'))
+watch(showVersusIntro, (v) => setThemeColor(v ? '#0f2a5a' : '#f5f5f7'))
 onBeforeUnmount(() => { if (showVersusIntro.value) setThemeColor('#f5f5f7') })
 
 // Popup "débloquer l'analyse complète" (16/09/2026, sur demande explicite,
@@ -2953,8 +2953,14 @@ h3 {
   overflow: hidden;
   color: #fff;
   font-family: 'Montserrat', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  /* Fond UNI, une seule couleur, sans halo ni grain (18/11/2026). */
-  background: #a9c3e6;
+  /* Dégradé continu sur tout l'écran (18/11/2026) : bleu profond en haut
+     vers bleu glacier en bas, une lumière douce derrière le VS, et un grain
+     quasi invisible qui évite les bandes de couleur sur iPhone. */
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(70% 45% at 50% 62%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(172deg, #0f2a5a 0%, #23488a 28%, #4f78bd 55%, #8eb0e0 80%, #c3d7f2 100%);
+  background-color: #23488a;
   animation: hhFade 0.35s ease both;
 }
 .hh-stage {
@@ -3147,5 +3153,14 @@ h3 {
 }
 .hh-row span {
   font-size: 3.5cqw;
+}
+
+/* Bords des photos détourées adoucis sur les côtés : plus de coupure nette
+   quand le détourage touche le bord de l'image (18/11/2026). */
+.hh-player.is-cutout {
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 72%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 </style>
