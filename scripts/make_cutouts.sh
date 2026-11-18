@@ -12,6 +12,7 @@ docker run --rm \
   -w /w/ml-service \
   -e U2NET_HOME=/w/ml-service/.u2net \
   -e FORCE="${FORCE:-0}" \
+  -e PYTHONUNBUFFERED=1 \
   python:3.12-slim bash -lc '
     if [ ! -x .venv-cutout/bin/python ]; then
       python -m venv .venv-cutout
