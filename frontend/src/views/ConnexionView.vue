@@ -287,16 +287,16 @@ async function submitSignup() {
   height: 6px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.25);
+  box-shadow: 0 0 0 3px rgba(130, 144, 168, 0.25);
   animation: authPulse 2.4s ease-in-out infinite;
 }
 @keyframes authPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.25);
+    box-shadow: 0 0 0 3px rgba(130, 144, 168, 0.25);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(182, 255, 39, 0.12);
+    box-shadow: 0 0 0 6px rgba(130, 144, 168, 0.12);
   }
 }
 

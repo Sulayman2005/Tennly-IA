@@ -5,9 +5,9 @@
  */
 :root {
   /* Thème clair "style Apple" (17/11/2026) avec la palette Tennly :
-     bleu nuit #07152D, blanc, vert fluo #B6FF27, gris acier #8290A8.
+     bleu nuit #07152D, blanc, vert fluo #8290a8, gris acier #8290A8.
      Toutes les pages lisent ces variables, elles basculent d'un coup.
-     (Ancien thème sombre vert : --bg #04181a, --card #0b2528, --green #2e4ea0.) */
+     (Ancien thème sombre vert : --bg #030f23, --card #0d1f3d, --green #2e4ea0.) */
   --bg: #f5f5f7;
   --ink: #07152d;
   --grey: #5f6b80;
@@ -16,7 +16,7 @@
   --blue: #0071e3;
   --green: #07152d;
   --green2: #1d3466;
-  --lime: #b6ff27;
+  --lime: #8290a8;
   --amber: #c27400;
   --red: #d70015;
   --radius-card: 22px;

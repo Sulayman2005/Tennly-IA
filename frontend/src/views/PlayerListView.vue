@@ -460,7 +460,7 @@ const filteredPlayers = computed(() => {
 .comp-card.has-img,
 .flagship.has-img {
   background:
-    linear-gradient(180deg, rgba(4, 24, 26, 0.35) 0%, rgba(4, 24, 26, 0.88) 100%),
+    linear-gradient(180deg, rgba(3, 15, 35, 0.35) 0%, rgba(3, 15, 35, 0.88) 100%),
     var(--comp-img) center / cover,
     linear-gradient(135deg, var(--surface-from), var(--surface-to));
 }

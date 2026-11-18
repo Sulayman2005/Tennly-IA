@@ -201,7 +201,7 @@ function openMatch(m) {
 <style scoped>
 .cp {
   --navy: #07152d;
-  --lime: #b6ff27;
+  --lime: #8290a8;
   position: relative;
   width: 100vw;
   left: 50%;

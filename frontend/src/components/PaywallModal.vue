@@ -255,7 +255,7 @@ async function choosePlan() {
   padding: 30px 32px 26px;
   color: #fff;
   background:
-    radial-gradient(130% 160% at 50% -20%, rgba(182, 255, 39, 0.28) 0%, transparent 60%),
+    radial-gradient(130% 160% at 50% -20%, rgba(130, 144, 168, 0.28) 0%, transparent 60%),
     linear-gradient(135deg, var(--green), var(--green2));
 }
 .modal-hero h3 {
@@ -320,12 +320,12 @@ async function choosePlan() {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 .plan:hover {
-  border-color: rgba(182, 255, 39, 0.5);
+  border-color: rgba(130, 144, 168, 0.5);
 }
 .plan.selected {
   border-color: var(--lime);
-  background: linear-gradient(180deg, rgba(182, 255, 39, 0.1), transparent 70%);
-  box-shadow: 0 14px 28px -18px rgba(182, 255, 39, 0.6);
+  background: linear-gradient(180deg, rgba(130, 144, 168, 0.1), transparent 70%);
+  box-shadow: 0 14px 28px -18px rgba(130, 144, 168, 0.6);
 }
 .plan:focus-visible {
   outline: 2px solid var(--lime);

@@ -150,8 +150,8 @@ watch(
  * --blue) : ils héritent du nouveau thème sans être modifiés eux-mêmes.
  */
 .admin-shell {
-  --admin-bg: #04181a;
-  --admin-card: #0b2528;
+  --admin-bg: #030f23;
+  --admin-card: #0d1f3d;
   --grey: #9db4b0;
   --line: rgba(255, 255, 255, 0.12);
   --adm-radius: 12px;
@@ -248,7 +248,7 @@ watch(
   color: var(--ink);
 }
 .nav-item.active {
-  background: rgba(182, 255, 39, 0.14);
+  background: rgba(130, 144, 168, 0.14);
   color: var(--ink);
   border-left-color: var(--green);
 }

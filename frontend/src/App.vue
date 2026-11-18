@@ -465,7 +465,7 @@ main {
 
   /* Panneau mobile en variante sombre (page d'accueil). */
   .topbar--dark .mobile-nav {
-    background: #061c1e;
+    background: #07152d;
     border-bottom-color: rgba(255, 255, 255, 0.1);
     box-shadow: 0 16px 30px rgba(0, 0, 0, 0.45);
   }
@@ -474,11 +474,11 @@ main {
     border-bottom-color: rgba(255, 255, 255, 0.1);
   }
   .topbar--dark .mobile-nav a.mobile-login {
-    background: var(--lime);
+    background: #fff;
     color: #07152d;
   }
   .topbar--dark .mobile-nav .mobile-dashboard {
-    color: var(--lime);
+    color: #fff;
   }
   .topbar--dark .mobile-account .account-email {
     color: rgba(255, 255, 255, 0.6);

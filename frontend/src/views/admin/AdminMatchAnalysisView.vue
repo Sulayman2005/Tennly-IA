@@ -304,8 +304,8 @@ function scheduledLabel(iso) {
   border-radius: var(--adm-radius-sm);
 }
 .mh-badge {
-  background: rgba(182, 255, 39, 0.18);
-  border: 1px solid rgba(182, 255, 39, 0.5);
+  background: rgba(130, 144, 168, 0.18);
+  border: 1px solid rgba(130, 144, 168, 0.5);
   color: var(--lime);
   padding: 8px 16px;
   border-radius: var(--adm-radius-sm);
@@ -332,8 +332,8 @@ function scheduledLabel(iso) {
   cursor: pointer;
 }
 .fst-btn.active {
-  background: rgba(182, 255, 39, 0.18);
-  border-color: rgba(182, 255, 39, 0.5);
+  background: rgba(130, 144, 168, 0.18);
+  border-color: rgba(130, 144, 168, 0.5);
   color: var(--lime);
 }
 .fst-btn:disabled {

@@ -1303,13 +1303,13 @@ onMounted(async () => {
   box-shadow:
     inset 0 0 0 2px rgba(255, 255, 255, 0.35),
     0 0 0 3px var(--lime),
-    0 12px 28px rgba(182, 255, 39, 0.4);
+    0 12px 28px rgba(130, 144, 168, 0.4);
 }
 .avatar.is-favorite {
   box-shadow:
     inset 0 0 0 2px rgba(255, 255, 255, 0.3),
     0 0 0 3px var(--lime),
-    0 8px 22px rgba(182, 255, 39, 0.32);
+    0 8px 22px rgba(130, 144, 168, 0.32);
 }
 .avatar-photo {
   width: 100%;
@@ -1387,8 +1387,8 @@ onMounted(async () => {
   gap: 10px 14px;
   padding: 12px 18px;
   border-radius: 14px;
-  background: rgba(182, 255, 39, 0.1);
-  border: 1px solid rgba(182, 255, 39, 0.35);
+  background: rgba(130, 144, 168, 0.1);
+  border: 1px solid rgba(130, 144, 168, 0.35);
 }
 .fsb-tag {
   flex-shrink: 0;
@@ -1398,7 +1398,7 @@ onMounted(async () => {
   font-size: 11px;
   padding: 4px 11px;
   border-radius: 999px;
-  background: rgba(182, 255, 39, 0.22);
+  background: rgba(130, 144, 168, 0.22);
   color: var(--lime);
 }
 .fsb-text {
@@ -1742,7 +1742,7 @@ onMounted(async () => {
   top: -18%;
   right: -8%;
   width: 46%;
-  background: radial-gradient(circle, rgba(182, 255, 39, 0.28) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(130, 144, 168, 0.28) 0%, transparent 70%);
   animation: resultGlowDrift 14s ease-in-out infinite;
 }
 .result-glow-b {
@@ -1846,7 +1846,7 @@ onMounted(async () => {
   height: 7px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 12px 3px rgba(182, 255, 39, 0.75);
+  box-shadow: 0 0 12px 3px rgba(130, 144, 168, 0.75);
   animation: resultPulse 1.8s ease-in-out infinite;
 }
 /* Repère "pronostic" (passe premium, 16/09/2026) : confronte le résultat
@@ -1869,8 +1869,8 @@ onMounted(async () => {
 }
 .result-pronostic.confirmed {
   color: var(--lime);
-  border-color: rgba(182, 255, 39, 0.5);
-  background: rgba(182, 255, 39, 0.14);
+  border-color: rgba(130, 144, 168, 0.5);
+  background: rgba(130, 144, 168, 0.14);
 }
 .result-pronostic.upset {
   color: var(--amber);
@@ -1929,12 +1929,12 @@ onMounted(async () => {
   backdrop-filter: blur(2px);
 }
 .result-set-pill.won {
-  background: rgba(182, 255, 39, 0.2);
+  background: rgba(130, 144, 168, 0.2);
   color: var(--lime);
-  border-color: rgba(182, 255, 39, 0.55);
+  border-color: rgba(130, 144, 168, 0.55);
   box-shadow:
-    0 0 0 1px rgba(182, 255, 39, 0.12),
-    0 6px 16px -6px rgba(182, 255, 39, 0.4);
+    0 0 0 1px rgba(130, 144, 168, 0.12),
+    0 6px 16px -6px rgba(130, 144, 168, 0.4);
 }
 .result-meta {
   margin-top: 20px;
@@ -2290,7 +2290,7 @@ onMounted(async () => {
   padding: 36px 20px 30px;
   margin-bottom: 18px;
   background:
-    radial-gradient(130% 160% at 50% -20%, rgba(182, 255, 39, 0.32) 0%, transparent 60%),
+    radial-gradient(130% 160% at 50% -20%, rgba(130, 144, 168, 0.32) 0%, transparent 60%),
     linear-gradient(135deg, var(--green), var(--green2));
 }
 .unlock-poster-icon {
@@ -2556,7 +2556,7 @@ h3 {
 /* ===================== Affiche "versus" (17/11/2026) ===================== */
 .vx {
   --navy: #07152d;
-  --lime: #b6ff27;
+  --lime: #8290a8;
   --steel: #8290a8;
   --paper: #efece4;
   position: relative;
@@ -2756,7 +2756,7 @@ h3 {
 .vx-progress span {
   display: block;
   height: 100%;
-  background: var(--lime);
+  background: var(--navy);
   transform-origin: left;
   animation: viProgress 1.8s linear both;
 }

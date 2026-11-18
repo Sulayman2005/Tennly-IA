@@ -367,10 +367,10 @@ const listSub = computed(() => {
 </template>
 
 <style scoped>
-/* Refonte 17/11/2026 — palette : bleu nuit #07152D, blanc, vert fluo #B6FF27, gris acier #8290A8 */
+/* Refonte 17/11/2026 — palette : bleu nuit #07152D, blanc, vert fluo #8290a8, gris acier #8290A8 */
 .ml {
   --navy: #07152d;
-  --lime: #b6ff27;
+  --lime: #8290a8;
   --steel: #8290a8;
   position: relative;
   width: 100vw;
@@ -614,7 +614,7 @@ const listSub = computed(() => {
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 10px 26px -10px rgba(182, 255, 39, 0.6);
+  box-shadow: 0 10px 26px -10px rgba(130, 144, 168, 0.6);
 }
 .ml-live i {
   width: 8px;

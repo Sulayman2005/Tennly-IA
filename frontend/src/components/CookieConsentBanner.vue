@@ -44,7 +44,7 @@ const detailsOpen = ref(false)
   bottom: 0;
   z-index: 100;
   border-top: 1px solid var(--line);
-  background: #0b2528;
+  background: #0d1f3d;
   color: #fff;
   padding: 18px 32px;
   display: flex;
