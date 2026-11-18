@@ -103,8 +103,13 @@ function onCutoutError(p) {
 function setThemeColor(c) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c)
 }
-watch(showVersusIntro, (v) => setThemeColor(v ? '#0f2a5a' : '#f5f5f7'))
-onBeforeUnmount(() => { if (showVersusIntro.value) setThemeColor('#f5f5f7') })
+watch(showVersusIntro, (v) => {
+  setThemeColor(v ? '#eef3fb' : '#f5f5f7')
+  // Safari colore ses barres (haut et bas) avec le fond de la page : on lui
+  // donne le même blanc bleuté que les deux extrémités du dégradé.
+  document.documentElement.classList.toggle('is-versus', v)
+})
+onBeforeUnmount(() => { if (showVersusIntro.value) setThemeColor('#f5f5f7'); document.documentElement.classList.remove('is-versus') })
 
 // Popup "débloquer l'analyse complète" (16/09/2026, sur demande explicite,
 // avec une capture de référence à l'appui) : sur un match verrouillé, plus
@@ -2959,8 +2964,8 @@ h3 {
   background:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
     radial-gradient(70% 45% at 50% 62%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%),
-    linear-gradient(172deg, #0f2a5a 0%, #23488a 28%, #4f78bd 55%, #8eb0e0 80%, #c3d7f2 100%);
-  background-color: #23488a;
+    linear-gradient(180deg, #eef3fb 0%, #d6e2f4 8%, #a3bde3 17%, #6a90cb 27%, #4269ab 38%, #2f5797 50%, #4269ab 62%, #6a90cb 73%, #a3bde3 83%, #d6e2f4 92%, #eef3fb 100%);
+  background-color: #eef3fb;
   animation: hhFade 0.35s ease both;
 }
 .hh-stage {

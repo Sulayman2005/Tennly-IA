@@ -125,3 +125,9 @@ html.is-home,
 html.is-home body {
   background: #030f23;
 }
+
+/* Écran versus : fond de page assorti aux extrémités du dégradé (18/11/2026). */
+html.is-versus,
+html.is-versus body {
+  background: #eef3fb !important;
+}
