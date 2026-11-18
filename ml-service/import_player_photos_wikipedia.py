@@ -50,6 +50,7 @@ VARCHAR(500) — les URLs Wikimedia dépassent souvent 255 caractères).
 """
 
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -164,6 +165,28 @@ def clean_thumbnail_url(source):
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
 
+# Photos plus nettes (18/11/2026) : la miniature du résumé REST ne fait que
+# ~330 px de large, floue une fois affichée en grand sur l'écran "versus"
+# (écrans Retina x3). On demande la même image en 960 px (taille standard
+# Wikimedia), puis l'original si besoin, et seulement en dernier recours la
+# petite miniature d'origine.
+HD_WIDTH = 960
+
+
+def photo_candidates(summary, thumbnail_source):
+    candidates = []
+    thumb = clean_thumbnail_url(thumbnail_source)
+    hd = re.sub(r"/\d+px-([^/]+)$", rf"/{HD_WIDTH}px-\1", thumb)
+    if hd != thumb:
+        candidates.append(hd)
+    original = (summary.get("originalimage") or {}).get("source")
+    if original:
+        candidates.append(clean_thumbnail_url(original))
+    candidates.append(thumb)
+    # dédoublonne en gardant l'ordre
+    return list(dict.fromkeys(candidates))
+
+
 # Extensions reconnues depuis l'URL Wikimedia d'origine — tout le reste
 # (rare pour une miniature de portrait) retombe sur .jpg par défaut.
 KNOWN_PHOTO_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
@@ -225,9 +248,11 @@ def fetch_player_photo(name, player_id):
     if not source:
         return None, f"page trouvée ({title}) mais sans photo"
 
-    source = clean_thumbnail_url(source)
-
-    local_url = download_and_save_photo(source, player_id)
+    local_url = None
+    for candidate in photo_candidates(summary, source):
+        local_url = download_and_save_photo(candidate, player_id)
+        if local_url:
+            break
     if not local_url:
         return None, f"page trouvée ({title}) mais échec du téléchargement de la photo ({source})"
 
