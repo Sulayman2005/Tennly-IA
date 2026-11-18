@@ -6,8 +6,10 @@ import { useAuthStore } from '@/stores/auth'
 import { useFreeSampleStore } from '@/stores/freeSample'
 import PaywallModal from '@/components/PaywallModal.vue'
 import TourBadge from '@/components/TourBadge.vue'
-import ProbabilityGauge from '@/components/ProbabilityGauge.vue'
-import { initials, avatarGradient, flagUrl, surfaceCardVars, hasPhoto, surfaceLabel, eloForSurface, handLabel } from '@/utils/playerVisuals'
+import SplitBar from '@/components/ui/SplitBar.vue'
+import SurfaceTag from '@/components/ui/SurfaceTag.vue'
+import TIcon from '@/components/ui/TIcon.vue'
+import { initials, avatarGradient, flagUrl, hasPhoto, eloForSurface, handLabel } from '@/utils/playerVisuals'
 
 const props = defineProps({ id: { type: [String, Number], required: true } })
 const route = useRoute()
@@ -541,2254 +543,663 @@ onMounted(async () => {
   await loadMatch()
   loading.value = false
 
-  // Écran "versus" (16/09/2026) : uniquement si le match a bien pu être
-  // chargé, et jamais pour prefers-reduced-motion — dans ce cas la suite
-  // s'enchaîne immédiatement, sans attente artificielle.
-  // autoPaywall=1 : on saute aussi l'écran "versus" (comme pour
-  // prefers-reduced-motion) -- l'utilisateur vient de se connecter/inscrire
-  // spécifiquement pour payer, chaque seconde compte, pas la peine de lui
-  // remontrer une mise en scène qu'il a déjà vue il y a quelques secondes.
-  if (match.value && !prefersReducedMotion() && route.query.autoPaywall !== '1') {
-    showVersusIntro.value = true
-    setTimeout(() => {
-      showVersusIntro.value = false
-      afterVersusIntro()
-    }, 1800)
-  } else {
-    afterVersusIntro()
-  }
+  // Refonte 18/11/2026 : plus d'écran « versus » de 1,8 s avant le contenu,
+  // la suite s'enchaîne immédiatement.
+  afterVersusIntro()
 })
+// --- Refonte « feuille de match » (18/11/2026) ---------------------------
+// La prédiction lisible : celle du détail (abonné ou match offert), sinon
+// l'aperçu embarqué dans le match (abonné/admin).
+const pred = computed(() => {
+  if (prediction.value?.favoritePlayer) return prediction.value
+  if (match.value?.prediction?.favoritePlayer) return match.value.prediction
+  return null
+})
+const pctA = computed(() => {
+  const p = pred.value
+  if (!p || !match.value) return null
+  const favIsA = p.favoritePlayer.id === match.value.playerA.id
+  return (favIsA ? p.probabilityFavorite : 1 - p.probabilityFavorite) * 100
+})
+const isFinished = computed(() => ['finished', 'walkover'].includes(match.value?.status))
+const CONFIDENCE = { faible: 'Confiance faible', moyen: 'Confiance moyenne', eleve: 'Confiance élevée' }
+const whenText = computed(() => {
+  if (!match.value) return ''
+  if (match.value.status === 'live') return 'En cours'
+  const d = new Date(match.value.scheduledAt)
+  const date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  return isFinished.value ? date : `${date}, ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+})
+const verdict = computed(() => {
+  const p = pred.value
+  const w = match.value?.winner
+  if (!isFinished.value || !p || !w) return null
+  const favPct = Math.round(p.probabilityFavorite * 100)
+  return p.favoritePlayer.id === w.id
+    ? { ok: true, text: `Le favori du modèle a gagné (${favPct} % annoncés).` }
+    : { ok: false, text: `Surprise : ${lastName(p.favoritePlayer)}, favori à ${favPct} %, a perdu.` }
+})
+const sides = computed(() => (match.value ? [match.value.playerA, match.value.playerB] : []))
 </script>
 
 <template>
   <div class="detail">
-    <a class="back" @click="router.push('/matchs')"><span class="arrow">←</span> Retour au tableau des matchs</a>
+    <RouterLink to="/matchs" class="back"><TIcon name="arrow-left" :size="14" />Tous les matchs</RouterLink>
 
-    <p v-if="loading" class="state-msg">Chargement…</p>
+    <div v-if="loading" class="state" aria-label="Chargement du match">
+      <div class="sk sk-1"></div>
+      <div class="sk sk-2"></div>
+      <div class="sk sk-2"></div>
+    </div>
 
-    <template v-else-if="match">
-      <!-- Mise en scène "versus" (16/09/2026, sur demande explicite) : les
-           deux joueurs face à face pendant un court instant avant que le
-           reste de la page (confrontation détaillée, puis analyse ou son
-           déblocage) ne se révèle. Voir showVersusIntro dans le script pour
-           la durée et le cas prefers-reduced-motion. -->
-      <!-- Écran "versus" en affiche éditoriale (17/11/2026) : papier crème,
-           noms en grandes capitales à empattements, "VS" en gras, traits fins
-           et un trait de crayon qui se dessine. Palette Tennly. -->
-      <div v-if="showVersusIntro" class="vx" role="img" :aria-label="`${match.playerA.fullName} contre ${match.playerB.fullName}`">
-        <div class="vx-line-v" aria-hidden="true"></div>
-        <div class="vx-line-h" aria-hidden="true"></div>
+    <div v-else-if="!match" class="state">
+      <h1 class="state-title">Match introuvable</h1>
+      <p>Ce match n'existe pas ou n'a pas pu être chargé.</p>
+      <RouterLink to="/matchs" class="t-btn t-btn--ghost">Retour aux matchs</RouterLink>
+    </div>
 
-        <div class="vx-tag" aria-hidden="true">
-          <b>{{ (match.playerA.tour || 'atp').toUpperCase() }}</b>
-          <span>{{ match.tournamentName }}<template v-if="match.round && match.round !== '?'"> · {{ match.round }}</template></span>
-        </div>
+    <template v-else>
+      <!-- Feuille de match : en-tête et tableau de score -->
+      <header class="head">
+        <p class="meta">
+          <TourBadge :tour="match.playerA.tour" />
+          <RouterLink :to="{ name: 'tournament-detail', params: { name: match.tournamentName } }" class="meta-link">{{ match.tournamentName }}</RouterLink>
+          <span v-if="match.round && match.round !== '?'">{{ match.round }}</span>
+          <SurfaceTag :surface="match.surface" />
+          <span :class="{ live: match.status === 'live' }">{{ whenText }}</span>
+        </p>
 
-        <div class="vx-photo vx-photo--a" aria-hidden="true">
-          <img v-if="showPhoto(match.playerA)" :src="match.playerA.photoUrl" alt="" @error="onPhotoError(match.playerA.id)" />
-          <span v-else>{{ initials(match.playerA.fullName) }}</span>
-        </div>
+        <table class="score">
+          <caption class="visually-hidden">Joueurs et score</caption>
+          <tbody>
+            <tr
+              v-for="p in sides"
+              :key="p.id"
+              :class="{ won: match.winner?.id === p.id, lost: isFinished && match.winner && match.winner.id !== p.id }"
+            >
+              <th scope="row">
+                <span class="who">
+                  <span class="avatar" :style="!showPhoto(p) ? avatarGradient(p.fullName) : null">
+                    <img v-if="showPhoto(p)" :src="p.photoUrl" alt="" @error="onPhotoError(p.id)" />
+                    <template v-else>{{ initials(p.fullName) }}</template>
+                  </span>
+                  <span class="who-text">
+                    <RouterLink :to="{ name: 'player-profile', params: { id: p.id } }" class="name t-cond">{{ p.fullName }}</RouterLink>
+                    <span class="facts">
+                      <img v-if="flagUrl(p.countryCode)" :src="flagUrl(p.countryCode)" alt="" class="flag" width="16" height="12" @error="$event.target.style.display = 'none'" />
+                      <span>{{ p.atpWtaRank ? `N°${p.atpWtaRank} mondial` : 'Non classé' }}</span>
+                      <span v-if="eloForSurface(p, match.surface) != null">Elo surface {{ Math.round(eloForSurface(p, match.surface)) }}</span>
+                      <span v-if="handLabel(p.dominantHand)">{{ handLabel(p.dominantHand) }}</span>
+                    </span>
+                  </span>
+                </span>
+              </th>
+              <td class="mark">
+                <span v-if="match.winner?.id === p.id" class="won-mark"><TIcon name="check" :size="16" />Vainqueur</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="isFinished && match.scoreText" class="final">
+          <span>{{ match.status === 'walkover' ? 'Forfait' : 'Score' }}</span>
+          <b class="t-cond">{{ match.scoreText }}</b>
+        </p>
+      </header>
 
-        <div class="vx-name vx-name--a" :style="{ '--len': Math.max(lastName(match.playerA).length, 5) }">{{ lastName(match.playerA) }}</div>
-        <div class="vx-vs">VS</div>
-        <div class="vx-name vx-name--b" :style="{ '--len': Math.max(lastName(match.playerB).length, 5) }">{{ lastName(match.playerB) }}</div>
-
-        <div class="vx-photo vx-photo--b" aria-hidden="true">
-          <img v-if="showPhoto(match.playerB)" :src="match.playerB.photoUrl" alt="" @error="onPhotoError(match.playerB.id)" />
-          <span v-else>{{ initials(match.playerB.fullName) }}</span>
-        </div>
-
-        <div class="vx-brand" aria-hidden="true">
-          <img src="/logo-mark.png" alt="" />
-          <b>Tennly</b>
-          <small>Analyse IA en cours</small>
-        </div>
-
-        <svg class="vx-scribble" viewBox="0 0 360 560" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M360 236 C 300 250, 230 262, 198 250 C 170 240, 214 222, 262 226 C 312 230, 336 246, 300 262" />
-          <path d="M0 306 C 40 312, 82 340, 92 372 C 100 398, 74 404, 60 386 C 44 364, 54 330, 0 330" />
-        </svg>
-
-        <div class="vx-progress" aria-hidden="true"><span></span></div>
-      </div>
-
-      <template v-else>
-      <!-- Tournoi/round (11/09/2026) : déjà affichés sur MatchCard.vue (liste
-           /matchs) depuis le début, jamais repris ici — un oubli, pas un
-           choix. Placés en ligne au-dessus de la carte plutôt qu'ajoutés aux
-           badges déjà positionnés en absolu dans .face-off (circuit-badge
-           centré, surface-badge à droite) : un nom de tournoi long
-           entrerait en collision avec eux, alors qu'une ligne simple
-           au-dessus n'a pas cette contrainte. -->
-      <!-- Repli (19/09/2026) : masque le round quand il est vide ou vaut
-           "?" (voir même correctif sur MatchCard.vue). -->
-      <p class="match-meta">
-        <RouterLink :to="{ name: 'tournament-detail', params: { name: match.tournamentName } }" class="tournament-link">{{ match.tournamentName }}</RouterLink>
-        {{ match.round && match.round !== '?' ? ' · ' + match.round : '' }}
+      <p v-if="freeSampleStore.match?.id === match.id" class="offered">
+        <b>Match offert.</b> L'analyse complète de ce match est ouverte pour toi. Les autres matchs sont réservés aux abonnés.
       </p>
 
-      <!-- Essai gratuit, passe "un match différent par visiteur" (29/10/2026) :
-           CE match précis est accessible en analyse complète sans compte ni
-           abonnement SEULEMENT s'il est celui assigné à ce visiteur (voir
-           stores/freeSample.js) — ce bandeau explique pourquoi, pour qu'un
-           visiteur ne pense pas à un bug ou à une faille, puis l'incite vers
-           les formules. -->
-      <div v-if="freeSampleStore.match?.id === match.id" class="free-sample-banner">
-        <span class="fsb-tag">Analyse gratuite</span>
-        <span class="fsb-text">On t'offre l'analyse complète de ce match pour que tu juges par toi-même — les autres matchs restent réservés aux abonnés.</span>
-      </div>
-
-      <!-- Face-off (11/09/2026) : masqué une fois le match terminé, sur
-           demande explicite — "enlève ce qui est en bleu en haut quand le
-           match est terminé, garde juste l'image du joueur qui a gagné".
-           Reste affiché pour 'scheduled'/'live' (avant/pendant le match,
-           la confrontation des deux joueurs a du sens), remplacé par
-           .result-showcase juste en dessous une fois 'finished'/'walkover'. -->
-      <div
-        v-if="(match.status === 'scheduled' || match.status === 'live') && !forecastFavorite"
-        class="card face-off"
-        :style="surfaceCardVars(match.surface)"
-      >
-        <TourBadge :tour="match.playerA.tour" on-dark class="circuit-badge" />
-        <span class="surface-badge">{{ surfaceLabel(match.surface) }}</span>
-        <div class="player player-left">
-          <div class="avatar" :class="{ 'is-favorite': isFavorite(match.playerA) }" :style="!showPhoto(match.playerA) ? avatarGradient(match.playerA.fullName) : null">
-            <img
-              v-if="showPhoto(match.playerA)"
-              :src="match.playerA.photoUrl"
-              class="avatar-photo"
-              alt=""
-              loading="lazy"
-              @error="onPhotoError(match.playerA.id)"
-            />
-            <span v-else class="avatar-initials">{{ initials(match.playerA.fullName) }}</span>
-            <img
-              v-if="flagUrl(match.playerA.countryCode)"
-              :src="flagUrl(match.playerA.countryCode)"
-              class="avatar-flag"
-              alt=""
-              loading="lazy"
-              @error="$event.target.style.display = 'none'"
-            />
-          </div>
-          <div class="name">
-            <RouterLink :to="{ name: 'player-profile', params: { id: match.playerA.id } }" class="player-name-link">{{ match.playerA.fullName }}</RouterLink>
-            <svg v-if="match.winner?.id === match.playerA.id" class="winner-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">
-              <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
-              <path d="M7 12.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </div>
-          <div class="rank">N°{{ match.playerA.atpWtaRank }} mondial</div>
-          <div class="chips">
-            <span v-if="eloForSurface(match.playerA, match.surface) != null" class="chip">Elo {{ Math.round(eloForSurface(match.playerA, match.surface)) }}</span>
-            <span v-if="handLabel(match.playerA.dominantHand)" class="chip">{{ handLabel(match.playerA.dominantHand) }}</span>
-          </div>
+      <!-- Probabilité -->
+      <section v-if="pred && pctA != null" class="proba" aria-labelledby="h-proba">
+        <div class="section-head">
+          <h2 id="h-proba">{{ isFinished ? 'Ce que le modèle annonçait' : 'Chances de victoire' }}</h2>
+          <span class="section-note">{{ CONFIDENCE[pred.confidenceLevel] ?? '' }}</span>
         </div>
-
-        <div class="mid">
-          <template v-if="match.prediction?.favoritePlayer">
-            <div class="vslabel">PROBABILITÉ</div>
-            <ProbabilityGauge
-              :probability="match.prediction.probabilityFavorite"
-              :label="match.prediction.favoritePlayer.fullName.split(' ').at(-1) + ' favori'"
-            />
-          </template>
-          <div v-else class="vs-plain">VS</div>
-
-          <!-- Score réel (voir ml-service/update_match_results.py,
-               11/09/2026) : donnée publique, affichée à tout le monde y
-               compris hors abonnement (comme le statut "Terminé" déjà
-               visible sur MatchCard.vue) — jamais conditionnée à
-               `prediction`, contrairement au reste de cette carte. -->
-          <div v-if="match.status !== 'scheduled' && match.scoreText" class="final-score">
-            <span class="final-score-label">{{ match.status === 'walkover' ? 'Forfait' : 'Score final' }}</span>
-            <span class="final-score-text">{{ match.scoreText }}</span>
-          </div>
+        <div class="proba-names">
+          <span>{{ lastName(match.playerA) }}</span>
+          <span>{{ lastName(match.playerB) }}</span>
         </div>
+        <SplitBar size="lg" :pct-a="pctA" :name-a="match.playerA.fullName" :name-b="match.playerB.fullName" />
+        <p v-if="verdict" class="verdict" :class="{ ok: verdict.ok }">
+          <TIcon :name="verdict.ok ? 'check' : 'alert'" :size="16" />{{ verdict.text }}
+        </p>
+      </section>
 
-        <div class="player player-right">
-          <div class="avatar" :class="{ 'is-favorite': isFavorite(match.playerB) }" :style="!showPhoto(match.playerB) ? avatarGradient(match.playerB.fullName) : null">
-            <img
-              v-if="showPhoto(match.playerB)"
-              :src="match.playerB.photoUrl"
-              class="avatar-photo"
-              alt=""
-              loading="lazy"
-              @error="onPhotoError(match.playerB.id)"
-            />
-            <span v-else class="avatar-initials">{{ initials(match.playerB.fullName) }}</span>
-            <img
-              v-if="flagUrl(match.playerB.countryCode)"
-              :src="flagUrl(match.playerB.countryCode)"
-              class="avatar-flag"
-              alt=""
-              loading="lazy"
-              @error="$event.target.style.display = 'none'"
-            />
-          </div>
-          <div class="name">
-            <RouterLink :to="{ name: 'player-profile', params: { id: match.playerB.id } }" class="player-name-link">{{ match.playerB.fullName }}</RouterLink>
-            <svg v-if="match.winner?.id === match.playerB.id" class="winner-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">
-              <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
-              <path d="M7 12.5l3 3 7-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </div>
-          <div class="rank">N°{{ match.playerB.atpWtaRank }} mondial</div>
-          <div class="chips">
-            <span v-if="eloForSurface(match.playerB, match.surface) != null" class="chip">Elo {{ Math.round(eloForSurface(match.playerB, match.surface)) }}</span>
-            <span v-if="handLabel(match.playerB.dominantHand)" class="chip">{{ handLabel(match.playerB.dominantHand) }}</span>
-          </div>
+      <!-- Accès -->
+      <section v-if="forbidden && activating" class="gate">
+        <p class="gate-title">Paiement reçu. Ton abonnement s'active…</p>
+        <p>La page se met à jour toute seule dans quelques secondes.</p>
+      </section>
+      <section v-else-if="forbidden" class="gate" aria-labelledby="h-gate">
+        <h2 id="h-gate" class="gate-title"><TIcon name="lock" :size="18" />L'analyse de ce match est réservée aux abonnés</h2>
+        <ul class="gate-list">
+          <li>Les chances de victoire de chaque joueur</li>
+          <li>Les raisons du favori, critère par critère</li>
+          <li>Forme du moment, face-à-face et palmarès comparés</li>
+        </ul>
+        <div class="gate-actions">
+          <button type="button" class="t-btn t-btn--lime" @click="paywallOpen = true">Voir les formules</button>
+          <button v-if="!auth.isAuthenticated" type="button" class="t-btn t-btn--ghost" @click="goToLogin()">J'ai déjà un compte</button>
         </div>
-      </div>
-
-      <!-- Vitrine "pronostic" (06/11/2026, sur demande explicite) : même
-           bannière plein cadre que .result-showcase (voir son commentaire
-           juste en dessous pour l'historique du design), mais pour un match
-           PAS encore joué — la photo mise en avant est celle du joueur
-           FAVORI donné par le modèle, pas un "vainqueur" qui n'existe pas
-           encore. Remplace entièrement .face-off (double portrait + jauge,
-           "je veux que ça mette direct l'image du joueur qui a gagner et
-           pas ça") dès qu'une prédiction existe pour ce match — voir
-           forecastFavorite dans le script. Affichée aussi bien pour
-           'scheduled' que 'live' : le pronostic d'avant-match reste le même
-           pendant le match (pas de ré-analyse en direct). -->
-      <div v-if="(match.status === 'scheduled' || match.status === 'live') && forecastFavorite" class="result-showcase">
-        <div class="result-hairline"></div>
-        <div class="result-bg">
-          <img
-            v-if="showPhoto(forecastFavorite)"
-            :src="forecastFavorite.photoUrl"
-            class="result-photo"
-            alt=""
-            loading="lazy"
-            @error="onPhotoError(forecastFavorite.id)"
-          />
-          <div v-else class="result-photo result-photo-fallback" :style="avatarGradient(forecastFavorite.fullName)">
-            <span class="result-ghost-initials">{{ initials(forecastFavorite.fullName) }}</span>
-          </div>
-        </div>
-        <div class="result-duo"></div>
-        <div class="result-glow result-glow-a"></div>
-        <div class="result-glow result-glow-b"></div>
-        <div class="result-vignette"></div>
-        <div class="result-grain"></div>
-        <div class="result-shine"></div>
-
-        <img
-          v-if="flagUrl(forecastFavorite.countryCode)"
-          :src="flagUrl(forecastFavorite.countryCode)"
-          class="result-flag"
-          alt=""
-          loading="lazy"
-          @error="$event.target.style.display = 'none'"
-        />
-        <span class="result-brand">TENNLY</span>
-
-        <div class="result-inner">
-          <div class="result-body">
-            <div class="result-top-row">
-              <span class="result-eyebrow">{{ match.status === 'live' ? 'Match en cours' : 'Analyse avant-match' }}</span>
-              <span v-if="forecastProbabilityPct != null" class="result-pronostic confirmed">{{ forecastProbabilityPct }}% de chances données par notre modèle</span>
-            </div>
-            <h2 class="result-winner">
-              <RouterLink :to="{ name: 'player-profile', params: { id: forecastFavorite.id } }" class="player-name-link">{{ forecastFavorite.fullName }}</RouterLink>
-            </h2>
-            <p v-if="forecastOpponent" class="result-sub">
-              face à <RouterLink :to="{ name: 'player-profile', params: { id: forecastOpponent.id } }" class="player-name-link">{{ forecastOpponent.fullName }}</RouterLink>
-            </p>
-
-            <div class="result-meta">
-              <RouterLink :to="{ name: 'tournament-detail', params: { name: match.tournamentName } }" class="tournament-link">{{ match.tournamentName }}</RouterLink>
-              {{ match.round && match.round !== '?' ? ' · ' + match.round : '' }} · {{ surfaceLabel(match.surface) }}
-            </div>
-          </div>
-        </div>
-
-        <div class="result-scrollcue" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </div>
-      </div>
-
-      <!-- Carte "résultat" — refonte complète (09/09/2026), suite au retour
-           tranché de l'utilisateur sur la version précédente (terrain SVG
-           "deux tons" + photo encadrée à gauche fondue au mask-image) :
-           "enlève moi ce fond bleu et ce carré moche et met un fond qui
-           prend toute la page avec un effet wow et des animations". Deux
-           défauts diagnostiqués dans cette version précédente : (1) la
-           photo n'était fondue que sur UN bord (mask-image horizontal ou
-           vertical) — comme les photos joueurs sont souvent recadrées sur
-           un fond studio uni, les 3 autres bords restaient nets, d'où le
-           "carré" ; (2) le fond était coloré par surfaceCardVars(surface),
-           très bleu pour le dur (#04213f → #0071e3), et dominait toute la
-           carte malgré le voile.
-           Nouvelle approche : la photo devient le fond PLEIN CADRE de toute
-           la carte (aucun cadre séparé => plus aucun bord net possible), la
-           couleur de surface n'est plus utilisée ICI DU TOUT — seul
-           l'accent citron vert de la marque (--lime) ponctue le visuel, sur
-           un voile neutre quasi-noir. La carte casse volontairement la
-           mise en page (pleine largeur d'écran, technique
-           margin:calc(50%-50vw), voir .result-showcase) pour un effet
-           bannière immersif plutôt qu'une carte de plus dans la colonne.
-           Animations (désactivées si prefers-reduced-motion) : zoom lent
-           de la photo (Ken Burns), reveal du texte en cascade, halos qui
-           respirent, reflet qui balaie la carte une fois au chargement.
-           Affichée UNIQUEMENT une fois le match réellement terminé — voir
-           matchLoser/resultSets dans le script. -->
-      <div v-if="match.status !== 'scheduled' && match.winner" class="result-showcase">
-        <div class="result-hairline"></div>
-        <div class="result-bg">
-          <img
-            v-if="showPhoto(match.winner)"
-            :src="match.winner.photoUrl"
-            class="result-photo"
-            alt=""
-            loading="lazy"
-            @error="onPhotoError(match.winner.id)"
-          />
-          <div v-else class="result-photo result-photo-fallback" :style="avatarGradient(match.winner.fullName)">
-            <span class="result-ghost-initials">{{ initials(match.winner.fullName) }}</span>
-          </div>
-        </div>
-        <div class="result-duo"></div>
-        <div class="result-glow result-glow-a"></div>
-        <div class="result-glow result-glow-b"></div>
-        <div class="result-vignette"></div>
-        <div class="result-grain"></div>
-        <div class="result-shine"></div>
-
-        <img
-          v-if="flagUrl(match.winner.countryCode)"
-          :src="flagUrl(match.winner.countryCode)"
-          class="result-flag"
-          alt=""
-          loading="lazy"
-          @error="$event.target.style.display = 'none'"
-        />
-        <span class="result-brand">TENNLY</span>
-
-        <div class="result-inner">
-          <div class="result-body">
-            <div class="result-top-row">
-              <span class="result-eyebrow">{{ match.status === 'walkover' ? 'Victoire par forfait' : 'Match terminé' }}</span>
-              <span v-if="resultPronostic" class="result-pronostic" :class="resultPronostic.tone">{{ resultPronostic.label }}</span>
-            </div>
-            <h2 class="result-winner">
-              <RouterLink :to="{ name: 'player-profile', params: { id: match.winner.id } }" class="player-name-link">{{ match.winner.fullName }}</RouterLink>
-            </h2>
-            <p v-if="matchLoser" class="result-sub">
-              bat <RouterLink :to="{ name: 'player-profile', params: { id: matchLoser.id } }" class="player-name-link">{{ matchLoser.fullName }}</RouterLink>
-            </p>
-
-            <div v-if="resultSets.length" class="result-sets-wrap">
-              <span class="result-sets-label">Sets</span>
-              <div class="result-sets">
-                <span
-                  v-for="(s, i) in resultSets"
-                  :key="i"
-                  class="result-set-pill"
-                  :class="{ won: s.wonByWinner === true, lost: s.wonByWinner === false }"
-                >{{ s.text }}</span>
-              </div>
-            </div>
-            <p v-else-if="match.scoreText" class="result-sub">{{ match.scoreText }}</p>
-
-            <div class="result-meta">
-              <RouterLink :to="{ name: 'tournament-detail', params: { name: match.tournamentName } }" class="tournament-link">{{ match.tournamentName }}</RouterLink>
-              {{ match.round && match.round !== '?' ? ' · ' + match.round : '' }} · {{ surfaceLabel(match.surface) }}
-            </div>
-          </div>
-        </div>
-
-        <div class="result-scrollcue" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </div>
-      </div>
-
-      <div v-if="forbidden && activating" class="card locked">
-        <div class="lock-icon">⏳</div>
-        <p>Paiement reçu, activation de ton abonnement en cours…</p>
-      </div>
-
-      <!-- Carte repliée inline (16/09/2026). Deux rôles selon le statut du
-           match (voir afterVersusIntro) : pour un match PAS encore joué,
-           simple repli — la vraie invitation vit dans la popup plein écran
-           qui s'ouvre toute seule après l'écran versus, ce lien reste juste
-           au cas où le visiteur la ferme sans agir, pour ne pas le laisser
-           bloqué sans moyen de la rouvrir. Pour un match déjà TERMINÉ
-           (06/11/2026, sur demande explicite), c'est l'inverse : aucune
-           popup ne s'ouvre d'elle-même (le résultat au-dessus est déjà
-           public), cette carte repliée est donc l'affichage normal et
-           principal, pas un simple repli. -->
-      <div v-else-if="forbidden" class="unlock-inline">
-        <button type="button" class="unlock-inline-btn" @click="paywallOpen = true">
-          <span class="unlock-inline-icon">🔒</span> Débloquer l'analyse complète
-        </button>
-      </div>
+      </section>
 
       <template v-else-if="prediction">
-        <div class="card tier-card">
-          <h3>Comparatif, critère par critère</h3>
-          <div class="sub duel-legend">
-            <span class="duel-legend-item"><span class="duel-legend-dot a"></span>{{ lastName(match.playerA) }}</span>
-            <span class="duel-legend-item"><span class="duel-legend-dot b"></span>{{ lastName(match.playerB) }}</span>
+        <!-- Raisons -->
+        <section v-if="prediction.explanationFactors?.length" class="block" aria-labelledby="h-why">
+          <div class="section-head">
+            <h2 id="h-why">Pourquoi ce favori</h2>
           </div>
-          <div class="duel-list">
-            <div v-for="row in tierRows" :key="row.key" class="duel-row">
-              <div class="duel-row-top">
-                <span class="duel-label">{{ row.label }}</span>
-                <span class="duel-scores">
-                  <b class="a">{{ row.tierA }}</b>
-                  <span class="duel-scores-sep">·</span>
-                  <b class="b">{{ row.tierB }}</b>
-                </span>
-              </div>
-              <div class="duel-bar">
-                <div class="duel-fill a" :style="{ width: row.pctA + '%' }"></div>
-                <div class="duel-fill b" :style="{ width: row.pctB + '%' }"></div>
-              </div>
-              <p class="duel-explain">{{ row.explanation }}</p>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="snapshotRows.length" class="card">
-          <h3>Forme du moment</h3>
-          <div class="stats-table-wrap">
-            <table class="stats-table">
-              <thead>
-                <tr>
-                  <th class="th-a">{{ match.playerA.fullName.split(' ').at(-1) }}</th>
-                  <th></th>
-                  <th class="th-b">{{ match.playerB.fullName.split(' ').at(-1) }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in snapshotRows" :key="row.label">
-                  <td :class="{ win: winsA(row) }">{{ row.valueA }}</td>
-                  <td class="label">{{ row.label }}</td>
-                  <td :class="{ win: winsB(row) }">{{ row.valueB }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div v-if="headToHead && headToHead.wins_player + headToHead.wins_opponent > 0" class="card h2h-card">
-          <h3>Face-à-face</h3>
-          <div class="h2h-row">
-            <div class="h2h-score" :class="{ lead: headToHead.wins_player > headToHead.wins_opponent }">
-              <span class="h2h-number">{{ headToHead.wins_player }}</span>
-              <span class="h2h-name">{{ match.playerA.fullName.split(' ').at(-1) }}</span>
-              <span v-if="headToHead.wins_player > headToHead.wins_opponent" class="h2h-lead-tag">En tête</span>
-            </div>
-            <span class="h2h-sep">—</span>
-            <div class="h2h-score" :class="{ lead: headToHead.wins_opponent > headToHead.wins_player }">
-              <span class="h2h-number">{{ headToHead.wins_opponent }}</span>
-              <span class="h2h-name">{{ match.playerB.fullName.split(' ').at(-1) }}</span>
-              <span v-if="headToHead.wins_opponent > headToHead.wins_player" class="h2h-lead-tag">En tête</span>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="careerRows.length" class="card career-card">
-          <h3>Palmarès carrière</h3>
-          <div class="stats-table-wrap">
-            <table class="stats-table">
-              <thead>
-                <tr>
-                  <th class="th-a">{{ match.playerA.fullName.split(' ').at(-1) }}</th>
-                  <th></th>
-                  <th class="th-b">{{ match.playerB.fullName.split(' ').at(-1) }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in careerRows" :key="row.label">
-                  <td :class="{ win: winsA(row) }">{{ row.valueA }}</td>
-                  <td class="label">{{ row.label }}</td>
-                  <td :class="{ win: winsB(row) }">{{ row.valueB }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card why">
-          <h3>Pourquoi cette analyse ?</h3>
-          <div class="sub">Chaque ligne indique le joueur qu'elle avantage, pas seulement le constat.</div>
           <ul class="factors">
-            <li v-for="(factor, i) in prediction.explanationFactors" :key="i" :class="factor.tone">
-              <span class="tag" :class="factor.tone === 'warn' ? 'warn' : 'ok'">{{ factor.tone === 'warn' ? '!' : '✓' }}</span>
-              <span class="factor-text">
-                {{ factor.label }}
-                <b class="factor-favors">— avantage {{ (factor.favors === 'A' ? match.playerA.fullName : match.playerB.fullName).split(' ').at(-1) }}</b>
+            <li v-for="(factor, i) in prediction.explanationFactors" :key="i">
+              <span class="factor-label">{{ factor.label }}</span>
+              <span class="factor-side" :class="{ warn: factor.tone === 'warn' }">
+                avantage {{ lastName(factor.favors === 'A' ? match.playerA : match.playerB) }}
               </span>
             </li>
           </ul>
-        </div>
+        </section>
 
-        <!-- "Historique du modèle" (05/10/2026, demande CEO) : voir
-             calibration/fetchCalibration dans le script. Masquée tant que
-             l'échantillon est nul (sampleSize === 0), jamais un taux
-             inventé pour une tranche de probabilité sans historique. -->
-        <div v-if="calibration && calibration.sampleSize > 0" class="card calibration-card">
-          <h3>Historique du modèle</h3>
-          <p class="calibration-sentence">
-            Sur <b>{{ calibration.sampleSize }}</b> match{{ calibration.sampleSize > 1 ? 's' : '' }} ayant reçu une probabilité de
-            <b>{{ calibration.rangeLabel }}</b>, le joueur désigné favori a gagné <b>{{ calibration.actualWinRate }}%</b> des fois.
+        <!-- Critère par critère -->
+        <section v-if="tierRows.length" class="block" aria-labelledby="h-tier">
+          <div class="section-head">
+            <h2 id="h-tier">Critère par critère</h2>
+            <span class="section-note">Note de S (meilleur) à D</span>
+          </div>
+          <div class="tier-names">
+            <span>{{ lastName(match.playerA) }}</span>
+            <span>{{ lastName(match.playerB) }}</span>
+          </div>
+          <div v-for="row in tierRows" :key="row.key" class="tier">
+            <span class="tier-grade" :class="{ lead: row.scoreA > row.scoreB }">{{ row.tierA }}</span>
+            <div class="tier-mid">
+              <span class="tier-label">{{ row.label }}</span>
+              <span class="tier-track" role="img" :aria-label="row.explanation">
+                <span class="tier-a" :style="{ width: row.pctA + '%' }"></span>
+                <span class="tier-b"></span>
+              </span>
+            </div>
+            <span class="tier-grade" :class="{ lead: row.scoreB > row.scoreA }">{{ row.tierB }}</span>
+          </div>
+        </section>
+
+        <!-- Face-à-face -->
+        <section v-if="headToHead && headToHead.wins_player + headToHead.wins_opponent > 0" class="block" aria-labelledby="h-h2h">
+          <div class="section-head">
+            <h2 id="h-h2h">Face-à-face</h2>
+          </div>
+          <p class="h2h">
+            <span>{{ lastName(match.playerA) }}</span>
+            <b class="t-cond" :class="{ lead: headToHead.wins_player > headToHead.wins_opponent }">{{ headToHead.wins_player }}</b>
+            <span class="h2h-dash">–</span>
+            <b class="t-cond" :class="{ lead: headToHead.wins_opponent > headToHead.wins_player }">{{ headToHead.wins_opponent }}</b>
+            <span>{{ lastName(match.playerB) }}</span>
           </p>
-        </div>
-      </template>
+        </section>
+
+        <!-- Tableaux comparés -->
+        <section v-for="tbl in [{ id: 'form', title: 'Forme du moment', rows: snapshotRows }, { id: 'career', title: 'Palmarès carrière', rows: careerRows }]" v-show="tbl.rows.length" :key="tbl.id" class="block" :aria-labelledby="`h-${tbl.id}`">
+          <div class="section-head">
+            <h2 :id="`h-${tbl.id}`">{{ tbl.title }}</h2>
+          </div>
+          <table class="cmp">
+            <thead>
+              <tr>
+                <th scope="col" class="cmp-a">{{ lastName(match.playerA) }}</th>
+                <th scope="col"><span class="visually-hidden">Critère</span></th>
+                <th scope="col" class="cmp-b">{{ lastName(match.playerB) }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in tbl.rows" :key="row.label">
+                <td class="cmp-a" :class="{ win: winsA(row) }">{{ row.valueA }}</td>
+                <th scope="row">{{ row.label }}</th>
+                <td class="cmp-b" :class="{ win: winsB(row) }">{{ row.valueB }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Historique -->
+        <section v-if="calibration && calibration.sampleSize > 0" class="block" aria-labelledby="h-hist">
+          <div class="section-head">
+            <h2 id="h-hist">Ce niveau de probabilité, par le passé</h2>
+          </div>
+          <p class="hist">
+            Sur <b>{{ calibration.sampleSize }}</b> match{{ calibration.sampleSize > 1 ? 's' : '' }} annoncés entre
+            <b>{{ calibration.rangeLabel }}</b>, le favori a gagné <b>{{ calibration.actualWinRate }} %</b> des fois.
+            <RouterLink :to="{ name: 'model-reliability' }" class="inline-link">Voir le bilan complet</RouterLink>
+          </p>
+        </section>
       </template>
     </template>
   </div>
-
   <PaywallModal :open="paywallOpen" @close="paywallOpen = false" />
-
-  <!-- Popup "affiche" (16/09/2026) : une seule affiche (icône + message en
-       gros), pas un formulaire — voir showUnlockPopup dans le script pour
-       le pourquoi. Son bouton ouvre le vrai popup de paiement
-       (paywallOpen) plutôt que de dupliquer les formules ici.
-       Croix + fermeture au clic extérieur retirées (19/09/2026, sur demande
-       explicite) : le visiteur bloqué doit choisir "S'abonner" ou
-       "Déjà abonné ? Se connecter" plutôt que de pouvoir fermer ce popup
-       sans rien faire. -->
-  <div v-if="showUnlockPopup" class="unlock-overlay">
-    <div class="unlock-modal">
-      <div class="unlock-poster">
-        <!-- Cadenas remplacé par le logo (17/09/2026, demande explicite),
-             avec une animation "rebond" plutôt que le pulse précédent, pour
-             évoquer une vraie balle de tennis qui rebondit. -->
-        <img src="/logo-mark.png" alt="" class="unlock-poster-icon" />
-        <h3 class="unlock-poster-text">Débloque<br />l'analyse<br />complète</h3>
-      </div>
-      <button class="unlock-modal-cta" @click="showUnlockPopup = false; paywallOpen = true">S'abonner</button>
-      <a v-if="!auth.isAuthenticated" class="unlock-modal-already" @click="showUnlockPopup = false; goToLogin()">Déjà abonné ? Se connecter</a>
-    </div>
-  </div>
 </template>
 
 <style scoped>
-/* Noms de joueur / tournoi rendus cliquables (05/10/2026, demande CEO
-   relayée par Meshach : "chaque tournois"/"chaque joueur" cliquable) — on
-   garde l'apparence exacte du texte existant (couleur héritée, pas de
-   soulignement par défaut) et on ajoute juste l'affordance au survol, pour
-   ne rien changer visuellement par défaut sur ces cartes déjà en place. */
-.player-name-link,
-.tournament-link {
-  color: inherit;
-  text-decoration: none;
-}
-.player-name-link:hover,
-.tournament-link:hover {
-  text-decoration: underline;
-}
-
-.calibration-sentence {
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--grey);
-  margin: 0;
-}
-.calibration-sentence b {
-  color: var(--ink);
-}
-
 .detail {
-  padding: 24px 0 60px;
+  padding-top: 28px;
+  max-width: 880px;
 }
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-  .player-left,
-  .player-right,
-  .mid {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-}
-
 .back {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--grey);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  cursor: pointer;
-  margin-bottom: 24px;
-  transition: color 0.15s ease;
+  color: var(--ink-2);
 }
 .back:hover {
   color: var(--ink);
 }
-.back .arrow {
-  transition: transform 0.15s ease;
-}
-.back:hover .arrow {
-  transform: translateX(-3px);
-}
 
-.state-msg {
-  color: var(--grey);
-  font-size: 14px;
+/* En-tête / tableau de score */
+.head {
+  margin-top: 24px;
+  border-top: 2px solid var(--ink);
 }
-
-.card {
-  padding: 28px;
-  margin-bottom: 18px;
-  animation: fadeUp 0.5s ease both;
-}
-/* Léger relief au survol (passe "premium", 11/09/2026) — même langage que
-   HomeView.vue/MatchesView.vue/ModelReliabilityView.vue. Exclue .face-off :
-   cette carte a déjà sa propre ombre teintée par surface (surface-shadow),
-   qu'une ombre neutre générique affadirait plutôt que sublimerait. */
-.card:not(.face-off) {
-  transition:
-    box-shadow 0.35s var(--ease-premium),
-    transform 0.35s var(--ease-premium);
-}
-.card:not(.face-off):hover {
-  box-shadow: var(--shadow-elevated);
-  transform: translateY(-2px);
-}
-
-.face-off {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: 1fr 200px 1fr;
-  gap: 24px;
+.meta {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 36px;
-  color: #fff;
-  background:
-    radial-gradient(130% 160% at 50% -20%, var(--surface-glow) 0%, transparent 60%),
-    linear-gradient(135deg, var(--surface-from), var(--surface-to));
-  --card: rgba(255, 255, 255, 0.16);
-  --green: var(--lime);
-  box-shadow: 0 22px 44px -18px var(--surface-shadow);
-  animation: cardIn 0.6s var(--ease-premium) both;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 12px 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
 }
-@keyframes cardIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-/* Entrée en scène des deux joueurs (passe "premium", 11/09/2026) : chacun
-   glisse depuis son côté plutôt que d'apparaître d'un bloc avec le reste de
-   .face-off — un léger effet "confrontation" plus marqué que le simple
-   fondu déjà porté par cardIn sur la carte entière. */
-.player-left {
-  animation: slideInLeft 0.7s var(--ease-premium) 0.08s both;
-}
-.player-right {
-  animation: slideInRight 0.7s var(--ease-premium) 0.14s both;
-}
-.mid {
-  animation: midFadeIn 0.6s var(--ease-premium) 0.2s both;
-}
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-@keyframes midFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.face-off::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.07;
-  background-image: repeating-linear-gradient(115deg, #fff 0 1.5px, transparent 1.5px 26px);
-  pointer-events: none;
-}
-.circuit-badge {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-}
-.surface-badge {
-  position: absolute;
-  top: 16px;
-  right: 20px;
-  z-index: 2;
-  font-size: 10px;
+.meta-link {
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 3px;
 }
-.player {
-  position: relative;
-  z-index: 2;
-  text-align: center;
+.meta .live {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 700;
+}
+.score {
+  width: 100%;
+  border-collapse: collapse;
+}
+.score th,
+.score td {
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  font-weight: inherit;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 .avatar {
-  position: relative;
-  width: 88px;
-  height: 88px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
-  margin: 0 auto 14px;
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.22),
-    0 8px 20px rgba(0, 0, 0, 0.3);
-  transition:
-    transform 0.4s var(--ease-premium),
-    box-shadow 0.4s var(--ease-premium);
+  background: var(--sunk);
+  font-weight: 700;
 }
-.player:hover .avatar {
-  transform: translateY(-3px) scale(1.04);
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.3),
-    0 12px 26px rgba(0, 0, 0, 0.36);
-}
-.player:hover .avatar.is-favorite {
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.35),
-    0 0 0 3px var(--lime),
-    0 12px 28px rgba(199, 255, 60, 0.4);
-}
-.avatar.is-favorite {
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.3),
-    0 0 0 3px var(--lime),
-    0 8px 22px rgba(199, 255, 60, 0.32);
-}
-.avatar-photo {
+.avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.avatar-initials {
-  font-weight: 800;
-  font-size: 26px;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-.avatar-flag {
-  position: absolute;
-  bottom: 0;
-  right: 2px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #fff;
-  object-fit: cover;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-}
-.name {
-  font-weight: 700;
-  font-size: 16px;
-}
-.rank {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.7);
-  margin-top: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.chips {
+.who-text {
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 6px;
-  margin-top: 8px;
-}
-.chip {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.14);
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-variant-numeric: tabular-nums;
-}
-.winner-icon {
-  color: var(--lime);
-  vertical-align: -2px;
-  margin-left: 2px;
-}
-
-.match-meta {
-  max-width: 880px;
-  margin: 0 auto 14px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--grey);
-}
-
-/* Bandeau "essai gratuit" (28/10/2026) : même citron vert que le badge
-   .mc-free de MatchCard.vue (couleur réservée au positif sur le site),
-   jamais le bleu/gris des autres encarts informatifs — pour que le lien
-   visuel avec le badge de la liste soit immédiat. */
-.free-sample-banner {
-  max-width: 880px;
-  margin: 0 auto 18px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  padding: 12px 18px;
-  border-radius: 14px;
-  background: rgba(199, 255, 60, 0.1);
-  border: 1px solid rgba(199, 255, 60, 0.35);
-}
-.fsb-tag {
-  flex-shrink: 0;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 11px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: rgba(199, 255, 60, 0.22);
-  color: var(--lime);
-}
-.fsb-text {
-  font-size: 13px;
-  color: var(--grey);
-}
-
-/* Écran "versus" — refonte "affiche" (16/09/2026, sur demande explicite
-   avec capture de référence à l'appui) : abandon du fond dégradé teinté par
-   la surface au profit d'un visuel proche d'une affiche de combat — fond
-   blanc, très grandes photos rondes, "VS" énorme en Anton (même police que
-   .result-winner), noms en majuscules dessous. Chaque élément entre en
-   scène (glissade, "tampon" pour le VS) au lieu d'apparaître d'un bloc, et
-   une fine barre de progression matérialise l'attente avant la révélation
-   du reste de la page. */
-.versus-intro {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 20px;
-  padding: 56px 28px 44px;
-  margin-bottom: 18px;
-  border-radius: var(--radius-card);
-  background: var(--card);
-  border: 1px solid var(--line);
-  text-align: center;
-  animation: fadeUp 0.4s ease both;
-}
-.vi-player {
   min-width: 0;
 }
-.vi-avatar {
-  position: relative;
-  width: clamp(120px, 20vw, 180px);
-  height: clamp(120px, 20vw, 180px);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  margin: 0 auto 16px;
-  box-shadow: 0 16px 32px -14px rgba(15, 61, 62, 0.28);
-}
-.vi-player:first-child .vi-avatar {
-  animation: viSlideLeft 0.6s var(--ease-premium) both;
-}
-.vi-player:last-child .vi-avatar {
-  animation: viSlideRight 0.6s var(--ease-premium) both;
-}
-.vi-avatar-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.vi-avatar-initials {
-  font-family: 'Anton', sans-serif;
-  font-size: clamp(32px, 6vw, 52px);
-  color: #fff;
-}
-.vi-name {
-  font-family: 'Anton', sans-serif;
-  font-weight: 400;
-  font-size: clamp(14px, 2.1vw, 21px);
-  letter-spacing: 0.01em;
+.name {
+  font-size: clamp(1.75rem, 1.1rem + 2.4vw, 2.75rem);
   text-transform: uppercase;
-  color: var(--ink);
-  animation: viRise 0.5s ease 0.35s both;
 }
-.vi-mid {
-  padding: 0 4px;
+.name:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
-.vi-vs {
-  display: inline-block;
-  font-family: 'Anton', sans-serif;
-  font-weight: 400;
-  font-size: clamp(42px, 7vw, 84px);
-  line-height: 1;
-  color: var(--ink);
-  animation: viStamp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s both;
+.lost .name {
+  color: var(--ink-3);
 }
-.vi-progress {
-  grid-column: 1 / -1;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--line);
-  overflow: hidden;
-  margin-top: 12px;
-}
-.vi-progress-bar {
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: linear-gradient(90deg, var(--green), var(--lime));
-  transform-origin: left;
-  transform: scaleX(0);
-  animation: viProgress 1.8s linear both;
-}
-@keyframes viSlideLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-32px) scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes viSlideRight {
-  from {
-    opacity: 0;
-    transform: translateX(32px) scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes viRise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes viStamp {
-  0% {
-    opacity: 0;
-    transform: scale(0.4) rotate(-6deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.12) rotate(2deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0);
-  }
-}
-@keyframes viProgress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vi-avatar,
-  .vi-name,
-  .vi-vs,
-  .vi-progress-bar {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-}
-@media (max-width: 640px) {
-  .versus-intro {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 40px 20px 32px;
-  }
-  .vi-vs {
-    font-size: 40px;
-  }
-}
-
-/* Centrage en flex colonne (06/10/2026, correctif explicite "le résultat
-   pas aligné au milieu") plutôt qu'un simple text-align:center : ça ne
-   centrait que le texte, jamais un bloc de largeur fixe comme .gauge
-   (ProbabilityGauge.vue) — visible une fois .face-off repassé en une seule
-   colonne en mobile (grid-template-columns: 1fr), où .mid s'étire sur toute
-   la largeur de la carte et le rond de probabilité restait collé à gauche.
-   align-items: center règle ça pour de bon, quel que soit l'enfant. */
-.mid {
-  position: relative;
-  z-index: 2;
+.facts {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  text-align: center;
+  gap: 4px 14px;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
 }
-.vslabel {
+.flag {
+  width: 16px;
+  height: 12px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.mark {
+  text-align: right !important;
+  white-space: nowrap;
+}
+.won-mark {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.7);
+  gap: 6px;
+  color: var(--good);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin-bottom: 12px;
 }
-.vslabel::before,
-.vslabel::after {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--lime);
-  flex: none;
-}
-.vs-plain {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--line);
-}
-.final-score {
+.final {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  align-items: baseline;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
 }
-.final-score-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.65);
+.final b {
+  font-size: var(--fs-2xl);
+  color: var(--ink);
 }
-.final-score-text {
-  font-size: 14px;
+
+.offered {
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  background: var(--lime-soft);
+}
+
+/* Sections */
+.proba,
+.block,
+.gate {
+  margin-top: 48px;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+.section-head h2 {
+  margin: 0;
+  font-stretch: 75%;
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
+  font-size: var(--fs-xl);
+  text-transform: uppercase;
 }
-
-/* Carte "résultat" — refonte pleine page (09/09/2026, voir le commentaire
-   dans le <template> pour le diagnostic complet des deux défauts de la
-   version précédente). Bannière plein écran : width:100vw +
-   margin:calc(50%-50vw) est la technique classique pour faire "sortir" un
-   élément de son conteneur centré (ici <main>, max-width 1120px, voir
-   App.vue) jusqu'aux bords du viewport, quelle que soit la largeur d'écran
-   — fonctionne même avec le padding horizontal de <main> car il est
-   symétrique. Volontairement PAS de classe .card ici : on réécrit fond,
-   rayon, ombre et marge de zéro plutôt que de neutraliser ceux hérités. */
-.result-showcase {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
-  margin-bottom: 28px;
-  min-height: clamp(440px, 56vw, 640px);
-  background: #0b0c10;
-  color: #fff;
+.section-note {
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
 }
-
-/* Fine ligne d'accent en haut de la bannière (passe premium, 16/09/2026) :
-   un "wipe" ponctuel de gauche à droite au chargement, comme un liseré de
-   couverture de magazine — même accent lime que le reste, jamais une
-   couleur nouvelle. */
-.result-hairline {
-  position: absolute;
-  z-index: 4;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, var(--lime), transparent);
-  transform-origin: left;
-  transform: scaleX(0);
-  animation: resultHairline 1s var(--ease-premium) 0.05s both;
-  pointer-events: none;
+.proba-names,
+.tier-names {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
 }
-
-.result-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-/* Léger habillage colorimétrique de la photo (passe premium, 16/09/2026) :
-   un voile teal profond en multiply, jamais une couleur nouvelle (mêmes
-   --green/--green2 que le reste du site) — donne un rendu "éditorial
-   sport" plus posé qu'une photo brute, sans jamais recolorer par surface
-   (voir le commentaire plus haut sur le "fond bleu" à ne pas reproduire). */
-.result-duo {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(160deg, rgba(10, 44, 45, 0.55) 0%, rgba(5, 6, 8, 0.1) 60%);
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-/* Grain fin en overlay (passe premium, 16/09/2026) : texture SVG generée
-   inline (feTurbulence), très discrète — évite l'aspect "gradient plat"
-   d'un fond uni, sans ajouter de requête réseau ni de fichier image. */
-.result-grain {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-/* La photo EST le fond de toute la carte (plus de cadre séparé) : plus
-   aucun bord net possible, donc plus de "carré". Léger zoom-arrière au
-   chargement (Ken Burns) pour la partie "wow"/animations demandée. */
-.result-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 18%;
-  transform: scale(1.12);
-  animation: resultKenBurns 9s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.result-photo-fallback {
+.verdict {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  font-weight: 600;
+  color: var(--warn);
 }
-.result-ghost-initials {
-  font-family: 'Anton', sans-serif;
-  font-size: clamp(120px, 22vw, 260px);
-  color: rgba(255, 255, 255, 0.14);
-  letter-spacing: 0.02em;
-}
-
-/* Halos décoratifs : seule touche de couleur de toute la carte, l'accent
-   citron vert de la marque (--lime) — jamais la couleur de surface du
-   match, qui était précisément la source du "fond bleu" reproché. */
-.result-glow {
-  position: absolute;
-  z-index: 1;
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  pointer-events: none;
-  filter: blur(60px);
-}
-.result-glow-a {
-  top: -18%;
-  right: -8%;
-  width: 46%;
-  background: radial-gradient(circle, rgba(199, 255, 60, 0.28) 0%, transparent 70%);
-  animation: resultGlowDrift 14s ease-in-out infinite;
-}
-.result-glow-b {
-  bottom: -22%;
-  left: -10%;
-  width: 40%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
-  animation: resultGlowDrift 18s ease-in-out infinite reverse;
+.verdict.ok {
+  color: var(--good);
 }
 
-/* Voile neutre quasi-noir (jamais teinté par la surface) : très léger en
-   haut, opaque en bas et sur la gauche pour que le texte reste lisible
-   quelle que soit la photo — clair, sombre, cadrage serré ou large. */
-.result-vignette {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(5, 6, 8, 0.15) 0%, rgba(5, 6, 8, 0.55) 55%, rgba(5, 6, 8, 0.94) 100%),
-    linear-gradient(90deg, rgba(5, 6, 8, 0.75) 0%, rgba(5, 6, 8, 0.15) 42%, transparent 70%);
-  pointer-events: none;
+.gate {
+  padding: 24px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-panel);
+  background: var(--sheet);
 }
-
-/* Reflet qui balaie la carte une seule fois au chargement — l'"effet wow"
-   demandé, ponctuel plutôt qu'en boucle pour ne pas distraire. */
-.result-shine {
-  position: absolute;
-  z-index: 2;
-  top: -20%;
-  left: 0;
-  width: 34%;
-  height: 140%;
-  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.16) 45%, transparent 100%);
-  transform: translateX(-140%) skewX(-14deg);
-  animation: resultShine 2.2s cubic-bezier(0.4, 0, 0.2, 1) 0.5s 1 both;
-  pointer-events: none;
-}
-
-.result-flag {
-  position: absolute;
-  z-index: 3;
-  top: 22px;
-  left: 24px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #fff;
-  object-fit: cover;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  animation: resultRise 0.6s ease 0.05s both;
-}
-.result-brand {
-  position: absolute;
-  z-index: 3;
-  top: 26px;
-  right: 28px;
-  font-family: 'Anton', sans-serif;
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.55);
-  opacity: 0;
-  animation: resultRise 0.6s ease 0.1s both;
-}
-
-.result-inner {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  align-items: flex-end;
-  min-height: clamp(440px, 56vw, 640px);
-  padding: 40px clamp(24px, 6vw, 72px) 48px;
-}
-.result-body {
-  max-width: 720px;
-}
-.result-top-row {
+.gate-title {
   display: flex;
   align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: var(--fs-xl);
+  font-weight: 750;
+}
+.gate-list {
+  margin: 0 0 20px;
+  padding-left: 20px;
+  color: var(--ink-2);
+}
+.gate-list li + li {
+  margin-top: 4px;
+}
+.gate-actions {
+  display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 12px;
 }
-.result-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: 'Anton', sans-serif;
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--lime);
-  opacity: 0;
-  animation: resultRise 0.6s ease 0.15s both;
-}
-.result-eyebrow::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 12px 3px rgba(199, 255, 60, 0.75);
-  animation: resultPulse 1.8s ease-in-out infinite;
-}
-/* Repère "pronostic" (passe premium, 16/09/2026) : confronte le résultat
-   réel au favori annoncé avant le match — voir resultPronostic dans le
-   script, jamais affiché si le match n'avait pas de favori déclaré. */
-.result-pronostic {
-  display: inline-flex;
-  align-items: center;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(2px);
-  opacity: 0;
-  animation: resultRise 0.6s ease 0.2s both;
-}
-.result-pronostic.confirmed {
-  color: var(--lime);
-  border-color: rgba(199, 255, 60, 0.5);
-  background: rgba(199, 255, 60, 0.14);
-}
-.result-pronostic.upset {
-  color: var(--amber);
-  border-color: rgba(255, 159, 10, 0.5);
-  background: rgba(255, 159, 10, 0.14);
-}
-.result-winner {
+
+.factors {
+  list-style: none;
   margin: 0;
-  font-family: 'Anton', sans-serif;
-  font-weight: 400;
-  font-size: clamp(40px, 6.8vw, 84px);
-  letter-spacing: 0.01em;
-  line-height: 0.94;
-  text-transform: uppercase;
-  text-wrap: balance;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  clip-path: inset(0 0 100% 0);
-  animation: resultWinnerReveal 0.9s var(--ease-premium) 0.25s both;
+  padding: 0;
 }
-.result-sub {
-  margin: 10px 0 0;
-  font-size: 17px;
-  color: rgba(255, 255, 255, 0.72);
-  opacity: 0;
-  animation: resultRise 0.6s ease 0.35s both;
-}
-.result-sets-wrap {
-  margin-top: 26px;
-  opacity: 0;
-  animation: resultRise 0.6s ease 0.45s both;
-}
-.result-sets-label {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
-  margin-bottom: 8px;
-}
-.result-sets {
+.factors li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
 }
-.result-set-pill {
-  padding: 6px 15px;
-  border-radius: 999px;
-  font-size: 14px;
+.factor-label {
+  font-weight: 550;
+}
+.factor-side {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: var(--lime);
+  font-size: var(--fs-sm);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(2px);
 }
-.result-set-pill.won {
-  background: rgba(199, 255, 60, 0.2);
-  color: var(--lime);
-  border-color: rgba(199, 255, 60, 0.55);
-  box-shadow:
-    0 0 0 1px rgba(199, 255, 60, 0.12),
-    0 6px 16px -6px rgba(199, 255, 60, 0.4);
-}
-.result-meta {
-  margin-top: 20px;
-  font-size: 13px;
-  letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.58);
-  opacity: 0;
-  animation: resultRise 0.6s ease 0.55s both;
+.factor-side.warn {
+  background: var(--sunk);
 }
 
-/* Invite discrète à poursuivre (passe premium, 16/09/2026) : il y a
-   toujours quelque chose juste en dessous (analyse, ou son déblocage) — un
-   simple chevron qui respire, jamais insistant. */
-.result-scrollcue {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  color: rgba(255, 255, 255, 0.55);
-  opacity: 0;
-  animation:
-    resultRise 0.6s ease 0.9s both,
-    resultBounce 2s ease-in-out 1.6s infinite;
+.tier {
+  display: grid;
+  grid-template-columns: 2rem 1fr 2rem;
+  align-items: end;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.tier-grade {
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: var(--ink-3);
+  text-align: center;
+}
+.tier-grade.lead {
+  color: var(--ink);
+}
+.tier-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tier-label {
+  font-size: var(--fs-sm);
+  text-align: center;
+  color: var(--ink-2);
+}
+.tier-track {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+.tier-a {
+  background: var(--ink);
+  border-radius: 1px 0 0 1px;
+}
+.tier-b {
+  flex: 1;
+  background: var(--rule-strong);
+  border-radius: 0 1px 1px 0;
 }
 
-@keyframes resultKenBurns {
-  from {
-    transform: scale(1.12);
-  }
-  to {
-    transform: scale(1);
-  }
+.h2h {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 8px 0 0;
+  font-weight: 600;
 }
-@keyframes resultGlowDrift {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(-4%, 5%) scale(1.1);
-  }
+.h2h b {
+  font-size: var(--fs-4xl);
+  color: var(--ink-3);
 }
-@keyframes resultShine {
-  from {
-    transform: translateX(-140%) skewX(-14deg);
-  }
-  to {
-    transform: translateX(340%) skewX(-14deg);
-  }
+.h2h b.lead {
+  color: var(--ink);
 }
-@keyframes resultRise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.h2h-dash {
+  color: var(--ink-3);
 }
-@keyframes resultPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
+
+.cmp {
+  width: 100%;
+  border-collapse: collapse;
+}
+.cmp th,
+.cmp td {
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: inherit;
+}
+.cmp thead th {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  border-bottom-color: var(--rule-strong);
+}
+.cmp tbody th {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  text-align: center;
+}
+.cmp-a {
+  text-align: left;
+  width: 30%;
+}
+.cmp-b {
+  text-align: right;
+  width: 30%;
+}
+.cmp td.win {
+  font-weight: 800;
+}
+.cmp td.win::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 2px 6px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.cmp td.cmp-b.win::after {
+  display: none;
+}
+.cmp td.cmp-b.win::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 2px 0;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.hist {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--ink-2);
+}
+.hist b {
+  color: var(--ink);
+}
+.inline-link {
+  margin-left: 4px;
+  font-weight: 650;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* États */
+.state {
+  margin-top: 24px;
+}
+.state-title {
+  margin: 0 0 8px;
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: var(--fs-3xl);
+  text-transform: uppercase;
+}
+.state p {
+  margin: 0 0 16px;
+  color: var(--ink-2);
+}
+.sk {
+  border-radius: var(--r-control);
+  background: var(--sunk);
+  margin-bottom: 12px;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.sk-1 {
+  height: 40px;
+  width: 60%;
+}
+.sk-2 {
+  height: 84px;
+}
+@keyframes pulse {
   50% {
     opacity: 0.45;
   }
 }
-@keyframes resultHairline {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-@keyframes resultWinnerReveal {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    clip-path: inset(0 0 0% 0);
-  }
-}
-@keyframes resultBounce {
-  0%,
-  100% {
-    transform: translateX(-50%) translateY(0);
-  }
-  50% {
-    transform: translateX(-50%) translateY(6px);
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .result-photo,
-  .result-glow-a,
-  .result-glow-b,
-  .result-shine,
-  .result-hairline,
-  .result-flag,
-  .result-brand,
-  .result-eyebrow,
-  .result-eyebrow::before,
-  .result-pronostic,
-  .result-winner,
-  .result-sub,
-  .result-sets-wrap,
-  .result-meta,
-  .result-scrollcue {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-    clip-path: none !important;
+@media (max-width: 560px) {
+  .avatar {
+    width: 40px;
+    height: 40px;
   }
-}
-
-@media (max-width: 640px) {
-  .result-showcase {
-    min-height: clamp(420px, 145vw, 560px);
+  .won-mark {
+    font-size: 0;
+    gap: 0;
   }
-  .result-inner {
-    min-height: clamp(420px, 145vw, 560px);
-    padding: 32px 22px 34px;
+  .cmp th,
+  .cmp td {
+    font-size: var(--fs-sm);
   }
-  .result-vignette {
-    background: linear-gradient(180deg, rgba(5, 6, 8, 0.1) 0%, rgba(5, 6, 8, 0.6) 55%, rgba(5, 6, 8, 0.96) 100%);
-  }
-  .result-photo {
-    object-position: center 12%;
-  }
-  .result-sets {
-    justify-content: flex-start;
-  }
-  .result-scrollcue {
-    display: none;
-  }
-}
-
-/* Face-à-face — décompte brut des confrontations directes, présenté en
-   gros pour être lu d'un coup d'œil (contrairement au tableau détaillé du
-   palmarès carrière juste en dessous). Le joueur actuellement devant
-   ressort en vert ; égalité : aucun des deux n'est mis en avant. */
-.h2h-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-}
-.h2h-score {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 84px;
-}
-.h2h-number {
-  font-size: 34px;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.h2h-score.lead .h2h-number {
-  color: var(--green);
-}
-.h2h-name {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--grey);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-.h2h-lead-tag {
-  margin-top: 2px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--green);
-  background: rgba(15, 61, 62, 0.08);
-  padding: 2px 9px;
-  border-radius: 999px;
-}
-.h2h-sep {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--line);
-}
-
-/* Palmarès carrière — même schéma visuel que le tableau comparatif de
-   ComparateurView.vue (en-têtes vert/bleu par joueur, colonne label au
-   centre, valeur la plus favorable en vert gras). Dupliqué ici plutôt que
-   partagé : les styles scoped de Vue ne traversent pas les composants. */
-.stats-table-wrap {
-  overflow-x: auto;
-}
-.stats-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.stats-table th {
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  padding-bottom: 10px;
-}
-.stats-table th.th-a {
-  color: var(--green);
-  text-align: left;
-}
-.stats-table th.th-b {
-  color: var(--blue);
-  text-align: right;
-}
-.stats-table td {
-  padding: 9px 4px;
-  text-align: center;
-  border-top: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
-}
-.stats-table td:first-child {
-  text-align: left;
-}
-.stats-table td:last-child {
-  text-align: right;
-}
-.stats-table td.label {
-  color: var(--grey);
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-.stats-table td.win {
-  font-weight: 700;
-  color: var(--green);
-}
-/* Repère visuel du côté gagnant (passe "premium", 11/09/2026) : un point
-   discret plutôt que de compter uniquement sur le gras + la couleur, pour
-   rester lisible même en cas de daltonisme rouge/vert — et surlignage léger
-   au survol de la ligne, pour que ce tableau dense se parcoure plus
-   facilement que du texte figé. */
-.stats-table td.win::after {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--green);
-  vertical-align: middle;
-}
-.stats-table tbody tr {
-  transition: background 0.2s ease;
-}
-.stats-table tbody tr:hover {
-  background: rgba(15, 61, 62, 0.035);
-}
-
-.locked {
-  text-align: center;
-  padding: 44px 28px;
-}
-.lock-icon {
-  font-size: 30px;
-  margin-bottom: 12px;
-}
-.locked p {
-  margin: 0;
-  color: var(--ink);
-  font-size: 15px;
-}
-
-/* Repli minimal (16/09/2026) : un simple lien-bouton, plus une carte pleine
-   — la vraie invitation vit dans la popup "affiche" juste en dessous. */
-.unlock-inline {
-  text-align: center;
-  padding: 10px 0 18px;
-}
-.unlock-inline-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  background: none;
-  padding: 6px 4px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--grey);
-  text-decoration: underline;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-.unlock-inline-btn:hover {
-  color: var(--ink);
-}
-.unlock-inline-icon {
-  font-size: 13px;
-}
-
-/* Popup "affiche" (16/09/2026, sur demande explicite avec capture de
-   référence à l'appui) : même schéma d'overlay que PaywallModal.vue, mais
-   un contenu réduit à une seule affiche (icône + message en très gros,
-   fond dégradé vert/citron pleine carte façon poster) plutôt qu'un bloc de
-   texte + formules — les formules restent dans le vrai popup de paiement,
-   ouvert depuis le bouton "S'abonner" ci-dessous. */
-.unlock-overlay {
-  position: fixed;
-  inset: 0;
-  /* Voile renforcé (19/09/2026, sur demande explicite) : à 0.56 d'opacité
-     et 3px de flou, le nom du gagnant et le score d'un match déjà terminé
-     (voir .result-showcase, affiché en dessous même quand l'analyse est
-     verrouillée) restaient lisibles en transparence derrière ce popup. Le
-     popup doit maintenant masquer complètement ce qu'il y a dessous. */
-  background: rgba(4, 12, 12, 0.86);
-  backdrop-filter: blur(28px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 50;
-  box-sizing: border-box;
-}
-.unlock-modal {
-  position: relative;
-  width: 100%;
-  max-width: 360px;
-  background: var(--card);
-  border-radius: 24px;
-  overflow: hidden;
-  box-shadow: 0 32px 64px -20px rgba(2, 14, 14, 0.45);
-  animation: modalIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
-  padding: 22px 22px 26px;
-  text-align: center;
-  box-sizing: border-box;
-}
-@media (prefers-reduced-motion: reduce) {
-  .unlock-modal {
-    animation: none;
-  }
-}
-.unlock-poster {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border-radius: 18px;
-  padding: 36px 20px 30px;
-  margin-bottom: 18px;
-  background:
-    radial-gradient(130% 160% at 50% -20%, rgba(199, 255, 60, 0.32) 0%, transparent 60%),
-    linear-gradient(135deg, var(--green), var(--green2));
-}
-.unlock-poster-icon {
-  display: block;
-  width: 42px;
-  height: 42px;
-  margin: 0 auto 12px;
-  /* Rebond façon vraie balle de tennis (17/09/2026, demande explicite) :
-     un grand rebond puis un plus petit avant une pause, plutôt qu'un simple
-     va-et-vient — voir unlockBallBounce ci-dessous. */
-  animation: unlockBallBounce 1.8s ease-in-out infinite;
-}
-.unlock-poster-text {
-  margin: 0;
-  font-family: 'Anton', sans-serif;
-  font-weight: 400;
-  font-size: clamp(28px, 8vw, 36px);
-  line-height: 1.05;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
-}
-@keyframes unlockBallBounce {
-  0%,
-  20%,
-  50%,
-  80%,
-  100% {
-    transform: translateY(0);
-  }
-  40% {
-    transform: translateY(-16px);
-  }
-  60% {
-    transform: translateY(-7px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .unlock-poster-icon {
-    animation: none !important;
-  }
-}
-.unlock-modal-cta {
-  width: 100%;
-  border: none;
-  border-radius: 12px;
-  padding: 13px;
-  background: var(--green);
-  color: #fff;
-  font-size: 14.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-.unlock-modal-cta:hover {
-  transform: translateY(-1px);
-  opacity: 0.92;
-}
-.unlock-modal-already {
-  display: block;
-  margin-top: 14px;
-  font-size: 12.5px;
-  color: var(--grey);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-h3 {
-  font-size: 15px;
-  font-weight: 700;
-  margin: 0 0 18px;
-}
-.sub {
-  margin-top: -12px;
-  margin-bottom: 16px;
-  font-size: 13px;
-  color: var(--grey);
-  line-height: 1.5;
-}
-.factors {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.factors li {
-  display: flex;
-  gap: 10px;
-  padding: 8px 10px;
-  margin: 0 -10px;
-  border-radius: 12px;
-  transition: background 0.2s ease;
-}
-.factors li:hover {
-  background: rgba(15, 61, 62, 0.035);
-}
-.factors .tag {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  margin-top: 1px;
-}
-.factors .tag.ok {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
-}
-.factor-text {
-  display: block;
-}
-.factor-favors {
-  display: inline-block;
-  margin-left: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--green);
-  white-space: nowrap;
-}
-.factors .tag.warn {
-  background: rgba(255, 159, 10, 0.16);
-  color: #ffc766;
-}
-
-/* -- Comparatif critère par critère (31/10/2026, refonte visuelle) : 3e
-   itération de ce bloc — radar (incompris) -> texte en prose (pas assez
-   visuel) -> tier list à badges colorés ("j'aime pas du tout le design") ->
-   CETTE version. Toujours les mêmes données (prediction.radarProfile), voir
-   tierRows dans le <script>. Parti pris : une barre comparative (les deux
-   scores normalisés pour occuper ensemble 100% de la largeur, voir pctA/
-   pctB) rend l'écart visible INSTANTANÉMENT, sans decoder un badge coloré
-   ni lire une tier isolée — le vert/bleu ne sont pas un code de valeur
-   (bon/mauvais) mais une identité (déjà utilisée ailleurs sur cette page
-   pour "joueur A"/"joueur B", voir .stats-table th-a/th-b) : la LONGUEUR
-   porte le sens, pas la couleur. La tier (S-D) et la phrase d'explication
-   restent toutes les deux, demandées explicitement au tour précédent. -- */
-.duel-legend {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-.duel-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-.duel-legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-}
-.duel-legend-dot.a {
-  background: var(--green);
-}
-.duel-legend-dot.b {
-  background: var(--blue);
-}
-
-.duel-list {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-.duel-row {
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-.duel-row:first-child {
-  padding-top: 0;
-  border-top: none;
-}
-.duel-row-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-.duel-label {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.duel-scores {
-  flex: none;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--grey);
-  white-space: nowrap;
-}
-.duel-scores b.a {
-  color: var(--green);
-}
-.duel-scores b.b {
-  color: var(--blue);
-}
-.duel-scores-sep {
-  margin: 0 3px;
-  opacity: 0.5;
-}
-.duel-bar {
-  display: flex;
-  height: 7px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--card);
-}
-.duel-fill {
-  height: 100%;
-  transition: width 0.6s var(--ease-premium, ease);
-}
-.duel-fill.a {
-  background: var(--green);
-  border-radius: 999px 0 0 999px;
-}
-.duel-fill.b {
-  background: var(--blue);
-  border-radius: 0 999px 999px 0;
-}
-.duel-fill.a:first-child:last-child,
-.duel-fill.b:first-child:last-child {
-  border-radius: 999px;
-}
-.duel-explain {
-  margin: 8px 0 0;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--grey);
-}
-
-@media (max-width: 640px) {
-  .face-off {
-    grid-template-columns: 1fr;
-    text-align: center;
-    gap: 20px;
-    padding-top: 44px;
-  }
-  .circuit-badge {
-    position: static;
-    display: inline-flex;
-    justify-self: center;
-    width: auto;
-    margin-bottom: 8px;
-  }
-  .surface-badge {
-    top: 16px;
-    right: 50%;
-    transform: translateX(50%);
-  }
-}
-
-/* ===================== Affiche "versus" (17/11/2026) ===================== */
-.vx {
-  --navy: #07152d;
-  --lime: #b6ff27;
-  --steel: #8290a8;
-  --paper: #efece4;
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  max-width: 520px;
-  aspect-ratio: 9 / 14;
-  margin: 0 auto 18px;
-  border-radius: 28px;
-  color: var(--navy);
-  background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.03  0 0 0 0 0.08  0 0 0 0 0.18  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-    var(--paper);
-  box-shadow: 0 30px 60px -30px rgba(7, 21, 45, 0.55);
-  animation: vxIn 0.35s ease both;
-}
-.vx-line-v {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 36%;
-  width: 1.5px;
-  background: var(--navy);
-  opacity: 0.85;
-  transform-origin: top;
-  animation: vxGrowY 0.6s ease 0.05s both;
-}
-.vx-line-h {
-  position: absolute;
-  top: 55%;
-  left: 36%;
-  right: 0;
-  height: 1.5px;
-  background: var(--navy);
-  opacity: 0.85;
-  transform-origin: left;
-  animation: vxGrowX 0.5s ease 0.35s both;
-}
-.vx-tag {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 13%;
-  height: 34%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  background: var(--paper);
-  font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.vx-tag b {
-  font-weight: 900;
-  font-size: 15px;
-  letter-spacing: 0.04em;
-}
-.vx-tag span {
-  font-family: 'Libre Caslon Display', Georgia, 'Times New Roman', serif;
-  font-size: 15px;
-}
-.vx-photo {
-  position: absolute;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(160deg, #1d3466, var(--navy));
-}
-.vx-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 22%;
-}
-.vx-photo span {
-  font-family: 'Libre Caslon Display', Georgia, serif;
-  font-size: clamp(56px, 18vw, 110px);
-  color: var(--lime);
-}
-.vx-photo--a {
-  top: 0;
-  left: calc(36% + 1.5px);
-  right: 0;
-  height: 40%;
-  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
-  animation: vxDrop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
-}
-.vx-photo--b {
-  top: 72%;
-  left: calc(36% + 1.5px);
-  right: 4%;
-  bottom: 4%;
-  animation: vxRiseIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
-}
-.vx-name {
-  position: absolute;
-  font-family: 'Libre Caslon Display', Georgia, 'Times New Roman', serif;
-  font-size: clamp(40px, 13.5vw, 72px);
-  line-height: 1;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.vx-name.long {
-  font-size: clamp(30px, 9.5vw, 52px);
-}
-.vx-name--a {
-  top: 42%;
-  left: 8%;
-  animation: vxReveal 0.6s ease 0.45s both;
-}
-.vx-name--b {
-  top: 61%;
-  left: 39%;
-  animation: vxReveal 0.6s ease 0.75s both;
-}
-.vx-vs {
-  position: absolute;
-  top: 51.5%;
-  left: 39%;
-  font-family: 'Inter', system-ui, sans-serif;
-  font-weight: 900;
-  font-size: clamp(30px, 9vw, 50px);
-  line-height: 1;
-  letter-spacing: -0.04em;
-  animation: vxStamp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.65s both;
-}
-.vx-vs::after {
-  content: '';
-  position: absolute;
-  left: -6%;
-  right: -6%;
-  bottom: 8%;
-  height: 34%;
-  z-index: -1;
-  background: var(--lime);
-  transform-origin: left;
-  animation: vxGrowX 0.35s ease 0.95s both;
-}
-.vx-brand {
-  position: absolute;
-  left: 4%;
-  bottom: 9%;
-  width: 29%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
-  animation: vxReveal 0.5s ease 0.9s both;
-}
-.vx-brand img {
-  width: 58%;
-  max-width: 76px;
-}
-.vx-brand b {
-  font-size: clamp(18px, 5vw, 26px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.vx-brand small {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--steel);
-}
-.vx-scribble {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.vx-scribble path {
-  fill: none;
-  stroke: var(--navy);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-dasharray: 600;
-  stroke-dashoffset: 600;
-  animation: vxDraw 0.9s ease 0.55s forwards;
-}
-.vx-scribble path + path {
-  animation-delay: 0.8s;
-}
-.vx-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
-  background: rgba(7, 21, 45, 0.12);
-}
-.vx-progress span {
-  display: block;
-  height: 100%;
-  background: var(--lime);
-  transform-origin: left;
-  animation: viProgress 1.8s linear both;
-}
-@keyframes vxIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes vxGrowY { from { transform: scaleY(0); } to { transform: none; } }
-@keyframes vxGrowX { from { transform: scaleX(0); } to { transform: none; } }
-@keyframes vxDrop { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: none; } }
-@keyframes vxRiseIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
-@keyframes vxReveal { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
-@keyframes vxStamp { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: none; } }
-@keyframes vxDraw { to { stroke-dashoffset: 0; } }
-
-/* Affiche versus : correctifs (17/11/2026) — les noms s'adaptent à la largeur
-   disponible (nom long = police plus petite) et les photos remplissent bien
-   leur cadre. */
-.vx {
-  container-type: inline-size;
-  box-shadow: 0 30px 60px -32px rgba(7, 21, 45, 0.4);
-}
-.vx-name,
-.vx-name.long {
-  font-size: min(14cqw, calc(118cqw / var(--len, 7)));
-}
-.vx-name--b {
-  font-size: min(14cqw, calc(76cqw / var(--len, 7)));
-}
-.vx-photo img {
-  position: absolute;
-  inset: 0;
-}
-.vx-photo span {
-  position: relative;
-  font-size: 22cqw;
 }
 </style>
