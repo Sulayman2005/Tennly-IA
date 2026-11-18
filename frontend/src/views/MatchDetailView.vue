@@ -71,11 +71,15 @@ const versusStats = computed(() => {
     rows.push({ label: 'Classement', a: a.atpWtaRank || '—', b: b.atpWtaRank || '—' })
   }
   if (a.eloOverall != null || b.eloOverall != null) {
-    rows.push({ label: 'Elo global', a: n(a.eloOverall), b: n(b.eloOverall) })
+    rows.push({ label: 'Niveau global', a: n(a.eloOverall), b: n(b.eloOverall) })
   }
   const ea = eloForSurface(a, m.surface)
   const eb = eloForSurface(b, m.surface)
-  if (ea != null || eb != null) rows.push({ label: `Elo ${surfaceLabel(m.surface)}`, a: n(ea), b: n(eb) })
+  // "Elo" remplacé par "Niveau" (18/11/2026) : plus parlant pour le grand
+  // public. C'est la note de niveau calculée à partir des résultats (plus
+  // elle est haute, plus le joueur est fort).
+  const SURF = { dur: 'Niveau sur dur', terre_battue: 'Niveau sur terre', gazon: 'Niveau sur gazon', indoor: 'Niveau en salle' }
+  if (ea != null || eb != null) rows.push({ label: SURF[m.surface] || 'Niveau surface', a: n(ea), b: n(eb) })
   return rows.slice(0, 3)
 })
 const versusH2H = computed(() => {
