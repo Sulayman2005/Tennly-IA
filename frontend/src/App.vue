@@ -515,4 +515,21 @@ main {
 .site-footer a:hover {
   color: var(--ink);
 }
+
+/* Accueil (18/11/2026) : en-tête réduit au seul mot "Tennly", centré —
+   ni balle, ni menu, ni liens, ni bouton de connexion. */
+.topbar--home .logo .mark,
+.topbar--home .menu-toggle,
+.topbar--home .nav-desktop,
+.topbar--home .header-actions {
+  display: none !important;
+}
+.topbar.topbar--home {
+  justify-content: center;
+}
+.topbar--home .logo {
+  margin: 0 auto;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
 </style>
