@@ -87,7 +87,7 @@ const favoriteName = computed(() => (props.favoriteIndex === 0 ? props.labelA : 
         />
       </g>
       <line v-for="(axis, i) in axisLines" :key="axis.key" :x1="CX" :y1="CY" :x2="axis.end[0]" :y2="axis.end[1]" stroke="var(--line)" />
-      <polygon :points="pointsA" fill="rgba(15,61,62,.20)" stroke="var(--green)" stroke-width="2" />
+      <polygon :points="pointsA" fill="rgba(12, 33, 72, .20)" stroke="var(--green)" stroke-width="2" />
       <polygon :points="pointsB" fill="rgba(0,113,227,.14)" stroke="var(--blue)" stroke-width="2" />
       <text
         v-for="(axis, i) in axisLines"
@@ -170,11 +170,11 @@ const favoriteName = computed(() => (props.favoriteIndex === 0 ? props.labelA : 
 }
 .legend .tag.fav {
   color: var(--green);
-  background: rgba(15, 61, 62, 0.1);
+  background: rgba(12, 33, 72, 0.1);
 }
 .legend .tag.win {
-  color: #5fe08a;
-  background: rgba(52, 199, 89, 0.16);
+  color: #8290a8;
+  background: rgba(93, 111, 143, 0.16);
 }
 
 .verdict {
@@ -201,8 +201,8 @@ const favoriteName = computed(() => (props.favoriteIndex === 0 ? props.labelA : 
   border-radius: 999px;
 }
 .verdict-badge.ok {
-  color: #5fe08a;
-  background: rgba(52, 199, 89, 0.16);
+  color: #8290a8;
+  background: rgba(93, 111, 143, 0.16);
 }
 .verdict-badge.bad {
   color: #ff7b72;

@@ -202,7 +202,7 @@ async function choosePlan() {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(4, 12, 12, 0.56);
+  background: rgba(7, 21, 45, 0.56);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
@@ -234,7 +234,7 @@ async function choosePlan() {
   position: relative;
   box-sizing: border-box;
   margin: auto;
-  box-shadow: 0 32px 64px -20px rgba(2, 14, 14, 0.45);
+  box-shadow: 0 32px 64px -20px rgba(7, 21, 45, 0.45);
   animation: modalIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -255,7 +255,7 @@ async function choosePlan() {
   padding: 30px 32px 26px;
   color: #fff;
   background:
-    radial-gradient(130% 160% at 50% -20%, rgba(199, 255, 60, 0.28) 0%, transparent 60%),
+    radial-gradient(130% 160% at 50% -20%, rgba(182, 255, 39, 0.28) 0%, transparent 60%),
     linear-gradient(135deg, var(--green), var(--green2));
 }
 .modal-hero h3 {
@@ -287,9 +287,9 @@ async function choosePlan() {
 }
 
 .login-hint {
-  background: rgba(15, 61, 62, 0.06);
+  background: rgba(12, 33, 72, 0.06);
   color: var(--green);
-  border: 1px solid rgba(15, 61, 62, 0.14);
+  border: 1px solid rgba(12, 33, 72, 0.14);
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 12.5px;
@@ -320,12 +320,12 @@ async function choosePlan() {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 .plan:hover {
-  border-color: rgba(199, 255, 60, 0.5);
+  border-color: rgba(182, 255, 39, 0.5);
 }
 .plan.selected {
   border-color: var(--lime);
-  background: linear-gradient(180deg, rgba(199, 255, 60, 0.1), transparent 70%);
-  box-shadow: 0 14px 28px -18px rgba(199, 255, 60, 0.6);
+  background: linear-gradient(180deg, rgba(182, 255, 39, 0.1), transparent 70%);
+  box-shadow: 0 14px 28px -18px rgba(182, 255, 39, 0.6);
 }
 .plan:focus-visible {
   outline: 2px solid var(--lime);
@@ -338,7 +338,7 @@ async function choosePlan() {
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--lime);
-  color: #052625;
+  color: #07152d;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -407,8 +407,8 @@ async function choosePlan() {
 .plan-cta {
   width: 100%;
   margin-bottom: 16px;
-  background: linear-gradient(135deg, var(--green), var(--lime) 130%);
-  color: #052625;
+  background: #07152d;
+  color: #fff;
   border: none;
   border-radius: 12px;
   padding: 14px;
@@ -435,7 +435,7 @@ async function choosePlan() {
   line-height: 1.5;
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(15, 61, 62, 0.045);
+  background: rgba(12, 33, 72, 0.045);
   border: 1px solid var(--line);
   margin-bottom: 16px;
 }

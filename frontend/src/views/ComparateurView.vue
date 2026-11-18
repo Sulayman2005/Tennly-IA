@@ -452,7 +452,7 @@ function factorPlayerLabel(factor) {
   height: 6px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
+  box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.25);
 }
 h1 {
   font-size: 34px;
@@ -463,7 +463,7 @@ h1 {
   text-wrap: balance;
 }
 h1 .accent {
-  background: linear-gradient(90deg, var(--green), #1f8a6b);
+  background: linear-gradient(90deg, var(--green), #1d3466);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -644,7 +644,7 @@ h1 .accent {
 .search-box input:focus {
   outline: none;
   border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(31, 141, 107, 0.14);
+  box-shadow: 0 0 0 3px rgba(29, 52, 102, 0.14);
 }
 
 .results {
@@ -938,7 +938,7 @@ h1 .accent {
   font-size: 44px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  background: linear-gradient(90deg, var(--green), #1f8a6b);
+  background: linear-gradient(90deg, var(--green), #1d3466);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -962,7 +962,7 @@ h1 .accent {
 }
 
 .confidence-badge.tone-ok {
-  background: rgba(15, 61, 62, 0.12);
+  background: rgba(12, 33, 72, 0.12);
   color: var(--green);
 }
 
@@ -1020,8 +1020,8 @@ h1 .accent {
   font-size: 11px;
 }
 .tag.ok {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
 }
 .tag.warn {
   background: rgba(255, 159, 10, 0.16);

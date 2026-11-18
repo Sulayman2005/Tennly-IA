@@ -259,7 +259,7 @@ const statusLabel = {
   padding: 120px 0 72px;
   box-shadow: none;
   background-image:
-    linear-gradient(180deg, rgba(8, 14, 14, 0.08) 0%, rgba(6, 10, 10, 0.58) 62%, var(--bg, #fff) 100%),
+    linear-gradient(180deg, rgba(7, 21, 45, 0.08) 0%, rgba(7, 21, 45, 0.58) 62%, var(--bg, #fff) 100%),
     radial-gradient(130% 160% at 105% -10%, var(--surface-glow) 0%, transparent 55%),
     var(--hero-img);
   background-size:

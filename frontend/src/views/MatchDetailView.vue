@@ -1303,13 +1303,13 @@ onMounted(async () => {
   box-shadow:
     inset 0 0 0 2px rgba(255, 255, 255, 0.35),
     0 0 0 3px var(--lime),
-    0 12px 28px rgba(199, 255, 60, 0.4);
+    0 12px 28px rgba(182, 255, 39, 0.4);
 }
 .avatar.is-favorite {
   box-shadow:
     inset 0 0 0 2px rgba(255, 255, 255, 0.3),
     0 0 0 3px var(--lime),
-    0 8px 22px rgba(199, 255, 60, 0.32);
+    0 8px 22px rgba(182, 255, 39, 0.32);
 }
 .avatar-photo {
   width: 100%;
@@ -1387,8 +1387,8 @@ onMounted(async () => {
   gap: 10px 14px;
   padding: 12px 18px;
   border-radius: 14px;
-  background: rgba(199, 255, 60, 0.1);
-  border: 1px solid rgba(199, 255, 60, 0.35);
+  background: rgba(182, 255, 39, 0.1);
+  border: 1px solid rgba(182, 255, 39, 0.35);
 }
 .fsb-tag {
   flex-shrink: 0;
@@ -1398,7 +1398,7 @@ onMounted(async () => {
   font-size: 11px;
   padding: 4px 11px;
   border-radius: 999px;
-  background: rgba(199, 255, 60, 0.22);
+  background: rgba(182, 255, 39, 0.22);
   color: var(--lime);
 }
 .fsb-text {
@@ -1441,7 +1441,7 @@ onMounted(async () => {
   justify-content: center;
   overflow: hidden;
   margin: 0 auto 16px;
-  box-shadow: 0 16px 32px -14px rgba(15, 61, 62, 0.28);
+  box-shadow: 0 16px 32px -14px rgba(12, 33, 72, 0.28);
 }
 .vi-player:first-child .vi-avatar {
   animation: viSlideLeft 0.6s var(--ease-premium) both;
@@ -1492,7 +1492,7 @@ onMounted(async () => {
   display: block;
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, var(--green), var(--lime));
+  background: linear-gradient(90deg, var(--green), #2e4ea0);
   transform-origin: left;
   transform: scaleX(0);
   animation: viProgress 1.8s linear both;
@@ -1688,7 +1688,7 @@ onMounted(async () => {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(160deg, rgba(10, 44, 45, 0.55) 0%, rgba(5, 6, 8, 0.1) 60%);
+  background: linear-gradient(160deg, rgba(7, 21, 45, 0.55) 0%, rgba(5, 6, 8, 0.1) 60%);
   mix-blend-mode: multiply;
   pointer-events: none;
 }
@@ -1742,7 +1742,7 @@ onMounted(async () => {
   top: -18%;
   right: -8%;
   width: 46%;
-  background: radial-gradient(circle, rgba(199, 255, 60, 0.28) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(182, 255, 39, 0.28) 0%, transparent 70%);
   animation: resultGlowDrift 14s ease-in-out infinite;
 }
 .result-glow-b {
@@ -1846,7 +1846,7 @@ onMounted(async () => {
   height: 7px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 12px 3px rgba(199, 255, 60, 0.75);
+  box-shadow: 0 0 12px 3px rgba(182, 255, 39, 0.75);
   animation: resultPulse 1.8s ease-in-out infinite;
 }
 /* Repère "pronostic" (passe premium, 16/09/2026) : confronte le résultat
@@ -1869,8 +1869,8 @@ onMounted(async () => {
 }
 .result-pronostic.confirmed {
   color: var(--lime);
-  border-color: rgba(199, 255, 60, 0.5);
-  background: rgba(199, 255, 60, 0.14);
+  border-color: rgba(182, 255, 39, 0.5);
+  background: rgba(182, 255, 39, 0.14);
 }
 .result-pronostic.upset {
   color: var(--amber);
@@ -1929,12 +1929,12 @@ onMounted(async () => {
   backdrop-filter: blur(2px);
 }
 .result-set-pill.won {
-  background: rgba(199, 255, 60, 0.2);
+  background: rgba(182, 255, 39, 0.2);
   color: var(--lime);
-  border-color: rgba(199, 255, 60, 0.55);
+  border-color: rgba(182, 255, 39, 0.55);
   box-shadow:
-    0 0 0 1px rgba(199, 255, 60, 0.12),
-    0 6px 16px -6px rgba(199, 255, 60, 0.4);
+    0 0 0 1px rgba(182, 255, 39, 0.12),
+    0 6px 16px -6px rgba(182, 255, 39, 0.4);
 }
 .result-meta {
   margin-top: 20px;
@@ -2121,7 +2121,7 @@ onMounted(async () => {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--green);
-  background: rgba(15, 61, 62, 0.08);
+  background: rgba(12, 33, 72, 0.08);
   padding: 2px 9px;
   border-radius: 999px;
 }
@@ -2197,7 +2197,7 @@ onMounted(async () => {
   transition: background 0.2s ease;
 }
 .stats-table tbody tr:hover {
-  background: rgba(15, 61, 62, 0.035);
+  background: rgba(12, 33, 72, 0.035);
 }
 
 .locked {
@@ -2255,7 +2255,7 @@ onMounted(async () => {
      (voir .result-showcase, affiché en dessous même quand l'analyse est
      verrouillée) restaient lisibles en transparence derrière ce popup. Le
      popup doit maintenant masquer complètement ce qu'il y a dessous. */
-  background: rgba(4, 12, 12, 0.86);
+  background: rgba(7, 21, 45, 0.86);
   backdrop-filter: blur(28px);
   display: flex;
   align-items: center;
@@ -2271,7 +2271,7 @@ onMounted(async () => {
   background: var(--card);
   border-radius: 24px;
   overflow: hidden;
-  box-shadow: 0 32px 64px -20px rgba(2, 14, 14, 0.45);
+  box-shadow: 0 32px 64px -20px rgba(7, 21, 45, 0.45);
   animation: modalIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
   padding: 22px 22px 26px;
   text-align: center;
@@ -2290,7 +2290,7 @@ onMounted(async () => {
   padding: 36px 20px 30px;
   margin-bottom: 18px;
   background:
-    radial-gradient(130% 160% at 50% -20%, rgba(199, 255, 60, 0.32) 0%, transparent 60%),
+    radial-gradient(130% 160% at 50% -20%, rgba(182, 255, 39, 0.32) 0%, transparent 60%),
     linear-gradient(135deg, var(--green), var(--green2));
 }
 .unlock-poster-icon {
@@ -2390,7 +2390,7 @@ h3 {
   transition: background 0.2s ease;
 }
 .factors li:hover {
-  background: rgba(15, 61, 62, 0.035);
+  background: rgba(12, 33, 72, 0.035);
 }
 .factors .tag {
   flex: none;
@@ -2404,8 +2404,8 @@ h3 {
   margin-top: 1px;
 }
 .factors .tag.ok {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
 }
 .factor-text {
   display: block;

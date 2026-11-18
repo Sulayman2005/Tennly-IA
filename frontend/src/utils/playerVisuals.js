@@ -24,12 +24,13 @@ export function initials(fullName) {
 // l'identité existante (teal + lime) pour ne jamais jurer avec le fond des
 // cartes, plutôt que des couleurs arbitraires.
 const AVATAR_GRADIENTS = [
-  ['#1f8a6b', '#c7ff3c'], // signature teal → lime
-  ['#0071e3', '#0a2c2d'], // bleu dur → teal foncé
-  ['#c1652e', '#f5c451'], // terre battue → or
-  ['#6b3fa0', '#d946a0'], // prune → rose
-  ['#0a2c2d', '#4fd1c5'], // teal foncé → glace
-  ['#2f4858', '#8aa399'], // ardoise → olive
+  // Palette Tennly uniquement (18/11/2026) : bleu nuit, bleus, gris acier.
+  ['#07152d', '#2e4ea0'],
+  ['#1d3466', '#5d6f8f'],
+  ['#0c2148', '#3b63b8'],
+  ['#2e4ea0', '#8290a8'],
+  ['#07152d', '#5d6f8f'],
+  ['#1d3466', '#0071e3'],
 ]
 
 function hash(str) {
@@ -112,7 +113,7 @@ export function flagUrl(countryCode) {
 const SURFACE_GRADIENTS = {
   dur: ['#04213f', '#0071e3'],
   terre_battue: ['#6e3618', '#c1652e'],
-  gazon: ['#0f3d3e', '#3ea56b'],
+  gazon: ['#0c2148', '#2e4ea0'],
   indoor: ['#241b3d', '#6b3fa0'],
 }
 
@@ -210,8 +211,8 @@ export const GRAND_SLAMS = {
   },
   wimbledon: {
     mono: 'W',
-    from: '#1f6b3a',
-    to: '#2e7d32',
+    from: '#1d3466',
+    to: '#1d3466',
     img: 'https://images.unsplash.com/photo-1717869835053-bc3f150e105f?w=1920&fm=jpg&q=80&auto=format&fit=crop',
   },
   'us open': {

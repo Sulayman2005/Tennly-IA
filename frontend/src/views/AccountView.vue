@@ -292,7 +292,7 @@ label input {
 label input:focus {
   outline: none;
   border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(15, 61, 62, 0.12);
+  box-shadow: 0 0 0 3px rgba(12, 33, 72, 0.12);
 }
 label input:disabled {
   color: var(--grey);
@@ -306,8 +306,8 @@ label input:disabled {
   justify-content: center;
 }
 .success {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 13px;
@@ -346,8 +346,8 @@ label input:disabled {
   letter-spacing: 0.04em;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
 }
 .status-pill.past_due {
   background: rgba(255, 159, 10, 0.16);

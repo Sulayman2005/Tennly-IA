@@ -427,7 +427,7 @@ onMounted(async () => {
   height: 6px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(199, 255, 60, 0.25);
+  box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.25);
 }
 
 .page-head h1 {
@@ -458,7 +458,7 @@ onMounted(async () => {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(120deg, var(--green), var(--green2) 70%, #051616);
+  background: linear-gradient(120deg, var(--green), var(--green2) 70%, #07152d);
   color: #fff;
   border-radius: 24px;
   padding: 32px 36px;
@@ -473,7 +473,7 @@ onMounted(async () => {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(700px 260px at 85% -10%, rgba(199, 255, 60, 0.16), transparent 65%);
+  background: radial-gradient(700px 260px at 85% -10%, rgba(182, 255, 39, 0.16), transparent 65%);
 }
 .readout-cell {
   text-align: center;
@@ -786,7 +786,7 @@ onMounted(async () => {
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: linear-gradient(135deg, var(--green), var(--lime));
+  background: linear-gradient(135deg, var(--green), #2e4ea0);
   display: flex;
   align-items: center;
   justify-content: center;

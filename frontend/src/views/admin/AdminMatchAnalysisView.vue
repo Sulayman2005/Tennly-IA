@@ -277,7 +277,7 @@ function scheduledLabel(iso) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: linear-gradient(120deg, var(--green), var(--green2) 60%, #051616);
+  background: linear-gradient(120deg, var(--green), var(--green2) 60%, #07152d);
   color: #fff;
   border-radius: var(--adm-radius);
   padding: 26px 30px;
@@ -304,8 +304,8 @@ function scheduledLabel(iso) {
   border-radius: var(--adm-radius-sm);
 }
 .mh-badge {
-  background: rgba(199, 255, 60, 0.18);
-  border: 1px solid rgba(199, 255, 60, 0.5);
+  background: rgba(182, 255, 39, 0.18);
+  border: 1px solid rgba(182, 255, 39, 0.5);
   color: var(--lime);
   padding: 8px 16px;
   border-radius: var(--adm-radius-sm);
@@ -332,8 +332,8 @@ function scheduledLabel(iso) {
   cursor: pointer;
 }
 .fst-btn.active {
-  background: rgba(199, 255, 60, 0.18);
-  border-color: rgba(199, 255, 60, 0.5);
+  background: rgba(182, 255, 39, 0.18);
+  border-color: rgba(182, 255, 39, 0.5);
   color: var(--lime);
 }
 .fst-btn:disabled {
@@ -401,7 +401,7 @@ function scheduledLabel(iso) {
   font-variant-numeric: tabular-nums;
 }
 .stat b.pos {
-  color: #5fe08a;
+  color: #8290a8;
 }
 .stat b.neg {
   color: var(--red);
@@ -447,7 +447,7 @@ function scheduledLabel(iso) {
   border-radius: 5px;
 }
 .ttrack .fill.pos {
-  background: linear-gradient(90deg, var(--green), #1f8a6b);
+  background: linear-gradient(90deg, var(--green), #1d3466);
 }
 .ttrack .fill.neg {
   background: linear-gradient(270deg, var(--blue), #3ba7ff);
@@ -485,9 +485,9 @@ function scheduledLabel(iso) {
   margin-top: 1px;
 }
 .tag.ok {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
-  border: 1px solid rgba(31, 125, 51, 0.2);
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
+  border: 1px solid rgba(29, 52, 102, 0.2);
 }
 .tag.warn {
   background: rgba(255, 159, 10, 0.16);
@@ -531,9 +531,9 @@ function scheduledLabel(iso) {
   font-weight: 700;
 }
 .result-badge.ok {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
-  border: 1px solid rgba(31, 125, 51, 0.2);
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
+  border: 1px solid rgba(29, 52, 102, 0.2);
 }
 .result-badge.bad {
   background: rgba(255, 69, 58, 0.16);

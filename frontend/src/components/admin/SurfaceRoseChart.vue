@@ -13,7 +13,7 @@ const props = defineProps({
 // distinct (marqueur clair, trait pointillé) au lieu d'être masqué ou inventé.
 const SURFACES = [
   { key: 'dur', label: 'Dur', color: '#0071E3' },
-  { key: 'gazon', label: 'Gazon', color: '#1F8A6B' },
+  { key: 'gazon', label: 'Gazon', color: '#1d3466' },
   { key: 'indoor', label: 'Indoor', color: '#7C5CFF' },
   { key: 'terre_battue', label: 'Terre battue', color: '#C1652E' },
 ]

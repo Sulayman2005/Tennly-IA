@@ -129,7 +129,7 @@ label input {
 label input:focus {
   outline: none;
   border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(15, 61, 62, 0.12);
+  box-shadow: 0 0 0 3px rgba(12, 33, 72, 0.12);
 }
 .btn-primary {
   display: flex;

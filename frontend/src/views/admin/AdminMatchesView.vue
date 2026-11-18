@@ -209,9 +209,9 @@ h1 {
   border: 1px solid var(--line);
 }
 .badge.finished {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
-  border-color: rgba(31, 125, 51, 0.2);
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
+  border-color: rgba(29, 52, 102, 0.2);
 }
 .badge.live {
   background: rgba(255, 69, 58, 0.16);

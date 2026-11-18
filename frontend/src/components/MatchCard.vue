@@ -210,7 +210,7 @@ function isWinner(player) {
   text-decoration: none;
 }
 .match-card:focus-visible {
-  outline: 3px solid #c7ff3c;
+  outline: 3px solid #b6ff27;
   outline-offset: 3px;
 }
 
@@ -317,9 +317,9 @@ function isWinner(player) {
   font-size: 10px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(199, 255, 60, 0.18);
+  background: rgba(182, 255, 39, 0.18);
   color: var(--lime);
-  border: 1px solid rgba(199, 255, 60, 0.45);
+  border: 1px solid rgba(182, 255, 39, 0.45);
 }
 .mc-live {
   display: inline-flex;
@@ -401,7 +401,7 @@ function isWinner(player) {
   box-shadow:
     inset 0 0 0 2px rgba(255, 255, 255, 0.3),
     0 0 0 3px var(--lime),
-    0 6px 18px rgba(199, 255, 60, 0.32);
+    0 6px 18px rgba(182, 255, 39, 0.32);
 }
 .mc-photo {
   width: 100%;

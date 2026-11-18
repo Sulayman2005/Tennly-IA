@@ -87,6 +87,64 @@ const COMPETITIONS = [
   { label: 'Wimbledon', logo: '/logos/mono/wm.png', slug: 'wm' },
   { label: 'US Open', logo: '/logos/mono/us.png', slug: 'us' },
 ]
+// Défilement des logos (17/11/2026) : automatique, mais on peut aussi le faire
+// défiler soi-même au doigt (ou à la molette) ; il repart tout seul ensuite.
+const compsEl = ref(null)
+let compsPos = 0
+let compsHeld = false
+let compsResumeTimer = null
+let compsRaf = null
+let compsLast = 0
+const COMPS_LOOP_SECONDS = 24
+// Largeur exacte d'un tour de boucle : distance entre le 1er logo et sa copie.
+function compsHalf(el) {
+  const items = el.querySelectorAll('.ml-comp')
+  const n = items.length / 2
+  return n >= 1 ? items[n].offsetLeft - items[0].offsetLeft : 0
+}
+function compsTick(t) {
+  const el = compsEl.value
+  if (el) {
+    const half = compsHalf(el)
+    if (!compsHeld && half > 0) {
+      const dt = compsLast ? Math.min(64, t - compsLast) : 16
+      compsPos += (half / COMPS_LOOP_SECONDS) * (dt / 1000)
+      if (compsPos >= half) compsPos -= half
+      el.scrollLeft = compsPos
+    } else if (half > 0) {
+      // Pendant que l'utilisateur fait défiler : boucle sans fin dans les deux sens.
+      if (el.scrollLeft >= half) el.scrollLeft -= half
+      else if (el.scrollLeft <= 0) el.scrollLeft += half
+      compsPos = el.scrollLeft
+    }
+  }
+  compsLast = t
+  compsRaf = requestAnimationFrame(compsTick)
+}
+function compsHold() {
+  compsHeld = true
+  clearTimeout(compsResumeTimer)
+}
+function compsRelease() {
+  clearTimeout(compsResumeTimer)
+  // Laisse finir l'élan du doigt, puis reprend le défilement automatique.
+  compsResumeTimer = setTimeout(() => {
+    compsHeld = false
+    compsPos = compsEl.value?.scrollLeft ?? compsPos
+  }, 1400)
+}
+function compsNudge() {
+  compsHold()
+  compsRelease()
+}
+onMounted(() => {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  compsRaf = requestAnimationFrame(compsTick)
+})
+onUnmounted(() => {
+  cancelAnimationFrame(compsRaf)
+  clearTimeout(compsResumeTimer)
+})
 const searchQuery = ref('')
 const searchOpen = ref(false)
 function normalizeSearch(str) {
@@ -232,7 +290,17 @@ const listSub = computed(() => {
       </header>
 
       <!-- Compétitions couvertes : logos monochromes qui défilent lentement -->
-      <div class="ml-comps" aria-label="Compétitions analysées par Tennly">
+      <div
+        ref="compsEl"
+        class="ml-comps"
+        aria-label="Compétitions analysées par Tennly"
+        @touchstart.passive="compsHold"
+        @touchend="compsRelease"
+        @touchcancel="compsRelease"
+        @mouseenter="compsHold"
+        @mouseleave="compsRelease"
+        @wheel.passive="compsNudge"
+      >
         <div class="ml-comps-track">
           <RouterLink
             v-for="(c, i) in [...COMPETITIONS, ...COMPETITIONS]"
@@ -825,5 +893,21 @@ const listSub = computed(() => {
   outline: 2px solid var(--navy);
   outline-offset: 4px;
   border-radius: 8px;
+}
+
+/* Bandeau de logos défilable à la main (17/11/2026) : le mouvement automatique
+   est fait en JavaScript (voir compsTick), plus par l'animation CSS. */
+.ml-comps {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ml-comps::-webkit-scrollbar {
+  display: none;
+}
+.ml-comps-track,
+.ml-comps:hover .ml-comps-track {
+  animation: none;
 }
 </style>

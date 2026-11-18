@@ -475,7 +475,7 @@ main {
   }
   .topbar--dark .mobile-nav a.mobile-login {
     background: var(--lime);
-    color: #06201f;
+    color: #07152d;
   }
   .topbar--dark .mobile-nav .mobile-dashboard {
     color: var(--lime);

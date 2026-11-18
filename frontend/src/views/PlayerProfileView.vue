@@ -460,7 +460,7 @@ function formatDate(iso) {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(8, 14, 14, 0.1) 0%, rgba(6, 10, 10, 0.88) 100%);
+  background: linear-gradient(180deg, rgba(7, 21, 45, 0.1) 0%, rgba(7, 21, 45, 0.88) 100%);
 }
 .player-hero::after {
   content: '';
@@ -604,7 +604,7 @@ function formatDate(iso) {
   transition: width 0.5s var(--ease-premium);
 }
 .pb-fill.accent {
-  background: linear-gradient(90deg, var(--green), var(--lime));
+  background: linear-gradient(90deg, var(--green), #2e4ea0);
 }
 .profile-tag {
   margin-top: 16px;
@@ -796,8 +796,8 @@ function formatDate(iso) {
   font-weight: 800;
 }
 .result-chip.win {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
 }
 .result-chip.loss {
   background: rgba(255, 69, 58, 0.16);

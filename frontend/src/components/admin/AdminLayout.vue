@@ -248,7 +248,7 @@ watch(
   color: var(--ink);
 }
 .nav-item.active {
-  background: rgba(199, 255, 60, 0.14);
+  background: rgba(182, 255, 39, 0.14);
   color: var(--ink);
   border-left-color: var(--green);
 }
@@ -407,7 +407,7 @@ main :deep(.card:hover) {
     position: fixed;
     inset: 0;
     z-index: 30;
-    background: rgba(10, 14, 12, 0.32);
+    background: rgba(7, 21, 45, 0.32);
     border: none;
     padding: 0;
     cursor: pointer;

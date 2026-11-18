@@ -117,8 +117,8 @@ function formatDay(dateStr) {
   gap: 4px;
 }
 .growth-badge.up {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
 }
 .growth-badge.down {
   background: rgba(255, 69, 58, 0.16);

@@ -204,9 +204,9 @@ h1 {
 }
 .badge.active,
 .badge.trialing {
-  background: rgba(52, 199, 89, 0.16);
-  color: #5fe08a;
-  border-color: rgba(31, 125, 51, 0.2);
+  background: rgba(93, 111, 143, 0.16);
+  color: #8290a8;
+  border-color: rgba(29, 52, 102, 0.2);
 }
 .badge.past_due {
   background: rgba(255, 159, 10, 0.16);

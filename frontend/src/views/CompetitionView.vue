@@ -61,7 +61,7 @@ const COMPETITIONS = {
     place: 'Londres · Gazon',
     next: 'Prochaine édition dès le 28 juin 2027',
     text: 'Le plus ancien tournoi du monde, seul Grand Chelem sur gazon.',
-    bg: 'linear-gradient(140deg, #1f0f38 0%, #3b2466 50%, #1d5c3c 100%)',
+    bg: 'linear-gradient(140deg, #1f0f38 0%, #3b2466 50%, #0c2148 100%)',
   },
   us: {
     name: 'US Open',
