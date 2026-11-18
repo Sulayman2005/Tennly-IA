@@ -99,7 +99,7 @@ function onCutoutError(p) {
 function setThemeColor(c) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c)
 }
-watch(showVersusIntro, (v) => setThemeColor(v ? '#c6d8ef' : '#f5f5f7'))
+watch(showVersusIntro, (v) => setThemeColor(v ? '#c4d7ef' : '#f5f5f7'))
 onBeforeUnmount(() => { if (showVersusIntro.value) setThemeColor('#f5f5f7') })
 
 // Popup "débloquer l'analyse complète" (16/09/2026, sur demande explicite,
@@ -2949,8 +2949,18 @@ h3 {
   overflow: hidden;
   color: #fff;
   font-family: 'Montserrat', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  /* fond uni bleu clair sur toute la page (18/11/2026) */
-  background: #c6d8ef;
+  /* Dégradé façon visuel ATP (18/11/2026) : bleu glacier plus soutenu au
+     centre, halo blanc chaud en haut à droite, halo blanc en bas à gauche,
+     bande plus sombre en haut (toit du stade), léger grain photo. */
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .13 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(65% 32% at 100% 0%, rgba(255, 250, 232, 0.9), rgba(255, 250, 232, 0) 70%),
+    radial-gradient(75% 38% at 0% 100%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(45% 28% at 100% 72%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(40% 25% at 0% 40%, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, rgba(70, 100, 150, 0) 14%, rgba(70, 100, 150, 0.2) 19%, rgba(70, 100, 150, 0) 25%),
+    linear-gradient(180deg, #c4d7ef 0%, #aac4e6 20%, #8eafd9 44%, #96b6dd 62%, #b6cdeb 82%, #d4e2f4 100%);
+  background-color: #a9c3e6;
   animation: hhFade 0.35s ease both;
 }
 .hh-stage {

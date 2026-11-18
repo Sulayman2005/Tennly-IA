@@ -27,8 +27,10 @@ import os
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 from rembg import new_session, remove
+from scipy import ndimage
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 UPLOADS_DIR = SCRIPT_DIR.parent / "backend" / "public" / "uploads" / "players"
@@ -42,8 +44,19 @@ FORCE = os.environ.get("FORCE") == "1"
 def cutout(session, src: Path, dst: Path) -> str:
     img = Image.open(src).convert("RGB")
     out = remove(img, session=session, post_process_mask=True)
-    # supprime le voile presque transparent laissé autour du joueur
-    alpha = out.getchannel("A").point(lambda v: 0 if v < 28 else v)
+    # Alpha resserré : le voile presque transparent laissé autour du joueur
+    # (qui dessinait un léger rectangle sur le fond bleu) disparaît, les
+    # bords restent doux.
+    alpha = out.getchannel("A").point(lambda v: 0 if v < 70 else min(255, round((v - 70) * 255 / 150)))
+    # Ne garde que le joueur : les morceaux de décor détachés de la
+    # silhouette (taches, bouts de bâche) sont supprimés.
+    a = np.asarray(alpha)
+    labels, n = ndimage.label(a > 0)
+    if n > 1:
+        sizes = ndimage.sum(np.ones_like(a), labels, index=range(1, n + 1))
+        keep = [i + 1 for i, sz in enumerate(sizes) if sz >= 0.08 * sizes.max()]
+        a = np.where(np.isin(labels, keep), a, 0).astype(np.uint8)
+        alpha = Image.fromarray(a, "L")
     out.putalpha(alpha)
     bbox = alpha.point(lambda v: 255 if v > 24 else 0).getbbox()
     if not bbox:
