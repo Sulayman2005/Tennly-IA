@@ -3,27 +3,27 @@ import { ref, computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
+import TIcon from '@/components/ui/TIcon.vue'
 
 defineProps({
   open: { type: Boolean, default: false },
 })
-const emit = defineEmits(['close'])
+// Gardé pour une fermeture par programme : décision produit (19/09/2026), la
+// fenêtre ne se ferme pas sans choisir une formule.
+defineEmits(['close'])
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-// 3 formules (17/11/2026, décision produit) -- les codes doivent rester
-// synchronisés avec Plan::$code en base (voir backend/migrations/
-// Version20261117100000.php). Les prix sont un simple affichage : c'est le
-// plan Whop relié à chaque formule qui fixe le montant réellement facturé.
-// `soon` marque un avantage pas encore disponible dans l'app : affiché
-// honnêtement comme "bientôt" tant qu'il n'existe pas.
+// 3 formules (17/11/2026). Les codes suivent Plan::$code en base ; les prix
+// sont un affichage, le plan Whop relié fixe le montant facturé. `soon` =
+// avantage pas encore disponible, affiché comme tel.
 const plans = [
   {
     code: 'classique',
     name: 'Classique',
     price: '7,99 €',
-    perks: [{ label: 'Le favori de chaque match' }, { label: 'Probabilités, radar et facteurs détaillés' }],
+    perks: [{ label: 'Le favori et ses chances, sur chaque match' }, { label: 'Les raisons du favori, critère par critère' }],
   },
   {
     code: 'vip',
@@ -36,42 +36,23 @@ const plans = [
     code: 'ultra-vip',
     name: 'Ultra VIP',
     price: '49,99 €',
-    perks: [
-      { label: 'Tout VIP (classique + grosses cotes)' },
-      { label: '1 mois de Tennly offert à un ami', soon: true },
-    ],
+    perks: [{ label: 'Tout VIP' }, { label: '1 mois offert à un ami', soon: true }],
   },
 ]
-// Formule présélectionnée : celle choisie avant de se connecter (?plan=...,
-// voir choosePlan), sinon Classique.
+// Formule présélectionnée : celle choisie avant connexion (?plan=), sinon Classique.
 const selectedCode = ref(plans.some((p) => p.code === route.query.plan) ? route.query.plan : 'classique')
 const selectedPlan = computed(() => plans.find((p) => p.code === selectedCode.value))
 
 const startingCheckout = ref(null)
 const errorMessage = ref('')
 
-// Case à cocher obligatoire (CGV article 4) : l'abonnement donne un accès
-// immédiat, donc la loi (art. L221-28 13° du Code de la consommation)
-// exige une renonciation EXPRESSE au droit de rétractation de 14 jours pour
-// pouvoir l'écarter légalement — pas de case pré-cochée, jamais implicite.
+// Renonciation EXPRESSE au droit de rétractation (CGV art. 4, art. L221-28 13°
+// du Code de la consommation) : jamais pré-cochée.
 const withdrawalWaiverAccepted = ref(false)
 
-/**
- * Migration Stripe -> Whop (fin septembre 2026) : il faut désormais être
- * connecté AVANT de payer (voir CheckoutSessionController côté backend, qui
- * exige à nouveau ROLE_USER). Un visiteur non connecté qui choisit une
- * formule est renvoyé vers /connexion avec un retour automatique sur ce
- * même match (?redirect=..., mécanisme déjà utilisé par router/index.js
- * pour /profil et les routes admin) plutôt que vers le paiement — il lui
- * suffira de recliquer sur sa formule une fois connecté.
- *
- * Ancien comportement (décision produit du 03/09/2026, désormais révolu) :
- * le paiement démarrait directement même sans connexion, Stripe Checkout
- * collectant lui-même l'email du payeur (composant PostPaymentModal.vue
- * devenu mort à cette migration, supprimé le 03/11/2026).
- */
-// Ajoute ?plan=<code> au chemin de retour pour retrouver la formule choisie
-// après connexion/inscription.
+// Il faut être connecté avant de payer (CheckoutSessionController). Un
+// visiteur est envoyé vers /connexion avec retour sur ce match et
+// autoPaywall=1 pour rouvrir cette fenêtre juste après.
 function withPlan(path, code) {
   const [base, query = ''] = path.split('?')
   const params = new URLSearchParams(query)
@@ -81,21 +62,12 @@ function withPlan(path, code) {
 
 async function choosePlan() {
   if (!auth.isAuthenticated) {
-    // autoPaywall=1 (03/11/2026, sur demande explicite "renvoie directement
-    // sur la page de paiement et pas sur la page se connecter encore") :
-    // signale à ConnexionView puis à MatchDetailView qu'il faut rouvrir ce
-    // popup tout de suite après connexion/inscription, sans repasser par le
-    // popup "débloquer l'analyse" ni l'écran versus -- voir ces deux fichiers
-    // pour la suite du mécanisme. La case de renonciation au droit de
-    // rétractation reste quand même à cocher manuellement ensuite (jamais
-    // pré-cochée, voir withdrawalWaiverAccepted plus haut) : on accélère le
-    // parcours, on ne saute jamais une étape légale.
     router.push({ name: 'connexion', query: { redirect: withPlan(route.fullPath, selectedCode.value), autoPaywall: '1' } })
     return
   }
 
   if (!withdrawalWaiverAccepted.value) {
-    errorMessage.value = 'Coche la case ci-dessous pour continuer — elle est obligatoire pour un accès immédiat.'
+    errorMessage.value = "Coche la case au-dessus du bouton : elle est obligatoire pour un accès immédiat."
     return
   }
 
@@ -106,43 +78,28 @@ async function choosePlan() {
     window.location.href = checkoutUrl
   } catch (e) {
     // 409 = formule pas encore reliée à Whop (message clair renvoyé par le backend).
-    errorMessage.value = e?.status === 409 && e.message ? e.message : 'Impossible de démarrer le paiement pour le moment.'
+    errorMessage.value =
+      e?.status === 409 && e.message ? e.message : "Le paiement n'a pas pu démarrer. Réessaie dans un instant."
     startingCheckout.value = null
   }
 }
 </script>
 
 <template>
-  <!-- Croix + fermeture au clic extérieur retirées (19/09/2026, sur demande
-       explicite "je veux la même chose que débloque l'analyse") : ce popup
-       doit se comporter comme l'annonce "Débloque l'analyse complète" dans
-       MatchDetailView.vue — impossible à fermer sans choisir une formule
-       (le composant garde son emit('close') défini au cas où un futur appel
-       voudrait le fermer par programme, mais plus aucun contrôle dans ce
-       template n'en déclenche l'émission). -->
   <div v-if="open" class="overlay">
-    <div class="modal">
-
-      <!-- Bandeau "hero" sombre (même dégradé --green/--green2 + halo que
-           MatchCard.vue / MatchDetailView.vue) : la popup qui invite à
-           payer mérite le même effet "wow" que le reste de la page match
-           plutôt que le bloc de texte plat qu'elle avait avant, tandis que
-           le corps (formules, case CGV) reste sur fond clair pour que les
-           mentions légales restent parfaitement lisibles. -->
-      <div class="modal-hero">
-        <span class="lock-tag">🔒 Contenu réservé aux abonnés</span>
-        <h3>Débloquez l'analyse complète de ce match</h3>
-        <p>Probabilités détaillées, comparatif des facteurs et analyse IA complète — débloque ton accès pour continuer.</p>
-      </div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="paywall-title">
+      <header class="modal-head">
+        <p class="lock"><TIcon name="lock" :size="14" />Réservé aux abonnés</p>
+        <h2 id="paywall-title">Choisis une formule pour lire l'analyse</h2>
+        <p class="sub">Les chances de chaque joueur et leurs raisons, sur tous les matchs ATP et WTA.</p>
+      </header>
 
       <div class="modal-body">
-        <p v-if="!auth.isAuthenticated" class="login-hint">
-          Connecte-toi ou crée un compte pour continuer — c'est gratuit, tu ne
-          paies qu'au moment de choisir une formule.
+        <p v-if="!auth.isAuthenticated" class="hint">
+          Il faut un compte (gratuit) pour s'abonner. Tu le crées à l'étape suivante, puis tu reviens ici.
         </p>
-        <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-        <!-- 3 formules (17/11/2026) : on choisit une carte, puis un seul bouton. -->
-        <div class="plans" role="radiogroup" aria-label="Choisis ta formule">
+
+        <div class="plans" role="radiogroup" aria-label="Formules">
           <button
             v-for="p in plans"
             :key="p.code"
@@ -153,46 +110,41 @@ async function choosePlan() {
             :aria-checked="selectedCode === p.code"
             @click="selectedCode = p.code; errorMessage = ''"
           >
-            <span v-if="p.badge" class="plan-badge">{{ p.badge }}</span>
             <span class="plan-head">
               <span class="plan-radio" aria-hidden="true"></span>
               <span class="plan-name">{{ p.name }}</span>
-              <span class="plan-price">{{ p.price }}<small>/mois</small></span>
+              <span v-if="p.badge" class="plan-badge">{{ p.badge }}</span>
+              <span class="plan-price">{{ p.price }}<small> / mois</small></span>
             </span>
             <ul class="plan-perks">
               <li v-for="perk in p.perks" :key="perk.label">
-                {{ perk.label }}<em v-if="perk.soon" class="soon">Bientôt</em>
+                {{ perk.label }}<em v-if="perk.soon" class="soon">bientôt</em>
               </li>
             </ul>
           </button>
         </div>
-        <button class="plan-cta" :disabled="Boolean(startingCheckout)" @click="choosePlan()">
-          {{
-            startingCheckout
-              ? 'Redirection…'
-              : auth.isAuthenticated
-                ? `S'abonner · ${selectedPlan.name} ${selectedPlan.price}/mois`
-                : 'Se connecter pour continuer'
-          }}
-        </button>
 
         <label v-if="auth.isAuthenticated" class="waiver">
           <input v-model="withdrawalWaiverAccepted" type="checkbox" />
-          <!-- Texte regroupé dans un seul <span> (19/09/2026, correctif) :
-               le conteneur .waiver est en display:flex — laissé tel quel,
-               le texte brut + le <RouterLink> au milieu formaient plusieurs
-               "flex items" séparés au lieu d'un seul paragraphe, ce qui
-               cassait le retour à la ligne naturel et faisait rétrécir le
-               lien "voir les CGV" sur plusieurs lignes verticales. Un seul
-               <span> autour de tout le texte règle ça : la case à cocher et
-               ce span sont les deux seuls enfants flex. -->
           <span>
             Je demande l'exécution immédiate de mon abonnement et je renonce en conséquence à mon droit de rétractation
             de 14 jours (<RouterLink to="/cgv">voir les CGV</RouterLink>).
           </span>
         </label>
 
-        <div class="foot">Résiliable à tout moment en un clic. Aucun engagement caché.</div>
+        <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
+
+        <button type="button" class="t-btn t-btn--lime cta" :disabled="Boolean(startingCheckout)" @click="choosePlan()">
+          {{
+            startingCheckout
+              ? 'Redirection vers le paiement…'
+              : auth.isAuthenticated
+                ? `S'abonner : ${selectedPlan.name}, ${selectedPlan.price} / mois`
+                : 'Créer un compte ou se connecter'
+          }}
+        </button>
+
+        <p class="foot">Sans engagement. Résiliable depuis ton compte, en un clic.</p>
       </div>
     </div>
   </div>
@@ -202,147 +154,91 @@ async function choosePlan() {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(4, 12, 12, 0.56);
-  backdrop-filter: blur(3px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  z-index: 100;
+  display: grid;
+  place-items: center;
   padding: 20px;
+  background: rgba(7, 21, 45, 0.55);
   overflow-y: auto;
-  z-index: 50;
-  box-sizing: border-box;
+  animation: fade 0.2s ease;
 }
-
-@keyframes modalIn {
+@keyframes fade {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 .modal {
-  background: var(--card);
-  border-radius: 24px;
-  max-width: 520px;
-  width: 100%;
-  max-height: calc(100vh - 40px);
-  overflow-y: auto;
-  overflow-x: hidden;
-  position: relative;
-  box-sizing: border-box;
-  margin: auto;
-  box-shadow: 0 32px 64px -20px rgba(2, 14, 14, 0.45);
-  animation: modalIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  width: min(520px, 100%);
+  background: var(--paper);
+  border-radius: var(--r-panel);
+  box-shadow: var(--overlay-shadow);
+  animation: rise 0.28s var(--ease-out);
 }
-@media (prefers-reduced-motion: reduce) {
-  .modal {
-    animation: none;
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
   }
 }
-
-
-/* Même traitement visuel "wow" que MatchCard.vue / .face-off
-   (MatchDetailView.vue) : dégradé teal → vert profond avec un halo lime en
-   irradiation depuis le haut, plutôt que le bandeau de texte plat que cette
-   popup avait avant. */
-.modal-hero {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  padding: 30px 32px 26px;
-  color: #fff;
-  background:
-    radial-gradient(130% 160% at 50% -20%, rgba(199, 255, 60, 0.28) 0%, transparent 60%),
-    linear-gradient(135deg, var(--green), var(--green2));
+.modal-head {
+  padding: 24px 24px 18px;
+  border-bottom: 2px solid var(--ink);
 }
-.modal-hero h3 {
-  margin: 0 0 8px;
-  font-size: 21px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-.modal-hero p {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.82);
-}
-.lock-tag {
+.lock {
   display: inline-flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font-size: 11px;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: var(--fs-sm);
   font-weight: 700;
-  padding: 5px 12px;
-  border-radius: 999px;
-  margin-bottom: 14px;
+  color: var(--ink-2);
 }
-
+h2 {
+  margin: 0;
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: var(--fs-2xl);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.sub {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+}
 .modal-body {
-  padding: 28px 32px 32px;
+  padding: 20px 24px 22px;
 }
-
-.login-hint {
-  background: rgba(15, 61, 62, 0.06);
-  color: var(--green);
-  border: 1px solid rgba(15, 61, 62, 0.14);
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.5;
-  margin-bottom: 16px;
+.hint {
+  margin: 0 0 16px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
 }
-
-/* 3 formules (17/11/2026) : cartes sélectionnables + un seul bouton. */
 .plans {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 4px 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-panel);
+  overflow: hidden;
 }
 .plan {
-  position: relative;
   display: block;
   width: 100%;
-  text-align: left;
   padding: 14px 16px;
-  border-radius: 16px;
-  border: 1.5px solid var(--line);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  background: var(--sheet);
+  text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition: background-color 0.15s ease;
+}
+.plan:last-child {
+  border-bottom: none;
 }
 .plan:hover {
-  border-color: rgba(199, 255, 60, 0.5);
+  background: var(--sunk);
 }
 .plan.selected {
-  border-color: var(--lime);
-  background: linear-gradient(180deg, rgba(199, 255, 60, 0.1), transparent 70%);
-  box-shadow: 0 14px 28px -18px rgba(199, 255, 60, 0.6);
-}
-.plan:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 2px;
-}
-.plan-badge {
-  position: absolute;
-  top: -9px;
-  right: 14px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--lime);
-  color: #052625;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  background: var(--lime-soft);
 }
 .plan-head {
   display: flex;
@@ -350,127 +246,96 @@ async function choosePlan() {
   gap: 10px;
 }
 .plan-radio {
+  flex: none;
   width: 18px;
   height: 18px;
-  flex: none;
+  border: 1.5px solid var(--ink-3);
   border-radius: 50%;
-  border: 2px solid var(--grey);
 }
 .plan.selected .plan-radio {
-  border-color: var(--lime);
-  background: radial-gradient(circle, var(--lime) 0 45%, transparent 50%);
+  border-color: var(--ink);
+  background: radial-gradient(circle, var(--ink) 0 4px, transparent 4.5px);
 }
 .plan-name {
-  flex: 1;
-  font-size: 15px;
-  font-weight: 800;
+  font-weight: 750;
+  font-size: var(--fs-lg);
+}
+.plan-badge {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--fs-xs);
+  font-weight: 700;
 }
 .plan-price {
-  font-size: 18px;
+  margin-left: auto;
+  font-stretch: 80%;
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-lg);
 }
 .plan-price small {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--grey);
+  font-stretch: 100%;
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
 }
 .plan-perks {
-  list-style: none;
-  margin: 8px 0 0 28px;
+  margin: 6px 0 0 28px;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  list-style: none;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
 }
-.plan-perks li {
-  font-size: 12.5px;
-  color: var(--ink);
-  font-weight: 600;
-}
-.plan-perks li::before {
-  content: '✓ ';
-  color: var(--green);
-  font-weight: 800;
+.plan-perks li + li {
+  margin-top: 2px;
 }
 .soon {
   margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  font-size: 10px;
+  padding: 0 5px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
   font-style: normal;
-  font-weight: 700;
-  color: var(--grey);
-  vertical-align: 1px;
-}
-.plan-cta {
-  width: 100%;
-  margin-bottom: 16px;
-  background: linear-gradient(135deg, var(--green), var(--lime) 130%);
-  color: #052625;
-  border: none;
-  border-radius: 12px;
-  padding: 14px;
-  font-weight: 800;
-  font-size: 14px;
-  cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-.plan-cta:hover:not(:disabled) {
-  transform: translateY(-1px);
-  opacity: 0.92;
-}
-.plan-cta:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
 }
 .waiver {
   display: flex;
-  align-items: flex-start;
   gap: 10px;
-  font-size: 11.5px;
-  color: var(--grey);
-  line-height: 1.5;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(15, 61, 62, 0.045);
-  border: 1px solid var(--line);
-  margin-bottom: 16px;
+  margin-top: 16px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  cursor: pointer;
 }
-
 .waiver input {
-  margin-top: 2px;
   flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ink);
 }
-
-.waiver :deep(a) {
-  color: var(--ink);
+.waiver a {
   text-decoration: underline;
-  font-weight: 600;
-}
-
-.foot {
-  text-align: center;
-  font-size: 12px;
-  color: var(--grey);
+  text-underline-offset: 2px;
 }
 .error {
-  background: rgba(255, 69, 58, 0.16);
-  color: #ff7b72;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 13px;
-  margin-bottom: 16px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: #f8e4e1;
+  color: var(--bad);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
-
-@media (max-width: 560px) {
-  .modal-hero {
-    padding: 26px 20px 22px;
-  }
-  .modal-body {
-    padding: 22px 20px 24px;
-  }
+.cta {
+  width: 100%;
+  margin-top: 16px;
+  min-height: 48px;
+}
+.foot {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
 }
 </style>
