@@ -598,7 +598,7 @@ onMounted(async () => {
     setTimeout(() => {
       showVersusIntro.value = false
       afterVersusIntro()
-    }, 1800)
+    }, 4000)  // versus affiché 4 s (18/11/2026)
   } else {
     afterVersusIntro()
   }
@@ -3122,7 +3122,7 @@ h3 {
   height: 100%;
   background: #fff;
   transform-origin: left;
-  animation: viProgress 1.8s linear both;
+  animation: viProgress 4s linear both;
 }
 @keyframes hhFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hhFromLeft { from { opacity: 0; transform: translateX(-8%); } to { opacity: 1; transform: none; } }
