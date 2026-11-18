@@ -9,3 +9,8 @@ set -euo pipefail
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 cd /home/ubuntu/tennly
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T app bash -lc "cd ml-service && python3 import_player_photos_wikipedia.py"
+
+# Détourage des photos pour l'écran "versus" (18/11/2026). Un échec ici ne
+# doit pas faire échouer l'import des photos : le site retombe sur la photo
+# normale quand le détourage manque.
+bash /home/ubuntu/tennly/scripts/make_cutouts.sh || echo "Détourage des photos : échec (voir ci-dessus)"

@@ -9,3 +9,7 @@ tennly_*.sql
 backups/
 logs/
 ml-service/model/_previous/
+
+# Détourage des photos (scripts/make_cutouts.sh)
+ml-service/.venv-cutout/
+ml-service/.u2net/

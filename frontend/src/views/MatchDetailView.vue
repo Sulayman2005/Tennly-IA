@@ -85,10 +85,22 @@ const versusH2H = computed(() => {
   return `${h.wins_player}-${h.wins_opponent}`
 })
 
+// Versus : photo DÉTOURÉE du joueur (fond enlevé, voir
+// ml-service/make_player_cutouts.py) ; si elle n'existe pas encore, on
+// retombe sur la photo normale (18/11/2026).
+const cutoutMissing = ref({})
+function versusPhoto(p) {
+  return cutoutMissing.value[p.id] ? p.photoUrl : `/uploads/players/cutout/${p.id}.webp`
+}
+function onCutoutError(p) {
+  if (!cutoutMissing.value[p.id]) cutoutMissing.value = { ...cutoutMissing.value, [p.id]: true }
+  else onPhotoError(p.id)
+}
+
 function setThemeColor(c) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c)
 }
-watch(showVersusIntro, (v) => setThemeColor(v ? '#7f9fcc' : '#f5f5f7'))
+watch(showVersusIntro, (v) => setThemeColor(v ? '#9db9e0' : '#f5f5f7'))
 onBeforeUnmount(() => { if (showVersusIntro.value) setThemeColor('#f5f5f7') })
 
 // Popup "débloquer l'analyse complète" (16/09/2026, sur demande explicite,
@@ -613,11 +625,11 @@ onMounted(async () => {
         <div class="vz-stage">
           <div class="vz-players" aria-hidden="true">
             <div class="vz-photo vz-photo--a">
-              <img v-if="showPhoto(match.playerA)" :src="match.playerA.photoUrl" alt="" @error="onPhotoError(match.playerA.id)" />
+              <img v-if="showPhoto(match.playerA)" :src="versusPhoto(match.playerA)" :class="{ 'is-cutout': !cutoutMissing[match.playerA.id] }" alt="" @error="onCutoutError(match.playerA)" />
               <span v-else>{{ initials(match.playerA.fullName) }}</span>
             </div>
             <div class="vz-photo vz-photo--b">
-              <img v-if="showPhoto(match.playerB)" :src="match.playerB.photoUrl" alt="" @error="onPhotoError(match.playerB.id)" />
+              <img v-if="showPhoto(match.playerB)" :src="versusPhoto(match.playerB)" :class="{ 'is-cutout': !cutoutMissing[match.playerB.id] }" alt="" @error="onCutoutError(match.playerB)" />
               <span v-else>{{ initials(match.playerB.fullName) }}</span>
             </div>
           </div>
@@ -3171,5 +3183,52 @@ h3 {
 .vz-photo--b {
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 66%, transparent 98%), linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 66%, transparent 98%), linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+}
+
+/* Versus : fond UNI bleu, joueurs côte à côte parfaitement alignés, même
+   taille, même hauteur, aucun décalage (18/11/2026). */
+.vz {
+  background: #9db9e0;
+}
+.vz-players {
+  gap: 3%;
+  height: 100cqw;
+  max-height: 50svh;
+}
+.vz-photo,
+.vz-photo--a,
+.vz-photo--b {
+  width: 48.5%;
+  margin: 0;
+  border-radius: 22px 22px 0 0;
+  background: rgba(255, 255, 255, 0.18);
+  animation: vzRise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
+  -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+}
+.vz-photo::after {
+  display: none;
+}
+.vz-photo img {
+  object-position: 50% 15%;
+}
+.vz-frame {
+  margin: -16cqw 0 0;
+}
+.vz-stats {
+  margin: 0;
+}
+
+/* Versus : joueurs détourés, sans fond (18/11/2026). La photo détourée est
+   recadrée sur la silhouette, tête en haut : les deux joueurs sont alignés
+   pile à la même hauteur. Sans détourage, on garde la photo en cadre arrondi. */
+.vz-photo:has(img.is-cutout) {
+  background: transparent;
+  border-radius: 0;
+}
+.vz-photo img.is-cutout {
+  object-fit: cover;
+  object-position: 50% 0;
+  filter: drop-shadow(0 18px 30px rgba(7, 21, 45, 0.18));
 }
 </style>
