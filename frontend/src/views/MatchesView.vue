@@ -103,10 +103,30 @@ function compsHalf(el) {
   const n = items.length / 2
   return n >= 1 ? items[n].offsetLeft - items[0].offsetLeft : 0
 }
+// Fluidité (19/11/2026) : la largeur d'un tour est mise en cache (avant, elle
+// était remesurée à chaque image, ce qui forçait un recalcul de mise en page
+// 60 fois par seconde), et la boucle s'arrête quand le bandeau n'est pas à
+// l'écran ou pendant que la page défile.
+let compsHalfCache = 0
+let compsVisible = true
+let pageScrolling = false
+let pageScrollTimer = null
+function refreshCompsHalf() {
+  compsHalfCache = compsEl.value ? compsHalf(compsEl.value) : 0
+}
+function onPageScroll() {
+  pageScrolling = true
+  clearTimeout(pageScrollTimer)
+  pageScrollTimer = setTimeout(() => {
+    pageScrolling = false
+    compsLast = 0
+  }, 180)
+}
 function compsTick(t) {
   const el = compsEl.value
-  if (el) {
-    const half = compsHalf(el)
+  if (el && compsVisible && !pageScrolling) {
+    if (!compsHalfCache) refreshCompsHalf()
+    const half = compsHalfCache
     if (!compsHeld && half > 0) {
       const dt = compsLast ? Math.min(64, t - compsLast) : 16
       compsPos += (half / COMPS_LOOP_SECONDS) * (dt / 1000)
@@ -138,8 +158,18 @@ function compsNudge() {
   compsHold()
   compsRelease()
 }
+let compsObserver = null
 onMounted(() => {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  window.addEventListener('scroll', onPageScroll, { passive: true })
+  window.addEventListener('resize', refreshCompsHalf, { passive: true })
+  if ('IntersectionObserver' in window && compsEl.value) {
+    compsObserver = new IntersectionObserver((entries) => {
+      compsVisible = entries[0]?.isIntersecting ?? true
+      compsLast = 0
+    })
+    compsObserver.observe(compsEl.value)
+  }
   compsRaf = requestAnimationFrame(compsTick)
 })
 
@@ -167,6 +197,10 @@ onMounted(() => {
   observeCards()
 })
 onUnmounted(() => {
+  window.removeEventListener('scroll', onPageScroll)
+  window.removeEventListener('resize', refreshCompsHalf)
+  compsObserver?.disconnect()
+  clearTimeout(pageScrollTimer)
   creditOnly.value = false
   focusObserver?.disconnect()
   cancelAnimationFrame(compsRaf)
@@ -1358,6 +1392,35 @@ watch(
     transform: none;
   }
 }
+
+/* ===== Fluidité du défilement (19/11/2026) =====
+   - Trait bleu de la première carte : fixe. Il "pulsait" en animant une
+     ombre, ce qui redessinait la carte en continu ; la carte garde sa
+     respiration (transform, géré par la carte graphique).
+   - Agrandissement au centre : seule la taille (transform) est animée,
+     plus l'ombre floue.
+   - Chaque carte a sa propre couche graphique (will-change) et les cartes
+     hors de l'écran ne sont pas dessinées (content-visibility). */
+.ml-item:first-child :deep(.match-card) {
+  animation: mlBreathe 2.2s ease-in-out infinite;
+  box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7);
+}
+.ml-item:not(:first-child) :deep(.match-card) {
+  will-change: transform;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ml-item.is-focus:not(:first-child) :deep(.match-card) {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+.ml-item:not(:first-child) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 230px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-item:first-child :deep(.match-card) {
+    animation: none;
+  }
+}
 </style>
 
 <style>
@@ -1423,6 +1486,6 @@ html.is-matches-night .ml-item .match-card {
   box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.22);
 }
 html.is-matches-night .ml-item.is-focus:not(:first-child) .match-card {
-  box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.35), 0 22px 44px -16px rgba(3, 9, 22, 0.85);
+  box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.35);
 }
 </style>
