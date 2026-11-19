@@ -12,6 +12,10 @@
       if (location.pathname === '/') {
         document.querySelector('meta[name="theme-color"]').setAttribute('content', '#030f23')
         document.documentElement.classList.add('is-home')
+      } else if (location.pathname === '/matchs' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) {
+        // Page des matchs en mode nuit (19/11/2026) : noir dès le premier affichage.
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000')
+        document.documentElement.classList.add('is-matches-night')
       }
     </script>
     <title>Tennly — L'analyse tennis</title>

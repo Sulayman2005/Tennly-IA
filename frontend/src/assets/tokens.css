@@ -126,6 +126,14 @@ html.is-home body {
   background: #030f23;
 }
 
+/* Page des matchs en mode nuit (19/11/2026) : fond noir. Classe posée par
+   App.vue (et index.html au premier chargement). */
+html.is-matches-night,
+html.is-matches-night body {
+  background: #000;
+  color-scheme: dark;
+}
+
 /* Écran versus : fond de page assorti aux extrémités du dégradé (18/11/2026). */
 html.is-versus,
 html.is-versus body {

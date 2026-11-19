@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import MatchCard from '@/components/MatchCard.vue'
@@ -141,7 +141,32 @@ onMounted(() => {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
   compsRaf = requestAnimationFrame(compsTick)
 })
+
+// Effet au défilement (19/11/2026) : chaque carte (sauf la première, qui garde
+// sa propre animation) grossit légèrement quand elle passe au centre de
+// l'écran, puis reprend sa taille en sortant. La classe est posée à la main
+// sur l'élément (pas de :class, pour ne rien re-rendre pendant le scroll).
+const listEl = ref(null)
+let focusObserver = null
+function observeCards() {
+  if (!focusObserver || !listEl.value) return
+  focusObserver.disconnect()
+  listEl.value.querySelectorAll('.ml-item').forEach((el) => focusObserver.observe(el))
+}
+onMounted(() => {
+  if (!('IntersectionObserver' in window)) return
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  focusObserver = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) e.target.classList.toggle('is-focus', e.isIntersecting)
+    },
+    // Bande au milieu de l'écran (30 % de la hauteur) : la carte qui la traverse est "au centre".
+    { rootMargin: '-35% 0px -35% 0px', threshold: 0 },
+  )
+  observeCards()
+})
 onUnmounted(() => {
+  focusObserver?.disconnect()
   cancelAnimationFrame(compsRaf)
   clearTimeout(compsResumeTimer)
 })
@@ -261,6 +286,12 @@ const listSub = computed(() => {
     : 'toutes les dates'
   return `${n} match${n > 1 ? 's' : ''} · ${when}`
 })
+
+// Liste filtrée / rechargée : on (ré)observe les nouvelles cartes.
+watch(
+  [filteredMatches, loading],
+  () => nextTick(observeCards),
+)
 </script>
 
 <template>
@@ -407,7 +438,7 @@ const listSub = computed(() => {
           {{ searchQuery.trim() ? 'Aucun match ne correspond à ta recherche.' : 'Aucun match ce jour-là.' }}
           <button v-if="selectedDay" type="button" class="ml-link" @click="selectedDay = null">Voir toutes les dates</button>
         </p>
-        <div v-else>
+        <div v-else ref="listEl">
           <div v-for="(match, i) in filteredMatches" :key="match.id" class="ml-item" :style="{ animationDelay: Math.min(i, 10) * 0.05 + 's', '--i': i % 6 }">
             <MatchCard :match="match" @open="openMatch" />
           </div>
@@ -1304,4 +1335,84 @@ const listSub = computed(() => {
   opacity: 1;
   transform: none;
 }
+/* Effet au défilement (19/11/2026) : la première carte garde sa respiration et
+   son trait bleu ; les autres ne "respirent" plus en continu, elles grossissent
+   légèrement quand elles passent au centre de l'écran (classe is-focus posée
+   par l'IntersectionObserver du script). transform uniquement : fluide sur iPhone. */
+.ml-item:not(:first-child) :deep(.match-card) {
+  animation: none;
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ml-item.is-focus:not(:first-child) :deep(.match-card) {
+  transform: scale(1.04);
+  box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-item.is-focus:not(:first-child) :deep(.match-card) {
+    transform: none;
+  }
+}
+</style>
+
+<style>
+/* Page des matchs en mode nuit (19/11/2026) : actif seulement quand le
+   téléphone est en mode sombre (classe html.is-matches-night posée par
+   App.vue). Non scopé car il dépend d'une classe sur <html> ; tous les
+   sélecteurs restent préfixés .ml pour ne toucher aucune autre page.
+   Les cartes de match sont déjà sombres (dégradés colorés + texte blanc) :
+   elles ne changent pas, on ajoute juste un liseré pour les détacher du noir. */
+html.is-matches-night .ml {
+  background: #000;
+  color: #f2f2f7;
+}
+html.is-matches-night .ml-chip {
+  background: #1c1c1e;
+  color: #f2f2f7;
+}
+html.is-matches-night .ml-chip:hover {
+  background: #2c2c2e;
+}
+html.is-matches-night .ml-chip.active {
+  background: #fff;
+  color: #000;
+}
+html.is-matches-night .ml-head h2 {
+  color: #fff;
+}
+html.is-matches-night .ml-head p,
+html.is-matches-night .ml-state {
+  color: rgba(235, 235, 245, 0.6);
+}
+html.is-matches-night .ml-link {
+  color: #fff;
+}
+html.is-matches-night .ml-live.on {
+  outline-color: #fff;
+}
+/* Logos des compétitions : fichiers en bleu marine, invisibles sur noir -> passés en blanc. */
+html.is-matches-night .ml-comp img {
+  filter: brightness(0) invert(1);
+  opacity: 0.7;
+}
+html.is-matches-night .ml-comp:hover img {
+  opacity: 1;
+}
+html.is-matches-night .ml-comp:focus-visible {
+  outline-color: #fff;
+}
+html.is-matches-night .ml-skeleton {
+  background: linear-gradient(90deg, #1c1c1e, #2c2c2e, #1c1c1e) 0 0 / 200% 100%;
+}
+html.is-matches-night .ml-item .match-card {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+html.is-matches-night .ml-item:first-child .match-card {
+  box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7);
+}
+html.is-matches-night .ml-item.is-focus:not(:first-child) .match-card {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 22px 44px -16px rgba(0, 0, 0, 0.9);
+}
+
 </style>

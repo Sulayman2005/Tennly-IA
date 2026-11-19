@@ -39,13 +39,27 @@ watch(
 // Header sombre seulement sur l'accueil (hero bleu nuit) ; clair partout ailleurs (17/11/2026).
 const isDarkPage = computed(() => route.name === 'home')
 
+// Mode nuit du téléphone (19/11/2026) : suivi en direct de
+// prefers-color-scheme. Utilisé uniquement sur la page des matchs, qui passe
+// en noir quand le téléphone est en mode sombre. Les autres pages ne changent pas.
+const darkMq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+const prefersDark = ref(!!darkMq?.matches)
+darkMq?.addEventListener?.('change', (e) => {
+  prefersDark.value = e.matches
+})
+const isMatchesNight = computed(() => route.name === 'matches' && prefersDark.value)
+
 // Accueil : fond de page blanc (voir html.is-home dans tokens.css).
 watch(
-  () => route.name,
-  (name) => {
+  () => [route.name, isMatchesNight.value],
+  ([name, night]) => {
     document.documentElement.classList.toggle('is-home', name === 'home')
-    // Couleur de la barre du navigateur (Safari iPhone) : bleu nuit sur l'accueil, blanc ailleurs.
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', name === 'home' ? '#030f23' : '#f5f5f7')
+    document.documentElement.classList.toggle('is-matches-night', night)
+    // Couleur de la barre du navigateur (Safari iPhone) : bleu nuit sur
+    // l'accueil, noir sur les matchs en mode nuit, blanc ailleurs.
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', name === 'home' ? '#030f23' : night ? '#000000' : '#f5f5f7')
   },
   { immediate: true },
 )
@@ -78,7 +92,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <header class="topbar" :class="{ 'topbar--dark': isDarkPage, 'topbar--home': route.name === 'home' && !mobileMenuOpen }">
+  <header class="topbar" :class="{ 'topbar--dark': isDarkPage || isMatchesNight, 'topbar--night': isMatchesNight, 'topbar--home': route.name === 'home' && !mobileMenuOpen }">
     <RouterLink to="/" class="logo">
       <!-- Logo remplacé le 17/09/2026 (demande directe du CEO) : nouvelle
            icône "balle de tennis" fournie telle quelle, à la place de
@@ -240,6 +254,11 @@ onMounted(() => {
 }
 .topbar--dark .menu-toggle span {
   background: #fff;
+}
+/* Page des matchs en mode nuit (19/11/2026) : header noir au lieu du bleu nuit. */
+.topbar--night {
+  background: rgba(0, 0, 0, 0.86);
+  border-bottom-color: transparent;
 }
 
 /* Accueil (17/11/2026) : header transparent posé sur la photo bleu nuit,
@@ -482,6 +501,9 @@ main {
   }
   .topbar--dark .mobile-account .account-email {
     color: rgba(255, 255, 255, 0.6);
+  }
+  .topbar--night .mobile-nav {
+    background: #0b0b0d;
   }
 }
 
