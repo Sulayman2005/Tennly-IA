@@ -56,10 +56,10 @@ watch(
     document.documentElement.classList.toggle('is-home', name === 'home')
     document.documentElement.classList.toggle('is-matches-night', night)
     // Couleur de la barre du navigateur (Safari iPhone) : bleu nuit sur
-    // l'accueil, noir sur les matchs en mode nuit, blanc ailleurs.
+    // l'accueil, bleu nuit Tennly sur les matchs en mode nuit, blanc ailleurs.
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', name === 'home' ? '#030f23' : night ? '#000000' : '#f5f5f7')
+      ?.setAttribute('content', name === 'home' ? '#030f23' : night ? '#07152d' : '#f5f5f7')
   },
   { immediate: true },
 )
@@ -255,9 +255,10 @@ onMounted(() => {
 .topbar--dark .menu-toggle span {
   background: #fff;
 }
-/* Page des matchs en mode nuit (19/11/2026) : header noir au lieu du bleu nuit. */
+/* Page des matchs en mode nuit (19/11/2026) : header bleu nuit #07152D, sans
+   trait, pour se fondre dans le haut du dégradé de la page. */
 .topbar--night {
-  background: rgba(0, 0, 0, 0.86);
+  background: rgba(7, 21, 45, 0.86);
   border-bottom-color: transparent;
 }
 
@@ -503,7 +504,7 @@ main {
     color: rgba(255, 255, 255, 0.6);
   }
   .topbar--night .mobile-nav {
-    background: #0b0b0d;
+    background: #07152d;
   }
 }
 

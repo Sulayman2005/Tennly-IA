@@ -1366,37 +1366,44 @@ watch(
    téléphone est en mode sombre (classe html.is-matches-night posée par
    App.vue). Non scopé car il dépend d'une classe sur <html> ; tous les
    sélecteurs restent préfixés .ml pour ne toucher aucune autre page.
-   Les cartes de match sont déjà sombres (dégradés colorés + texte blanc) :
-   elles ne changent pas, on ajoute juste un liseré pour les détacher du noir. */
+   Palette Tennly : bleu nuit #07152D, blanc #FFFFFF, vert fluo #B6FF27,
+   gris acier #8290A8. Fond = dégradé bleu nuit (haut = #07152D pile, pour
+   se raccorder sans couture au header et à la barre Safari), éclairé par un
+   halo gris acier en haut et une lueur vert fluo très légère en bas. */
 html.is-matches-night .ml {
-  background: #000;
-  color: #f2f2f7;
+  background:
+    radial-gradient(90% 45% at 15% 8%, rgba(130, 144, 168, 0.22) 0%, rgba(130, 144, 168, 0) 70%),
+    radial-gradient(70% 40% at 95% 55%, rgba(182, 255, 39, 0.07) 0%, rgba(182, 255, 39, 0) 70%),
+    radial-gradient(80% 35% at 10% 95%, rgba(130, 144, 168, 0.12) 0%, rgba(130, 144, 168, 0) 70%),
+    linear-gradient(180deg, #07152d 0%, #0c2148 38%, #0a1c3d 70%, #07152d 100%);
+  color: #fff;
 }
 html.is-matches-night .ml-chip {
-  background: #1c1c1e;
-  color: #f2f2f7;
+  background: rgba(130, 144, 168, 0.16);
+  color: #fff;
 }
 html.is-matches-night .ml-chip:hover {
-  background: #2c2c2e;
+  background: rgba(130, 144, 168, 0.26);
 }
 html.is-matches-night .ml-chip.active {
-  background: #fff;
-  color: #000;
+  background: #b6ff27;
+  color: #07152d;
 }
 html.is-matches-night .ml-head h2 {
   color: #fff;
 }
 html.is-matches-night .ml-head p,
 html.is-matches-night .ml-state {
-  color: rgba(235, 235, 245, 0.6);
+  color: #8290a8;
 }
 html.is-matches-night .ml-link {
   color: #fff;
+  text-decoration-color: #b6ff27;
 }
 html.is-matches-night .ml-live.on {
-  outline-color: #fff;
+  outline-color: #b6ff27;
 }
-/* Logos des compétitions : fichiers en bleu marine, invisibles sur noir -> passés en blanc. */
+/* Logos des compétitions : fichiers en bleu marine, invisibles sur bleu nuit -> passés en blanc. */
 html.is-matches-night .ml-comp img {
   filter: brightness(0) invert(1);
   opacity: 0.7;
@@ -1405,19 +1412,15 @@ html.is-matches-night .ml-comp:hover img {
   opacity: 1;
 }
 html.is-matches-night .ml-comp:focus-visible {
-  outline-color: #fff;
+  outline-color: #b6ff27;
 }
 html.is-matches-night .ml-skeleton {
-  background: linear-gradient(90deg, #1c1c1e, #2c2c2e, #1c1c1e) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, #0c2148, #14305e, #0c2148) 0 0 / 200% 100%;
 }
 html.is-matches-night .ml-item .match-card {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-html.is-matches-night .ml-item:first-child .match-card {
-  box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7);
+  box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.22);
 }
 html.is-matches-night .ml-item.is-focus:not(:first-child) .match-card {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 22px 44px -16px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.35), 0 22px 44px -16px rgba(3, 9, 22, 0.85);
 }
-
 </style>
