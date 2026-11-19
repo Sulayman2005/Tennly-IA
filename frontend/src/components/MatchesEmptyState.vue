@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import MatchCard from '@/components/MatchCard.vue'
@@ -96,18 +96,38 @@ function ago(iso) {
   return `Il y a ${Math.floor(h / 24)} j`
 }
 
+/* ---- Animations des cartes de résultats (19/11/2026) : comme la liste
+   principale de MatchesView — apparition décalée, puis la carte grossit
+   quand elle passe au centre de l'écran (classe is-focus). ---- */
+const resultsEl = ref(null)
+let observer = null
+function observeResults() {
+  if (!observer || !resultsEl.value) return
+  observer.disconnect()
+  resultsEl.value.querySelectorAll('.me-item').forEach((el) => observer.observe(el))
+}
 onMounted(() => {
   loadTournaments()
   loadNews()
+  if ('IntersectionObserver' in window && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    observer = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.target.classList.toggle('is-focus', e.isIntersecting)),
+      { rootMargin: '-35% 0px -35% 0px', threshold: 0 },
+    )
+    nextTick(observeResults)
+  }
 })
+watch(() => props.recentResults, () => nextTick(observeResults))
+onUnmounted(() => observer?.disconnect())
 </script>
 
 <template>
   <div class="me">
     <!-- ===== Bloc principal ===== -->
     <div class="me-hero">
+      <!-- Balle = le logo Tennly (même fichier que le header), qui rebondit. -->
       <div class="me-ball" aria-hidden="true">
-        <span class="me-ball-dot"></span>
+        <img class="me-ball-dot" src="/logo-mark.png" alt="" />
         <span class="me-ball-shadow"></span>
       </div>
       <h2 class="me-title">{{ head.light }} <b>{{ head.bold }}</b> {{ head.end }}</h2>
@@ -131,8 +151,10 @@ onMounted(() => {
     <!-- ===== Derniers résultats ===== -->
     <section v-if="recentResults.length" class="me-block" style="--d: 1">
       <h3 class="me-h">Derniers <b>résultats</b></h3>
-      <div class="me-results">
-        <MatchCard v-for="m in recentResults" :key="m.id" :match="m" @open="emit('open', m)" />
+      <div ref="resultsEl" class="me-results">
+        <div v-for="(m, i) in recentResults" :key="m.id" class="me-item" :style="{ '--i': i }">
+          <MatchCard :match="m" @open="emit('open', m)" />
+        </div>
       </div>
     </section>
 
@@ -205,33 +227,9 @@ onMounted(() => {
   top: 0;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 30%, #efffc2 0, #b6ff27 45%, #8fcf12 100%);
-  box-shadow: inset -4px -5px 10px rgba(0, 0, 0, 0.12);
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(7, 21, 45, 0.25));
   animation: meBounce 1.3s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-}
-.me-ball-dot::before,
-.me-ball-dot::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  width: 22px;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  border-radius: 50%;
-}
-.me-ball-dot::before {
-  left: -12px;
-  border-left-color: transparent;
-  border-top-color: transparent;
-  border-bottom-color: transparent;
-}
-.me-ball-dot::after {
-  right: -12px;
-  border-right-color: transparent;
-  border-top-color: transparent;
-  border-bottom-color: transparent;
 }
 .me-ball-shadow {
   position: absolute;
@@ -342,6 +340,27 @@ onMounted(() => {
 .me-results {
   display: grid;
   gap: 0;
+}
+/* Mêmes animations que la liste principale (MatchesView) : apparition
+   décalée, puis agrandissement au centre de l'écran. */
+.me-item {
+  animation: meUp 0.45s ease both;
+  animation-delay: calc(var(--i, 0) * 0.06s + 0.15s);
+}
+.me-item :deep(.match-card) {
+  box-sizing: border-box;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 26px;
+  border-radius: 24px;
+  transform: scale(0.94);
+  will-change: transform;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.me-item.is-focus :deep(.match-card) {
+  transform: scale(1.06);
 }
 
 /* Tournois : cartes horizontales qui défilent au doigt. */
@@ -462,7 +481,10 @@ onMounted(() => {
   .me-hero,
   .me-block,
   .me-ball-dot,
-  .me-ball-shadow { animation: none; }
+  .me-ball-shadow,
+  .me-item { animation: none; }
+  .me-item :deep(.match-card),
+  .me-item.is-focus :deep(.match-card) { transform: none; }
 }
 @media (min-width: 900px) {
   .me-news { grid-template-columns: repeat(3, 1fr); }
@@ -475,6 +497,8 @@ html.theme-night .me-hero {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 html.theme-night .me-ball-shadow { background: rgba(0, 0, 0, 0.45); }
+html.theme-night .me-item :deep(.match-card) { box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.22); }
+html.theme-night .me-item.is-focus :deep(.match-card) { box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.35); }
 html.theme-night .me-title,
 html.theme-night .me-h { color: #9aa6bb; }
 html.theme-night .me-title b,
