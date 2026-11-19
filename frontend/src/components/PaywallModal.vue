@@ -125,6 +125,14 @@ const loginBusy = ref(null) // 'email' | 'apple' | 'google'
 const loginError = ref('')
 const googleSlot = ref(null)
 const googleReady = ref(false)
+const showEmailForm = ref(false)
+const emailInput = ref(null)
+async function openEmailForm() {
+  loginError.value = ''
+  showEmailForm.value = true
+  await nextTick()
+  emailInput.value?.focus()
+}
 
 async function afterLogin() {
   loginPassword.value = ''
@@ -182,12 +190,12 @@ function goRegister() {
   router.push({ name: 'inscription', query: { redirect: withPlan(route.fullPath, selectedCode.value), autoPaywall: '1' } })
 }
 watch(
-  () => [props.open, auth.isAuthenticated],
-  async ([isOpen, logged]) => {
-    if (!isOpen || logged || !googleEnabled) return
+  () => [props.open, auth.isAuthenticated, showEmailForm.value],
+  async ([isOpen, logged, emailForm]) => {
+    if (!isOpen || logged || emailForm || !googleEnabled) return
     await nextTick()
     const dark = document.documentElement.classList.contains('theme-night')
-    const width = Math.min(400, Math.max(240, googleSlot.value?.clientWidth || 320))
+    const width = Math.min(300, Math.max(220, googleSlot.value?.clientWidth || 280))
     try {
       googleReady.value = await renderGoogleButton(googleSlot.value, { onCredential: onGoogleCredential, theme: dark ? 'filled_black' : 'outline', width })
     } catch {
@@ -206,35 +214,16 @@ watch(
        garanti. Toujours impossible à fermer sans choisir. -->
   <div v-if="open" class="overlay">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pw-title">
-      <!-- ===== 1. Connexion (visiteur non connecté) ===== -->
+      <!-- ===== 1. Connexion (visiteur non connecté) =====
+           19/11/2026 (sur demande) : plus de titre ni de formulaire affiché
+           d'office. Apple et Google en premier, puis "Se connecter par mail"
+           qui déplie le formulaire email / mot de passe. -->
       <template v-if="!auth.isAuthenticated">
-        <header class="pw-head">
-          <span class="pw-eyebrow"><i aria-hidden="true"></i>ANALYSE COMPLÈTE</span>
-          <h3 id="pw-title">Connecte-toi pour <b>débloquer l’analyse</b></h3>
-          <p>Ensuite, tu choisis ta formule. Ça prend moins d’une minute.</p>
-        </header>
-
-        <div class="modal-body">
+        <h3 id="pw-title" class="sr-only">Connecte-toi pour débloquer l’analyse</h3>
+        <div class="modal-body login-body">
           <p v-if="loginError" class="error" role="alert">{{ loginError }}</p>
 
-          <form class="login-form" @submit.prevent="loginWithEmail">
-            <label class="field">
-              <span>Adresse email</span>
-              <input v-model="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="toi@exemple.fr" required />
-            </label>
-            <label class="field">
-              <span>Mot de passe</span>
-              <input v-model="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required />
-            </label>
-            <RouterLink to="/mot-de-passe-oublie" class="forgot">Mot de passe oublié ?</RouterLink>
-            <button type="submit" class="plan-cta" :disabled="Boolean(loginBusy)">
-              {{ loginBusy === 'email' ? 'Connexion…' : 'Se connecter' }}
-            </button>
-          </form>
-
-          <div class="or" aria-hidden="true"><span>ou</span></div>
-
-          <div class="social">
+          <div v-if="!showEmailForm" class="social">
             <button type="button" class="social-btn social-btn--apple" :disabled="!appleEnabled || Boolean(loginBusy)" @click="loginWithApple">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.62c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.25 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.08 2.65-2.14.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.5zM14.2 6.16c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.22z" /></svg>
               {{ loginBusy === 'apple' ? 'Connexion…' : 'Continuer avec Apple' }}
@@ -244,10 +233,31 @@ watch(
             <div v-show="googleEnabled && googleReady" ref="googleSlot" class="google-slot"></div>
             <button v-if="!googleEnabled || !googleReady" type="button" class="social-btn social-btn--google" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>
-              {{ googleEnabled ? 'Chargement de Google…' : 'Continuer avec Google' }}
+              {{ googleEnabled ? 'Chargement…' : 'Continuer avec Google' }}
               <em v-if="!googleEnabled" class="soon">Bientôt</em>
             </button>
+
+            <button type="button" class="social-btn social-btn--mail" :disabled="Boolean(loginBusy)" @click="openEmailForm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 7l8 6 8-6" /></svg>
+              Se connecter par mail
+            </button>
           </div>
+
+          <form v-else class="login-form" @submit.prevent="loginWithEmail">
+            <label class="field">
+              <span>Adresse email</span>
+              <input ref="emailInput" v-model="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="toi@exemple.fr" required />
+            </label>
+            <label class="field">
+              <span>Mot de passe</span>
+              <input v-model="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required />
+            </label>
+            <RouterLink to="/mot-de-passe-oublie" class="forgot">Mot de passe oublié ?</RouterLink>
+            <button type="submit" class="social-btn social-btn--submit" :disabled="Boolean(loginBusy)">
+              {{ loginBusy === 'email' ? 'Connexion…' : 'Se connecter' }}
+            </button>
+            <button type="button" class="link-btn back-btn" @click="showEmailForm = false; loginError = ''">← Autres options</button>
+          </form>
 
           <p class="signup">
             Pas encore de compte ?
@@ -725,40 +735,83 @@ watch(
   height: 1px;
   background: #e9ecf1;
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.login-body {
+  padding-top: 26px;
+}
+/* Boutons de connexion : plus compacts et centrés (max 300 px), finitions
+   "premium" (fine bordure, reflet, ombre douce). */
 .social {
   display: grid;
   gap: 10px;
+  justify-items: center;
 }
 .social-btn {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
-  height: 50px;
+  max-width: 300px;
+  height: 44px;
+  margin: 0 auto;
   border-radius: 999px;
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
+  letter-spacing: 0.005em;
   cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.2s ease;
 }
+.social-btn:hover:not(:disabled) { box-shadow: 0 10px 24px -12px rgba(7, 21, 45, 0.45); }
 .social-btn:active:not(:disabled) { transform: scale(0.98); }
-.social-btn:disabled { cursor: default; opacity: 0.75; }
-.social-btn svg { width: 20px; height: 20px; flex: none; }
+.social-btn:disabled { cursor: default; opacity: 0.7; }
+.social-btn svg { width: 18px; height: 18px; flex: none; }
 .social-btn .soon { margin: 0 0 0 2px; }
-/* Apple : bouton noir (fond clair) / blanc (fond sombre), selon leurs règles. */
+/* Apple : noir (fond clair) / blanc (fond sombre), selon leurs règles. */
 .social-btn--apple {
   border: 0;
-  background: #000;
+  background: linear-gradient(180deg, #1c1c1e, #000);
   color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .social-btn--apple svg { fill: currentColor; }
 .social-btn--google {
-  border: 1.5px solid #dadce0;
+  border: 1px solid #dadce0;
   background: #fff;
   color: #1f1f1f;
+}
+.social-btn--mail {
+  border: 1px solid rgba(7, 21, 45, 0.16);
+  background: transparent;
+  color: #07152d;
+}
+.social-btn--mail svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.social-btn--submit {
+  max-width: none;
+  border: 0;
+  background: #07152d;
+  color: #fff;
+}
+.link-btn.back-btn {
+  justify-self: center;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
 }
 .google-slot {
   display: flex;
@@ -841,7 +894,10 @@ html.theme-night .link-btn { color: #fff; }
 html.theme-night .or { color: #8290a8; }
 html.theme-night .or::before,
 html.theme-night .or::after { background: rgba(255, 255, 255, 0.12); }
-html.theme-night .social-btn--apple { background: #fff; color: #000; }
+html.theme-night .social-btn--apple { background: linear-gradient(180deg, #fff, #e9ebef); color: #000; box-shadow: none; }
+html.theme-night .social-btn--mail { border-color: rgba(255, 255, 255, 0.22); color: #fff; }
+html.theme-night .social-btn--mail:hover:not(:disabled) { border-color: #b6ff27; box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.12); }
+html.theme-night .social-btn--submit { background: #b6ff27; color: #07152d; }
 html.theme-night .social-btn--google { border-color: transparent; background: #131314; color: #e3e3e3; }
 html.theme-night .signup { color: #9aa6bb; }
 </style>
