@@ -240,10 +240,13 @@ function onScroll() {
 }
 
 onMounted(() => {
+  // Fond en dégradé propre à cette page (voir le bloc <style> non scopé en bas).
+  document.documentElement.classList.add('is-news')
   loadInitial()
   if (!reducedMotion) window.addEventListener('scroll', onScroll, { passive: true })
 })
 onBeforeUnmount(() => {
+  document.documentElement.classList.remove('is-news')
   window.removeEventListener('scroll', onScroll)
   cancelAnimationFrame(raf)
 })
@@ -1117,5 +1120,26 @@ html.theme-night .nw-sk {
 }
 html.theme-night .nw-hero {
   box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+}
+</style>
+
+<style>
+/* Fond en dégradé de la page Actualités (19/11/2026), palette Tennly.
+   Non scopé car il s'applique à <body> (classe html.is-news posée par la
+   page). Les ~220 premiers pixels restent de la couleur exacte du header
+   (#F5F5F7 en clair, #07152D en sombre) : aucune démarcation en haut. */
+html.is-news body {
+  background:
+    radial-gradient(80% 32% at 92% 34%, rgba(130, 144, 168, 0.26) 0%, rgba(130, 144, 168, 0) 70%),
+    radial-gradient(75% 28% at 4% 58%, rgba(182, 255, 39, 0.16) 0%, rgba(182, 255, 39, 0) 70%),
+    radial-gradient(85% 30% at 85% 88%, rgba(29, 52, 102, 0.14) 0%, rgba(29, 52, 102, 0) 70%),
+    linear-gradient(180deg, #f5f5f7 0, #f5f5f7 220px, #eef2f9 50%, #e7edf7 100%) #f5f5f7;
+}
+html.is-news.theme-night body {
+  background:
+    radial-gradient(80% 32% at 92% 34%, rgba(130, 144, 168, 0.22) 0%, rgba(130, 144, 168, 0) 70%),
+    radial-gradient(75% 28% at 4% 58%, rgba(182, 255, 39, 0.1) 0%, rgba(182, 255, 39, 0) 70%),
+    radial-gradient(85% 30% at 85% 88%, rgba(63, 102, 173, 0.35) 0%, rgba(63, 102, 173, 0) 70%),
+    linear-gradient(180deg, #07152d 0, #07152d 220px, #0d2550 50%, #0a1c3d 80%, #07152d 100%) #07152d;
 }
 </style>
