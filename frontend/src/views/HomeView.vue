@@ -4101,4 +4101,19 @@ onUnmounted(() => {
       linear-gradient(90deg, transparent 0%, #000 22%, #000 80%, transparent 100%);
   }
 }
+/* Titre du hero plus lisible (19/11/2026) : mots-clés en 800, le reste en 500
+   (au lieu de 700 / 300), et sur mobile le titre est décalé de 5px vers la
+   gauche pour s'aligner sur le bord du bouton START (la lettre "C" a un
+   retrait naturel). Bureau inchangé côté position. */
+.tv-hero-title {
+  font-weight: 500;
+}
+.tv-hero-title b {
+  font-weight: 800;
+}
+@media (max-width: 899px) {
+  .tv-hero-title {
+    margin-left: -5px;
+  }
+}
 </style>
