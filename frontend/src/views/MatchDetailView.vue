@@ -111,7 +111,10 @@ function pageThemeColor() {
   return html.classList.contains('theme-night') ? '#07152d' : '#f5f5f7'
 }
 watch(showVersusIntro, (v) => {
-  setThemeColor(v ? '#eef3fb' : pageThemeColor())
+  // En thème bleu nuit, l'écran versus commence et finit en bleu nuit
+  // (19/11/2026) : même couleur que le header et la barre Safari.
+  const night = document.documentElement.classList.contains('theme-night')
+  setThemeColor(v ? (night ? '#07152d' : '#eef3fb') : pageThemeColor())
   // Safari colore ses barres (haut et bas) avec le fond de la page : on lui
   // donne le même blanc bleuté que les deux extrémités du dégradé.
   document.documentElement.classList.toggle('is-versus', v)
@@ -3236,6 +3239,25 @@ h3 {
 .career-note {
   margin: 4px 0 10px;
   font-size: 12.5px;
+}
+</style>
+
+<style scoped>
+/* ===== Fluidité de l'ouverture d'une analyse (19/11/2026) =====
+   - Pendant le chargement, le message occupe l'écran : le footer ne remonte
+     plus juste en dessous puis ne redescend plus d'un coup.
+   - Thème bleu nuit : l'écran versus commence et finit en bleu nuit #07152D
+     (dégradé bleu au centre). Avant, il était bleu très clair en haut et en
+     bas : flash clair à l'ouverture et barre Safari restée bleu nuit au-dessus. */
+.detail > .state-msg {
+  min-height: 70vh;
+}
+html.theme-night .hh {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(70% 45% at 50% 62%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #07152d 0%, #0c2148 9%, #2a4a85 20%, #4269ab 32%, #5b84c4 50%, #4269ab 68%, #2a4a85 80%, #0c2148 91%, #07152d 100%);
+  background-color: #07152d;
 }
 </style>
 

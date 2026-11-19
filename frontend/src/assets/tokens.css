@@ -197,3 +197,8 @@ html.is-versus,
 html.is-versus body {
   background: #eef3fb !important;
 }
+/* Thème bleu nuit : l'écran versus finit en bleu nuit, le fond aussi (19/11/2026). */
+html.theme-night.is-versus,
+html.theme-night.is-versus body {
+  background: #07152d !important;
+}
