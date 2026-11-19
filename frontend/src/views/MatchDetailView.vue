@@ -587,13 +587,6 @@ function afterVersusIntro() {
       await loadMatch()
       activating.value = false
     }, 3000)
-  } else if (forbidden.value && route.query.autoPaywall === '1') {
-    // autoPaywall=1 (03/11/2026, sur demande explicite "renvoie directement
-    // sur la page de paiement") : vient de PaywallModal.vue -> ConnexionView
-    // -> ici -- l'utilisateur venait déjà de cliquer "S'abonner" avant de se
-    // connecter/inscrire, inutile de lui refaire voir le popup "débloquer
-    // l'analyse" : on rouvre directement le vrai popup de paiement.
-    paywallOpen.value = true
   } else if (forbidden.value) {
     // 13/11/2026 (sur demande explicite) : la popup "débloque l'analyse
     // complète" s'ouvre maintenant sur TOUS les matchs verrouillés, qu'ils
@@ -630,11 +623,9 @@ onMounted(async () => {
   // Écran "versus" (16/09/2026) : uniquement si le match a bien pu être
   // chargé, et jamais pour prefers-reduced-motion — dans ce cas la suite
   // s'enchaîne immédiatement, sans attente artificielle.
-  // autoPaywall=1 : on saute aussi l'écran "versus" (comme pour
-  // prefers-reduced-motion) -- l'utilisateur vient de se connecter/inscrire
-  // spécifiquement pour payer, chaque seconde compte, pas la peine de lui
-  // remontrer une mise en scène qu'il a déjà vue il y a quelques secondes.
-  if (match.value && !prefersReducedMotion() && route.query.autoPaywall !== '1') {
+  // (19/11/2026 : l'ancien raccourci autoPaywall=1 n'existe plus — après
+  // connexion depuis une analyse, on passe désormais par /matchs.)
+  if (match.value && !prefersReducedMotion()) {
     showVersusIntro.value = true
     setTimeout(() => {
       showVersusIntro.value = false

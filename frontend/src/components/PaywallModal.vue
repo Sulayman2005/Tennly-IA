@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
 import { googleEnabled, appleEnabled, renderGoogleButton, signInWithApple } from '@/composables/useSocialLogin'
+import { markWelcome } from '@/composables/useWelcome'
 
 const emit = defineEmits(['close'])
 const route = useRoute()
@@ -41,9 +42,9 @@ const plans = [
     ],
   },
 ]
-// Formule présélectionnée : celle choisie avant de se connecter (?plan=...,
-// voir choosePlan), sinon Classique.
-const selectedCode = ref(plans.some((p) => p.code === route.query.plan) ? route.query.plan : 'vip')
+// Formule présélectionnée : VIP. (19/11/2026 : on ne garde plus la formule
+// choisie avant la connexion — après connexion, on passe par /matchs.)
+const selectedCode = ref('vip')
 const selectedPlan = computed(() => plans.find((p) => p.code === selectedCode.value))
 
 const props = defineProps({
@@ -73,29 +74,9 @@ const withdrawalWaiverAccepted = ref(false)
  * collectant lui-même l'email du payeur (composant PostPaymentModal.vue
  * devenu mort à cette migration, supprimé le 03/11/2026).
  */
-// Ajoute ?plan=<code> au chemin de retour pour retrouver la formule choisie
-// après connexion/inscription.
-function withPlan(path, code) {
-  const [base, query = ''] = path.split('?')
-  const params = new URLSearchParams(query)
-  params.set('plan', code)
-  return `${base}?${params.toString()}`
-}
-
 async function choosePlan() {
-  if (!auth.isAuthenticated) {
-    // autoPaywall=1 (03/11/2026, sur demande explicite "renvoie directement
-    // sur la page de paiement et pas sur la page se connecter encore") :
-    // signale à ConnexionView puis à MatchDetailView qu'il faut rouvrir ce
-    // popup tout de suite après connexion/inscription, sans repasser par le
-    // popup "débloquer l'analyse" ni l'écran versus -- voir ces deux fichiers
-    // pour la suite du mécanisme. La case de renonciation au droit de
-    // rétractation reste quand même à cocher manuellement ensuite (jamais
-    // pré-cochée, voir withdrawalWaiverAccepted plus haut) : on accélère le
-    // parcours, on ne saute jamais une étape légale.
-    router.push({ name: 'connexion', query: { redirect: withPlan(route.fullPath, selectedCode.value), autoPaywall: '1' } })
-    return
-  }
+  // Les formules ne s'affichent qu'une fois connecté (voir le template).
+  if (!auth.isAuthenticated) return
 
   if (!withdrawalWaiverAccepted.value) {
     errorMessage.value = 'Coche la case ci-dessous pour continuer — elle est obligatoire pour un accès immédiat.'
@@ -134,11 +115,20 @@ async function openEmailForm() {
   emailInput.value?.focus()
 }
 
+// Après connexion depuis cette fenêtre (19/11/2026, sur demande) :
+//  - abonné (ou admin) : on recharge ce match, désormais débloqué ;
+//  - sinon : on ferme la fenêtre et on l'emmène sur /matchs (message de
+//    bienvenue, voir MatchesView). C'est en recliquant sur un match qu'il
+//    verra la fenêtre de paiement (formules), puisqu'il est alors connecté.
 async function afterLogin() {
   loginPassword.value = ''
-  if (auth.hasActiveSubscription) {
+  if (auth.hasActiveSubscription || auth.isAdmin) {
     window.location.reload()
+    return
   }
+  markWelcome()
+  emit('close')
+  router.push('/matchs')
 }
 async function loginWithEmail() {
   if (!loginEmail.value || !loginPassword.value) {
@@ -187,7 +177,9 @@ async function onGoogleCredential(credential) {
   }
 }
 function goRegister() {
-  router.push({ name: 'inscription', query: { redirect: withPlan(route.fullPath, selectedCode.value), autoPaywall: '1' } })
+  // fromAnalysis=1 : après l'inscription, ConnexionView envoie sur /matchs
+  // (ou sur ce match si le compte est déjà abonné).
+  router.push({ name: 'inscription', query: { redirect: route.path, fromAnalysis: '1' } })
 }
 watch(
   () => [props.open, auth.isAuthenticated, showEmailForm.value],

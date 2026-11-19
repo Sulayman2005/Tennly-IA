@@ -1,4 +1,5 @@
 <script setup>
+import { markWelcome } from '@/composables/useWelcome'
 import { ref, computed, reactive } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -41,21 +42,31 @@ const explicitRedirect = computed(() => {
 // utilisateur normal continue d'atterrir sur /matchs. auth.login()/register()
 // attendent déjà fetchCurrentUser() en interne, donc auth.isAdmin reflète le
 // bon compte au moment où cette fonction est appelée, juste après connexion.
+// Connexion / inscription lancée depuis une analyse verrouillée (19/11/2026,
+// sur demande) : fromAnalysis=1 (ou l'ancien autoPaywall=1 d'un lien déjà
+// ouvert). Abonné ou admin -> retour direct sur le match ; sinon -> /matchs
+// avec un message de bienvenue, et c'est en recliquant sur un match qu'il
+// verra la fenêtre de paiement.
+const fromAnalysis = computed(() => route.query.fromAnalysis === '1' || route.query.autoPaywall === '1')
+
+// Retire les anciens paramètres techniques (plan, autoPaywall, fromAnalysis)
+// d'un chemin de retour.
+function cleanPath(path) {
+  const [base, query = ''] = path.split('?')
+  const params = new URLSearchParams(query)
+  ;['plan', 'autoPaywall', 'fromAnalysis'].forEach((k) => params.delete(k))
+  const rest = params.toString()
+  return rest ? `${base}?${rest}` : base
+}
+
 function postLoginTarget() {
-  const target = explicitRedirect.value ?? (auth.isAdmin ? '/admin' : '/matchs')
-
-  // autoPaywall=1 (03/11/2026, sur demande explicite) : repasse ce marqueur
-  // sur l'URL de retour quand il vient de PaywallModal.vue, pour que
-  // MatchDetailView rouvre directement le popup de paiement sans repasser
-  // par le popup "débloquer l'analyse" ni l'écran versus -- voir ces deux
-  // fichiers. On ne le propage que si on a bien une page précise à
-  // retrouver (explicitRedirect), jamais vers /admin ou /matchs par défaut.
-  if (explicitRedirect.value && route.query.autoPaywall === '1') {
-    const separator = target.includes('?') ? '&' : '?'
-    return `${target}${separator}autoPaywall=1`
+  if (fromAnalysis.value) {
+    if ((auth.hasActiveSubscription || auth.isAdmin) && explicitRedirect.value) return cleanPath(explicitRedirect.value)
+    markWelcome()
+    return '/matchs'
   }
-
-  return target
+  if (explicitRedirect.value) return cleanPath(explicitRedirect.value)
+  return auth.isAdmin ? '/admin' : '/matchs'
 }
 
 async function submitLogin() {

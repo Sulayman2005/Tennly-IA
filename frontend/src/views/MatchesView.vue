@@ -4,6 +4,7 @@ import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import MatchCard from '@/components/MatchCard.vue'
 import { useCreditFilter } from '@/composables/useCreditFilter'
+import { consumeWelcome } from '@/composables/useWelcome'
 
 const router = useRouter()
 
@@ -329,11 +330,29 @@ watch(
   [filteredMatches, loading],
   () => nextTick(observeCards),
 )
+
+// Message de bienvenue (19/11/2026) : une seule fois, juste après une
+// connexion / inscription lancée depuis une analyse verrouillée.
+const showWelcome = ref(false)
+let welcomeTimer = null
+onMounted(() => {
+  if (consumeWelcome()) {
+    showWelcome.value = true
+    welcomeTimer = setTimeout(() => (showWelcome.value = false), 5000)
+  }
+})
+onUnmounted(() => clearTimeout(welcomeTimer))
 </script>
 
 <template>
   <section class="ml">
     <div class="ml-inner">
+      <Transition name="ml-welcome">
+        <div v-if="showWelcome" class="ml-welcome" role="status" @click="showWelcome = false">
+          <i aria-hidden="true"></i>
+          <span><b>Bienvenue !</b> Choisis un match pour voir son analyse.</span>
+        </div>
+      </Transition>
       <!-- En-tête photo : loupe + calendrier, titre, mois, pastilles des jours -->
       <header class="ml-hero">
         <img class="ml-hero-img" src="/images/courts-aerial.jpg" alt="" />
@@ -1420,6 +1439,48 @@ watch(
   .ml-item:first-child :deep(.match-card) {
     animation: none;
   }
+}
+</style>
+
+<style scoped>
+/* Message de bienvenue après connexion (19/11/2026). */
+.ml-welcome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #07152d;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+  box-shadow: 0 14px 30px -18px rgba(7, 21, 45, 0.7);
+}
+.ml-welcome i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b6ff27;
+  box-shadow: 0 0 0 4px rgba(182, 255, 39, 0.25);
+}
+.ml-welcome b {
+  color: #b6ff27;
+}
+.ml-welcome-enter-active,
+.ml-welcome-leave-active {
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.ml-welcome-enter-from,
+.ml-welcome-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+html.theme-night .ml-welcome {
+  background: rgba(130, 144, 168, 0.16);
+  box-shadow: none;
 }
 </style>
 
