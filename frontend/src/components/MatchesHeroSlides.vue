@@ -22,8 +22,10 @@ import { flagUrl } from '@/utils/playerVisuals'
  */
 const COURT = { key: 'court', type: 'court', img: '/images/courts-aerial.jpg' }
 const news = ref([])
+const rawNews = ref([])
 const comps = ref([])
 const players = ref([])
+const allPlayers = ref([])
 
 const slides = computed(() => {
   // Ordre : terrain, puis on alterne joueur, actu, compétition.
@@ -93,21 +95,52 @@ const LOGO_RE = /medias\.lequipe\.fr\/img-photo-png\//i
 const GENERIC_RE = /logo|default|placeholder|fallback|partage|share|og[-_]?image|no[-_]?image/i
 async function loadNews() {
   try {
-    const data = await api.get('/api/news_articles?itemsPerPage=12')
+    const data = await api.get('/api/news_articles?itemsPerPage=30')
     const rows = (data['hydra:member'] ?? data['member'] ?? data) || []
-    const list = rows.filter((a) => a.imageUrl && a.title && a.sourceUrl && !LOGO_RE.test(a.imageUrl))
     const counts = {}
-    list.forEach((a) => {
+    rows.forEach((a) => {
+      if (!a.imageUrl) return
       const k = a.imageUrl.split('?')[0]
       counts[k] = (counts[k] ?? 0) + 1
     })
-    news.value = list
-      .filter((a) => counts[a.imageUrl.split('?')[0]] === 1 && !GENERIC_RE.test(a.imageUrl.split('?')[0].split('/').pop()))
-      .slice(0, 3)
-      .map((a) => ({ key: `n${a.id}`, type: 'news', img: a.imageUrl, title: a.title, source: a.sourceName, url: a.sourceUrl }))
+    // Image propre à l'article, sinon (comme sur /actualites) la photo du
+    // joueur cité, sinon l'article n'est pas montré. Le logo d'un média
+    // n'est jamais utilisé.
+    rawNews.value = rows
+      .filter((a) => a.title && a.sourceUrl && !LOGO_RE.test(a.imageUrl ?? ''))
+      .map((a) => {
+        const k = (a.imageUrl ?? '').split('?')[0]
+        const ownOk = !!a.imageUrl && counts[k] === 1 && !GENERIC_RE.test(k.split('/').pop())
+        return { ...a, ownImage: ownOk ? a.imageUrl : null }
+      })
   } catch {
-    news.value = []
+    rawNews.value = []
   }
+}
+function norm(s) {
+  return (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+const AMBIGUOUS = new Set(['fils', 'paul', 'martin'])
+function playerIn(text) {
+  const t = norm(text)
+  for (const p of allPlayers.value) {
+    const parts = norm(p.fullName).split(/\s+/).filter(Boolean)
+    const last = (parts[parts.length - 1] ?? '').replace(/[^a-z-]/g, '')
+    if (last.length < 4) continue
+    const needle = AMBIGUOUS.has(last) ? parts.join(' ').replace(/[^a-z -]/g, '') : last
+    if (new RegExp(`(^|[^a-z])${needle}([^a-z]|$)`).test(t)) return p
+  }
+  return null
+}
+function buildNews() {
+  news.value = rawNews.value
+    .map((a) => {
+      const p = a.ownImage ? null : playerIn(`${a.title} ${a.excerpt ?? ''}`)
+      const img = a.ownImage ?? p?.photoUrl ?? null
+      return img ? { key: `n${a.id}`, type: 'news', img, portrait: !a.ownImage, title: a.title, source: a.sourceName, url: a.sourceUrl } : null
+    })
+    .filter(Boolean)
+    .slice(0, 3)
 }
 const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 function range(start, end) {
@@ -143,9 +176,10 @@ async function loadComps() {
 // Top joueurs : 3 ATP + 2 WTA les mieux classés, uniquement avec photo.
 async function loadPlayers() {
   try {
-    const data = await api.get('/api/players?order[eloOverall]=desc&itemsPerPage=40')
+    const data = await api.get('/api/players?order[eloOverall]=desc&itemsPerPage=100')
     const rows = (data['hydra:member'] ?? data['member'] ?? data) || []
     const withPhoto = rows.filter((p) => p.photoUrl && p.fullName)
+    allPlayers.value = withPhoto
     const byRank = (a, b) => (a.atpWtaRank ?? 999) - (b.atpWtaRank ?? 999) || b.eloOverall - a.eloOverall
     const atp = withPhoto.filter((p) => (p.tour || 'atp') === 'atp').sort(byRank).slice(0, 3)
     const wta = withPhoto.filter((p) => p.tour === 'wta').sort(byRank).slice(0, 2)
@@ -206,6 +240,7 @@ onMounted(async () => {
     io.observe(root.value)
   }
   await Promise.all([loadNews(), loadComps(), loadPlayers()])
+  buildNews()
   restart()
 })
 onBeforeUnmount(() => {
@@ -246,7 +281,7 @@ function releaseUi() {
       <img
         v-if="loaded.has(i)"
         class="hs-img"
-        :data-type="s.type"
+        :data-type="s.portrait ? 'portrait' : s.type"
         :class="{ 'is-court': s.type === 'court' }"
         :src="s.img"
         alt=""
@@ -453,6 +488,9 @@ function releaseUi() {
 }
 
 /* Diapositive joueur : fond teinté bleu nuit + portrait rond qui arrive. */
+.hs-img[data-type='portrait'] {
+  object-position: 50% 18%;
+}
 .hs-img[data-type='player'] {
   filter: saturate(0.6) brightness(0.55);
 }
