@@ -1,12 +1,10 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
+import { googleEnabled, appleEnabled, renderGoogleButton, signInWithApple } from '@/composables/useSocialLogin'
 
-defineProps({
-  open: { type: Boolean, default: false },
-})
 const emit = defineEmits(['close'])
 const route = useRoute()
 const router = useRouter()
@@ -18,6 +16,8 @@ const auth = useAuthStore()
 // plan Whop relié à chaque formule qui fixe le montant réellement facturé.
 // `soon` marque un avantage pas encore disponible dans l'app : affiché
 // honnêtement comme "bientôt" tant qu'il n'existe pas.
+// 19/11/2026 : "Ultra VIP" renommée "VIP Premium" (nom affiché seulement,
+// code 'ultra-vip' inchangé — voir Version20261119170000).
 const plans = [
   {
     code: 'vip',
@@ -25,17 +25,18 @@ const plans = [
     price: '19,99 €',
     badge: 'Recommandé',
     perks: [
-      { label: 'Le favori de chaque match' },
-      { label: 'Probabilités, radar et facteurs détaillés' },
+      { label: 'L’analyse complète de chaque match' },
+      { label: 'Le favori et ses chances de victoire' },
+      { label: 'Radar et facteurs clés des deux joueurs' },
       { label: 'La sélection des grosses cotes', soon: true },
     ],
   },
   {
     code: 'ultra-vip',
-    name: 'Ultra VIP',
+    name: 'VIP Premium',
     price: '49,99 €',
     perks: [
-      { label: 'Tout VIP' },
+      { label: 'Tout ce qu’offre VIP' },
       { label: '1 mois de Tennly offert à un ami', soon: true },
     ],
   },
@@ -44,6 +45,10 @@ const plans = [
 // voir choosePlan), sinon Classique.
 const selectedCode = ref(plans.some((p) => p.code === route.query.plan) ? route.query.plan : 'vip')
 const selectedPlan = computed(() => plans.find((p) => p.code === selectedCode.value))
+
+const props = defineProps({
+  open: { type: Boolean, default: false },
+})
 
 const startingCheckout = ref(null)
 const errorMessage = ref('')
@@ -109,22 +114,160 @@ async function choosePlan() {
   }
 }
 
+
+/* ===== Connexion dans la fenêtre (19/11/2026) =====
+   Visiteur non connecté : on lui propose d'abord de se connecter (email,
+   Apple, Google) ; dès que c'est fait, la même fenêtre affiche les formules.
+   S'il est déjà abonné, on recharge la page pour afficher l'analyse. */
+const loginEmail = ref('')
+const loginPassword = ref('')
+const loginBusy = ref(null) // 'email' | 'apple' | 'google'
+const loginError = ref('')
+const googleSlot = ref(null)
+const googleReady = ref(false)
+
+async function afterLogin() {
+  loginPassword.value = ''
+  if (auth.hasActiveSubscription) {
+    window.location.reload()
+  }
+}
+async function loginWithEmail() {
+  if (!loginEmail.value || !loginPassword.value) {
+    loginError.value = 'Renseigne ton email et ton mot de passe.'
+    return
+  }
+  loginError.value = ''
+  loginBusy.value = 'email'
+  try {
+    await auth.login(loginEmail.value.trim(), loginPassword.value)
+    await afterLogin()
+  } catch (e) {
+    loginError.value = e?.status === 401 ? 'Email ou mot de passe incorrect.' : e?.status === 429 ? 'Trop d’essais. Réessaie dans quelques minutes.' : 'Connexion impossible pour le moment.'
+  } finally {
+    loginBusy.value = null
+  }
+}
+async function loginWithApple() {
+  if (!appleEnabled || loginBusy.value) return
+  loginError.value = ''
+  loginBusy.value = 'apple'
+  try {
+    const res = await signInWithApple()
+    if (!res.idToken) throw new Error('cancel')
+    await auth.loginWithApple(res)
+    await afterLogin()
+  } catch (e) {
+    // Fenêtre Apple fermée par l'utilisateur : pas de message.
+    if (e?.error !== 'popup_closed_by_user' && e?.message !== 'cancel') {
+      loginError.value = e?.message && e?.status ? e.message : 'Connexion avec Apple impossible pour le moment.'
+    }
+  } finally {
+    loginBusy.value = null
+  }
+}
+async function onGoogleCredential(credential) {
+  loginError.value = ''
+  loginBusy.value = 'google'
+  try {
+    await auth.loginWithGoogle(credential)
+    await afterLogin()
+  } catch (e) {
+    loginError.value = e?.message && e?.status ? e.message : 'Connexion avec Google impossible pour le moment.'
+  } finally {
+    loginBusy.value = null
+  }
+}
+function goRegister() {
+  router.push({ name: 'inscription', query: { redirect: withPlan(route.fullPath, selectedCode.value), autoPaywall: '1' } })
+}
+watch(
+  () => [props.open, auth.isAuthenticated],
+  async ([isOpen, logged]) => {
+    if (!isOpen || logged || !googleEnabled) return
+    await nextTick()
+    const dark = document.documentElement.classList.contains('theme-night')
+    const width = Math.min(400, Math.max(240, googleSlot.value?.clientWidth || 320))
+    try {
+      googleReady.value = await renderGoogleButton(googleSlot.value, { onCredential: onGoogleCredential, theme: dark ? 'filled_black' : 'outline', width })
+    } catch {
+      googleReady.value = false
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <!-- Refonte 18/11/2026 ("plus de trust", style Apple du reste du site) :
-       feuille blanche épurée, titre bleu nuit, preuve chiffrée réelle,
-       formules claires (VIP encadrée), bouton bleu nuit et rangée de
-       garanties (paiement sécurisé, sans engagement, accès immédiat — toutes
-       conformes aux CGV). Toujours impossible à fermer sans choisir. -->
+  <!-- Refonte du texte (19/11/2026, "plus de confiance au moment de payer") :
+       bénéfice clair, formules VIP / VIP Premium, preuve chiffrée réelle,
+       garanties vérifiées dans le code et les CGV (paiement Whop, résiliation
+       depuis le compte, accès immédiat), rappel honnête que rien n'est
+       garanti. Toujours impossible à fermer sans choisir. -->
   <div v-if="open" class="overlay">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+      <!-- ===== 1. Connexion (visiteur non connecté) ===== -->
+      <template v-if="!auth.isAuthenticated">
+        <header class="pw-head">
+          <span class="pw-eyebrow"><i aria-hidden="true"></i>ANALYSE COMPLÈTE</span>
+          <h3 id="pw-title">Connecte-toi pour <b>débloquer l’analyse</b></h3>
+          <p>Ensuite, tu choisis ta formule. Ça prend moins d’une minute.</p>
+        </header>
+
+        <div class="modal-body">
+          <p v-if="loginError" class="error" role="alert">{{ loginError }}</p>
+
+          <form class="login-form" @submit.prevent="loginWithEmail">
+            <label class="field">
+              <span>Adresse email</span>
+              <input v-model="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="toi@exemple.fr" required />
+            </label>
+            <label class="field">
+              <span>Mot de passe</span>
+              <input v-model="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required />
+            </label>
+            <RouterLink to="/mot-de-passe-oublie" class="forgot">Mot de passe oublié ?</RouterLink>
+            <button type="submit" class="plan-cta" :disabled="Boolean(loginBusy)">
+              {{ loginBusy === 'email' ? 'Connexion…' : 'Se connecter' }}
+            </button>
+          </form>
+
+          <div class="or" aria-hidden="true"><span>ou</span></div>
+
+          <div class="social">
+            <button type="button" class="social-btn social-btn--apple" :disabled="!appleEnabled || Boolean(loginBusy)" @click="loginWithApple">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.62c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.25 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.08 2.65-2.14.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.5zM14.2 6.16c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.22z" /></svg>
+              {{ loginBusy === 'apple' ? 'Connexion…' : 'Continuer avec Apple' }}
+              <em v-if="!appleEnabled" class="soon">Bientôt</em>
+            </button>
+
+            <div v-show="googleEnabled && googleReady" ref="googleSlot" class="google-slot"></div>
+            <button v-if="!googleEnabled || !googleReady" type="button" class="social-btn social-btn--google" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>
+              {{ googleEnabled ? 'Chargement de Google…' : 'Continuer avec Google' }}
+              <em v-if="!googleEnabled" class="soon">Bientôt</em>
+            </button>
+          </div>
+
+          <p class="signup">
+            Pas encore de compte ?
+            <button type="button" class="link-btn" @click="goRegister">Créer un compte gratuitement</button>
+          </p>
+          <p class="honest">Avec Apple ou Google, Tennly ne reçoit que ton nom et ton email, et ne publie jamais rien en ton nom.</p>
+          <p class="legal">
+            <RouterLink to="/cgu">CGU</RouterLink>
+            <span aria-hidden="true">·</span>
+            <RouterLink to="/confidentialite">Confidentialité</RouterLink>
+          </p>
+        </div>
+      </template>
+
+      <!-- ===== 2. Formules (connecté) ===== -->
+      <template v-else>
       <header class="pw-head">
-        <span class="pw-lock" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        </span>
-        <h3 id="pw-title">Débloque l'analyse complète</h3>
-        <p>Probabilités détaillées, comparatif des facteurs et analyse complète de ce match.</p>
+        <span class="pw-eyebrow"><i aria-hidden="true"></i>ANALYSE COMPLÈTE</span>
+        <h3 id="pw-title">Comprends chaque match <b>avant qu’il commence</b></h3>
+        <p>Favori, chances de victoire et facteurs clés, calculés sur des données réelles.</p>
       </header>
 
       <div class="modal-body">
@@ -144,7 +287,7 @@ async function choosePlan() {
             <span v-if="p.badge" class="plan-badge">{{ p.badge }}</span>
             <span class="plan-head">
               <span class="plan-radio" aria-hidden="true">
-                <svg v-if="selectedCode === p.code" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg v-if="selectedCode === p.code" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
               <span class="plan-name">{{ p.name }}</span>
               <span class="plan-price">{{ p.price }}<small>/mois</small></span>
@@ -169,18 +312,42 @@ async function choosePlan() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           {{
             startingCheckout
-              ? 'Redirection vers le paiement…'
+              ? 'Redirection vers le paiement sécurisé…'
               : auth.isAuthenticated
-                ? `Continuer · ${selectedPlan.name} ${selectedPlan.price}/mois`
+                ? `Passer ${selectedPlan.name} · ${selectedPlan.price}/mois`
                 : 'Se connecter pour continuer'
           }}
         </button>
+        <p v-if="!auth.isAuthenticated" class="login-hint">Ta formule est gardée : tu reviens ici juste après.</p>
+
+        <ul class="trust" aria-label="Garanties">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" /></svg>
+            <span><b>Paiement sécurisé par Whop.</b> Tennly ne voit ni ne stocke jamais ta carte.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z" /></svg>
+            <span><b>Accès immédiat</b> à toutes les analyses après le paiement.</span>
+          </li>
+        </ul>
+
+        <p class="honest">
+          Tennly est un outil d’analyse statistique : il aide à comprendre un match, aucun résultat n’est garanti.
+        </p>
+        <p class="legal">
+          <RouterLink to="/cgv">CGV</RouterLink>
+          <span aria-hidden="true">·</span>
+          <RouterLink to="/confidentialite">Confidentialité</RouterLink>
+        </p>
       </div>
+      </template>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* Palette Tennly : bleu nuit #07152D, blanc, vert fluo #B6FF27, gris acier
+   #8290A8. Thème clair ici, thème bleu nuit (html.theme-night) plus bas. */
 .overlay {
   position: fixed;
   inset: 0;
@@ -188,110 +355,104 @@ async function choosePlan() {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
   overflow-y: auto;
   box-sizing: border-box;
-  background: rgba(7, 21, 45, 0.35);
+  background: rgba(7, 21, 45, 0.45);
   backdrop-filter: blur(14px) saturate(1.2);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
-}
-@keyframes modalIn {
-  from { opacity: 0; transform: translateY(16px) scale(0.98); }
-  to { opacity: 1; transform: none; }
 }
 .modal {
   position: relative;
   width: 100%;
   max-width: 440px;
-  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 32px);
   margin: auto;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   border-radius: 28px;
   background: #fff;
   color: #07152d;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
   box-shadow: 0 40px 80px -30px rgba(7, 21, 45, 0.45), 0 0 0 1px rgba(7, 21, 45, 0.04);
   animation: modalIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .modal { animation: none; }
 }
 
-/* En-tête */
+/* ---- En-tête ---- */
 .pw-head {
-  padding: 30px 26px 6px;
+  padding: 26px 22px 4px;
   text-align: center;
 }
-.pw-lock {
-  display: inline-grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: #07152d;
-  color: #fff;
-  margin-bottom: 14px;
+.pw-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #8290a8;
+}
+.pw-eyebrow i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #b6ff27;
+  box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.3);
 }
 .pw-head h3 {
-  margin: 0;
-  font-size: 24px;
+  margin: 10px 0 0;
+  font-size: 23px;
   line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: #5f6b80;
   text-wrap: balance;
+}
+.pw-head h3 b {
+  font-weight: 800;
+  color: #07152d;
 }
 .pw-head > p {
   margin: 8px auto 0;
-  max-width: 320px;
-  font-size: 14px;
+  max-width: 330px;
+  font-size: 13.5px;
   line-height: 1.45;
   color: #5f6b80;
 }
-.pw-proof {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 18px 0 0;
-  padding: 11px 14px;
-  border-radius: 14px;
-  background: #f5f5f7;
-  color: #07152d;
-  text-align: left;
-  text-decoration: none;
-  transition: background 0.15s ease;
-}
-.pw-proof:hover { background: #eef0f4; }
-.pw-proof b {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.pw-proof span {
-  flex: 1;
-  font-size: 12.5px;
-  line-height: 1.35;
-  color: #5f6b80;
-}
-.pw-proof svg { color: #8290a8; flex: none; }
 
-/* Corps */
+/* ---- Formules ---- */
 .modal-body {
-  padding: 20px 22px 24px;
+  padding: 18px 20px 22px;
+}
+.error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fdecee;
+  color: #b00020;
+  font-size: 13px;
+  line-height: 1.4;
 }
 .plans {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 .plan {
   position: relative;
   display: block;
   width: 100%;
-  padding: 15px 16px 14px;
+  padding: 15px 16px 13px;
   border-radius: 18px;
   border: 1.5px solid #e3e6ec;
   background: #fff;
@@ -302,14 +463,19 @@ async function choosePlan() {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 .plan:hover { border-color: #c4cad6; }
-.plan:focus-visible { outline: 3px solid rgba(7, 21, 45, 0.25); outline-offset: 2px; }
-.plan.recommended {
-  border: 2px solid #07152d;
-  box-shadow: 0 18px 34px -24px rgba(7, 21, 45, 0.6);
-}
+.plan:focus-visible { outline: 3px solid rgba(182, 255, 39, 0.6); outline-offset: 2px; }
 .plan.selected {
   border: 2px solid #07152d;
   background: #f7f8fb;
+}
+/* Formule recommandée : liseré vert fluo. */
+.plan.recommended {
+  border: 2px solid #b6ff27;
+  box-shadow: 0 18px 34px -24px rgba(7, 21, 45, 0.6);
+}
+.plan.recommended.selected {
+  border-color: #b6ff27;
+  box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.25), 0 18px 34px -24px rgba(7, 21, 45, 0.6);
 }
 .plan-badge {
   position: absolute;
@@ -317,8 +483,8 @@ async function choosePlan() {
   right: 16px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #07152d;
-  color: #fff;
+  background: #b6ff27;
+  color: #07152d;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -337,6 +503,7 @@ async function choosePlan() {
   flex: none;
   border-radius: 50%;
   border: 1.5px solid #c4cad6;
+  color: #fff;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 .plan.selected .plan-radio {
@@ -363,46 +530,66 @@ async function choosePlan() {
   color: #8290a8;
 }
 .plan-perks {
+  margin: 10px 0 0;
+  padding: 0 0 0 33px;
   list-style: none;
-  margin: 9px 0 0 33px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
 }
 .plan-perks li {
   position: relative;
-  padding-left: 18px;
-  font-size: 13px;
+  padding: 3px 0 3px 20px;
+  font-size: 13.5px;
   line-height: 1.4;
-  color: #3a4558;
-  font-weight: 500;
+  color: #3a4560;
 }
 .plan-perks li::before {
   content: '';
   position: absolute;
-  left: 0;
-  top: 4px;
-  width: 11px;
-  height: 7px;
+  left: 2px;
+  top: 8px;
+  width: 9px;
+  height: 5px;
   border-left: 2px solid #07152d;
   border-bottom: 2px solid #07152d;
   transform: rotate(-45deg);
 }
 .soon {
-  margin-left: 6px;
-  padding: 1px 7px;
+  margin-left: 8px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: #f0f2f6;
+  background: #eef0f4;
+  color: #5f6b80;
   font-size: 10.5px;
   font-style: normal;
   font-weight: 700;
-  color: #5f6b80;
-  vertical-align: 1px;
   white-space: nowrap;
 }
 
-/* Bouton principal */
+/* ---- Renonciation + bouton ---- */
+.waiver {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 14px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: #f5f5f7;
+  color: #5f6b80;
+  font-size: 12px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.waiver input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: #07152d;
+}
+.waiver :deep(a) {
+  color: #07152d;
+  font-weight: 700;
+  text-decoration: underline;
+}
 .plan-cta {
   display: flex;
   align-items: center;
@@ -410,203 +597,251 @@ async function choosePlan() {
   gap: 9px;
   width: 100%;
   min-height: 54px;
-  padding: 14px 18px;
-  border: none;
-  border-radius: 16px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
   background: #07152d;
   color: #fff;
   font: inherit;
   font-size: 15.5px;
   font-weight: 700;
-  letter-spacing: -0.005em;
   cursor: pointer;
-  box-shadow: 0 14px 28px -16px rgba(7, 21, 45, 0.7);
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
-.plan-cta:hover:not(:disabled) { transform: translateY(-1px); }
-.plan-cta:active:not(:disabled) { transform: scale(0.99); }
-.plan-cta:disabled { opacity: 0.6; cursor: not-allowed; }
+.plan-cta:active { transform: scale(0.98); }
+.plan-cta:disabled { opacity: 0.7; cursor: wait; }
 .login-hint {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   text-align: center;
-  font-size: 12.5px;
-  color: #5f6b80;
+  font-size: 12px;
+  color: #8290a8;
 }
 
-/* Garanties */
+/* ---- Garanties ---- */
 .trust {
-  list-style: none;
-  margin: 20px 0 0;
-  padding: 16px 0 0;
-  border-top: 1px solid #eceef2;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid #e9ecf1;
+  list-style: none;
 }
 .trust li {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-  color: #07152d;
-}
-.trust svg { color: #07152d; }
-.trust span {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.trust small {
-  display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 500;
-  color: #8290a8;
-}
-.foot {
-  margin: 14px 0 0;
-  text-align: center;
-  font-size: 11.5px;
-  color: #8290a8;
-}
-
-/* Case légale */
-.waiver {
-  display: flex;
-  align-items: flex-start;
   gap: 10px;
-  margin-bottom: 14px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: #f5f5f7;
-  font-size: 11.5px;
-  line-height: 1.5;
+  align-items: flex-start;
+  font-size: 12.5px;
+  line-height: 1.4;
   color: #5f6b80;
 }
-.waiver input {
-  flex: none;
-  margin-top: 2px;
-  accent-color: #07152d;
-}
-.waiver :deep(a) {
+.trust b {
   color: #07152d;
-  font-weight: 600;
+  font-weight: 700;
+}
+.trust svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  fill: none;
+  stroke: #07152d;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.honest {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: #8290a8;
+}
+.legal {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: #8290a8;
+}
+.legal a {
+  color: inherit;
   text-decoration: underline;
 }
-.error {
-  margin: 0 0 14px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: #fff1f0;
-  color: #c4291c;
+
+/* ---- Connexion ---- */
+.login-form {
+  display: grid;
+  gap: 12px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3a4560;
+}
+.field input {
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid #e3e6ec;
+  border-radius: 14px;
+  background: #fff;
+  color: #07152d;
+  font: inherit;
+  font-size: 16px; /* 16px : pas de zoom automatique sur iPhone */
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field input:focus {
+  border-color: #07152d;
+  box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.45);
+}
+.forgot {
+  justify-self: end;
+  margin-top: -4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #07152d;
+  text-decoration: underline;
+  text-decoration-color: #b6ff27;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8290a8;
+}
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e9ecf1;
+}
+.social {
+  display: grid;
+  gap: 10px;
+}
+.social-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 50px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.social-btn:active:not(:disabled) { transform: scale(0.98); }
+.social-btn:disabled { cursor: default; opacity: 0.75; }
+.social-btn svg { width: 20px; height: 20px; flex: none; }
+.social-btn .soon { margin: 0 0 0 2px; }
+/* Apple : bouton noir (fond clair) / blanc (fond sombre), selon leurs règles. */
+.social-btn--apple {
+  border: 0;
+  background: #000;
+  color: #fff;
+}
+.social-btn--apple svg { fill: currentColor; }
+.social-btn--google {
+  border: 1.5px solid #dadce0;
+  background: #fff;
+  color: #1f1f1f;
+}
+.google-slot {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+.signup {
+  margin: 18px 0 0;
+  text-align: center;
   font-size: 13px;
+  color: #5f6b80;
+}
+.link-btn {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #07152d;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: #b6ff27;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
-@media (max-width: 560px) {
-  .overlay { padding: 12px; }
-  .pw-head { padding: 26px 20px 4px; }
-  .pw-head h3 { font-size: 22px; }
-  .modal-body { padding: 18px 16px 22px; }
-}
-</style>
-
-<!-- THEME-NIGHT:AUTO -->
-<style scoped>
-/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
-   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
-   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
-   translucide. Ne pas modifier à la main : relancer le générateur,
-   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+/* ===== Thème bleu nuit ===== */
 html.theme-night .overlay {
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(3, 9, 22, 0.6);
 }
 html.theme-night .modal {
   background: #0e2247;
-  color: #ffffff;
-  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  color: #fff;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
-html.theme-night .pw-lock {
-  background: #1f3a6e;
-}
-html.theme-night .pw-head > p {
-  color: #a9b4c8;
-}
-html.theme-night .pw-proof {
-  background: #0e2247;
-  color: #ffffff;
-}
-html.theme-night .pw-proof:hover {
-  background: #152b52;
-}
-html.theme-night .pw-proof span {
-  color: #a9b4c8;
-}
+html.theme-night .pw-head h3 { color: #9aa6bb; }
+html.theme-night .pw-head h3 b { color: #fff; }
+html.theme-night .pw-head > p { color: #9aa6bb; }
+html.theme-night html.theme-night html.theme-night html.theme-night .error { background: rgba(255, 92, 108, 0.14); color: #ff8a96; }
 html.theme-night .plan {
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
-  background: #0e2247;
-  color: #ffffff;
-}
-html.theme-night .plan:hover {
   border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: #fff;
 }
-html.theme-night .plan:focus-visible {
-  outline: 3px solid rgba(255, 255, 255, 0.3);
-}
-html.theme-night .plan.recommended {
-  border: 2px solid rgba(255, 255, 255, 0.85);
-}
+html.theme-night .plan:hover { border-color: rgba(255, 255, 255, 0.3); }
 html.theme-night .plan.selected {
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  background: #0e2247;
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.06);
 }
-html.theme-night .plan-badge {
-  background: #1f3a6e;
+html.theme-night .plan.recommended,
+html.theme-night .plan.recommended.selected {
+  border-color: #b6ff27;
+  background: rgba(182, 255, 39, 0.05);
 }
-html.theme-night .plan-radio {
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
+html.theme-night .plan-radio { border-color: rgba(255, 255, 255, 0.35); color: #07152d; }
+html.theme-night .plan.selected .plan-radio { border-color: #b6ff27; background: #b6ff27; }
+html.theme-night .plan-perks li { color: #c3cbd9; }
+html.theme-night .plan-perks li::before { border-color: #b6ff27; }
+html.theme-night .soon { background: rgba(130, 144, 168, 0.2); color: #c3cbd9; }
+html.theme-night .waiver { background: rgba(130, 144, 168, 0.12); color: #c3cbd9; }
+html.theme-night .waiver input { accent-color: #b6ff27; }
+html.theme-night .waiver :deep(a) { color: #fff; }
+html.theme-night .plan-cta { background: #b6ff27; color: #07152d; }
+html.theme-night .trust { border-top-color: rgba(255, 255, 255, 0.1); }
+html.theme-night .trust li { color: #9aa6bb; }
+html.theme-night .trust b { color: #fff; }
+html.theme-night .trust svg { stroke: #b6ff27; }
+html.theme-night .honest,
+html.theme-night .legal { color: #8290a8; }
+html.theme-night .field { color: #c3cbd9; }
+html.theme-night .field input {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
 }
-html.theme-night .plan.selected .plan-radio {
-  border-color: rgba(255, 255, 255, 0.85);
-  background: #1f3a6e;
-}
-html.theme-night .plan-perks li {
-  color: #a9b4c8;
-}
-html.theme-night .plan-perks li::before {
-  border-left: 2px solid rgba(255, 255, 255, 0.85);
-  border-bottom: 2px solid rgba(255, 255, 255, 0.85);
-}
-html.theme-night .soon {
-  background: #0e2247;
-  color: #a9b4c8;
-}
-html.theme-night .plan-cta {
-  background: #1f3a6e;
-}
-html.theme-night .login-hint {
-  color: #a9b4c8;
-}
-html.theme-night .trust {
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-}
-html.theme-night .trust li {
-  color: #ffffff;
-}
-html.theme-night .trust svg {
-  color: #ffffff;
-}
-html.theme-night .waiver {
-  background: #0e2247;
-  color: #a9b4c8;
-}
-html.theme-night .waiver input {
-  accent-color: #ffffff;
-}
-html.theme-night .waiver :deep(a) {
-  color: #ffffff;
-}
-html.theme-night .error {
-  background: #0e2247;
-}
+html.theme-night .field input::placeholder { color: #6f7d96; }
+html.theme-night .field input:focus { border-color: #b6ff27; box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.2); }
+html.theme-night .forgot,
+html.theme-night .link-btn { color: #fff; }
+html.theme-night .or { color: #8290a8; }
+html.theme-night .or::before,
+html.theme-night .or::after { background: rgba(255, 255, 255, 0.12); }
+html.theme-night .social-btn--apple { background: #fff; color: #000; }
+html.theme-night .social-btn--google { border-color: transparent; background: #131314; color: #e3e3e3; }
+html.theme-night .signup { color: #9aa6bb; }
 </style>

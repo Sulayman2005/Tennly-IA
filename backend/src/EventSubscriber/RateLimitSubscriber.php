@@ -44,6 +44,8 @@ final class RateLimitSubscriber implements EventSubscriberInterface
     private const LIMITS = [
         '/api/login_check' => [10, 600],       // 10 essais / 10 min / IP
         '/api/register' => [5, 3600],          // 5 inscriptions / heure / IP
+        '/api/auth/google' => [20, 600],       // connexion Google : 20 / 10 min / IP
+        '/api/auth/apple' => [20, 600],        // connexion Apple : 20 / 10 min / IP
         '/api/forgot-password' => [5, 3600],   // 5 demandes / heure / IP
         '/api/reset-password' => [10, 3600],   // 10 essais / heure / IP
         // Avis clients (04/11/2026, voir SubmitReviewController) : public,

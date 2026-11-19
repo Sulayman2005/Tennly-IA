@@ -31,6 +31,18 @@ export const useAuthStore = defineStore('auth', () => {
     await fetchCurrentUser()
   }
 
+  // Connexion avec Google / Apple (19/11/2026), voir composables/useSocialLogin.js.
+  async function loginWithGoogle(credential) {
+    await api.loginWithGoogle(credential)
+    isAuthenticated.value = true
+    await fetchCurrentUser()
+  }
+  async function loginWithApple(payload) {
+    await api.loginWithApple(payload)
+    isAuthenticated.value = true
+    await fetchCurrentUser()
+  }
+
   /**
    * @param {{email: string, password: string, firstName: string, lastName: string}} payload
    *
@@ -72,5 +84,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, isAuthenticated, hasActiveSubscription, isAdmin, login, register, logout, fetchCurrentUser }
+  return { user, isAuthenticated, hasActiveSubscription, isAdmin, login, loginWithGoogle, loginWithApple, register, logout, fetchCurrentUser }
 })

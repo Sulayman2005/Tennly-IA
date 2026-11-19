@@ -111,6 +111,20 @@ export const api = {
    * séparément via createCheckoutSession(), au moment où l'utilisateur choisit
    * une formule depuis la popup paywall d'un match précis.
    */
+  // Connexion avec Google / Apple (19/11/2026) : même réponse que
+  // /api/login_check ({ token, refresh_token }), voir SocialLoginController.
+  async loginWithGoogle(credential) {
+    const data = await request('/api/auth/google', { method: 'POST', body: { credential }, auth: false })
+    setTokens(data)
+    return data
+  },
+
+  async loginWithApple({ idToken, firstName = null, lastName = null }) {
+    const data = await request('/api/auth/apple', { method: 'POST', body: { idToken, firstName, lastName }, auth: false })
+    setTokens(data)
+    return data
+  },
+
   async register({ email, password, firstName, lastName }) {
     return request('/api/register', {
       method: 'POST',
