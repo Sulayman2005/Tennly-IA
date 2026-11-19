@@ -4,6 +4,7 @@ import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import MatchCard from '@/components/MatchCard.vue'
 import MatchesEmptyState from '@/components/MatchesEmptyState.vue'
+import MatchesHeroSlides from '@/components/MatchesHeroSlides.vue'
 import { useCreditFilter } from '@/composables/useCreditFilter'
 import { consumeWelcome } from '@/composables/useWelcome'
 
@@ -380,6 +381,32 @@ const recentResults = computed(() =>
     .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt))
     .slice(0, 4),
 )
+
+/* ---- Diaporama du bloc du haut : balayage au doigt (19/11/2026) ---- */
+const heroSlides = ref(null)
+let touchX = 0
+let touchY = 0
+function onHeroTouchStart(e) {
+  const t = e.touches?.[0]
+  if (!t) return
+  touchX = t.clientX
+  touchY = t.clientY
+  heroSlides.value?.hold()
+}
+function onHeroTouchEnd(e) {
+  const t = e.changedTouches?.[0]
+  if (t) {
+    const dx = t.clientX - touchX
+    const dy = t.clientY - touchY
+    // Geste horizontal net, en dehors de la recherche : diapositive suivante / précédente.
+    const inSearch = e.target?.closest?.('.ml-search')
+    if (!inSearch && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) heroSlides.value?.next()
+      else heroSlides.value?.prev()
+    }
+  }
+  heroSlides.value?.release()
+}
 </script>
 
 <template>
@@ -392,9 +419,15 @@ const recentResults = computed(() =>
         </div>
       </Transition>
       <!-- En-tête photo : loupe + calendrier, titre, mois, pastilles des jours -->
-      <header class="ml-hero">
-        <img class="ml-hero-img" src="/images/courts-aerial.jpg" alt="" />
-        <div class="ml-hero-shade" aria-hidden="true"></div>
+      <!-- Fond en diaporama (19/11/2026) : terrain, actus, compétitions —
+           voir MatchesHeroSlides.vue. Balayage au doigt sur tout le bloc. -->
+      <header
+        class="ml-hero ml-hero--slides"
+        @touchstart.passive="onHeroTouchStart"
+        @touchend.passive="onHeroTouchEnd"
+        @touchcancel.passive="onHeroTouchEnd"
+      >
+        <MatchesHeroSlides ref="heroSlides" />
 
         <div class="ml-hero-top">
           <button type="button" class="ml-round" :class="{ on: searchOpen }" aria-label="Rechercher un match" @click="searchOpen = !searchOpen">
@@ -1524,6 +1557,27 @@ const recentResults = computed(() =>
 html.theme-night .ml-welcome {
   background: rgba(130, 144, 168, 0.16);
   box-shadow: none;
+}
+</style>
+
+<style scoped>
+/* Diaporama du bloc du haut (19/11/2026) : boutons, recherche, titre et
+   jours passent au-dessus des diapositives ; un peu plus de place entre les
+   boutons et le titre pour la légende (actu / compétition). */
+.ml-hero--slides .ml-hero-top,
+.ml-hero--slides .ml-search,
+.ml-hero--slides .ml-hero-title,
+.ml-hero--slides .ml-days {
+  position: relative;
+  z-index: 2;
+}
+.ml-hero--slides .ml-hero-title {
+  margin-top: 96px;
+}
+@media (min-width: 900px) {
+  .ml-hero--slides .ml-hero-title {
+    margin-top: 110px;
+  }
 }
 </style>
 
