@@ -48,13 +48,17 @@ function norm(s) {
 // mieux classé l'emporte. On cherche le NOM DE FAMILLE en mot entier
 // ("Sinner", "Swiatek", "Auger-Aliassime"…), 4 lettres minimum pour éviter
 // les faux positifs.
+// Noms de famille qui sont aussi des mots ou prénoms courants ("le fils
+// de…", "Paul") : pour eux on exige le nom COMPLET ("Arthur Fils").
+const AMBIGUOUS_LAST_NAMES = new Set(['fils', 'paul', 'martin'])
 const playerIndex = computed(() =>
   players.value
     .map((p) => {
       const parts = norm(p.fullName).split(/\s+/).filter(Boolean)
       const last = (parts[parts.length - 1] ?? '').replace(/[^a-z-]/g, '')
       if (last.length < 4) return null
-      return { re: new RegExp(`(^|[^a-z])${last}([^a-z]|$)`), player: p }
+      const needle = AMBIGUOUS_LAST_NAMES.has(last) ? parts.join(' ').replace(/[^a-z -]/g, '') : last
+      return { re: new RegExp(`(^|[^a-z])${needle}([^a-z]|$)`), player: p }
     })
     .filter(Boolean),
 )
@@ -87,12 +91,38 @@ function tagLabel(tags) {
   return tags.map((t) => TAG_LABELS[t]).join(' · ') || 'Tennis'
 }
 
+/* ---------- Images génériques (logo du média) ---------- */
+// Certains médias (L'Équipe notamment) envoient leur LOGO quand l'article n'a
+// pas de photo. On le reconnaît de deux façons : la même image utilisée par
+// plusieurs articles (une vraie photo d'actu est propre à son article), ou une
+// URL qui ressemble à un logo / une image par défaut. Dans ces cas, on fait
+// comme s'il n'y avait pas d'image : photo du joueur cité, sinon article masqué.
+const GENERIC_IMAGE_RE = /logo|default|placeholder|fallback|defaut|partage|share|social|og[-_]?image|blank|no[-_]?image/i
+function imageKey(url) {
+  return (url ?? '').split('?')[0].split('#')[0]
+}
+const imageUseCount = computed(() => {
+  const counts = {}
+  for (const a of articles.value) {
+    if (!a.imageUrl) continue
+    const k = imageKey(a.imageUrl)
+    counts[k] = (counts[k] ?? 0) + 1
+  }
+  return counts
+})
+function isGenericImage(url) {
+  if (!url) return true
+  const key = imageKey(url)
+  const file = key.split('/').pop() ?? ''
+  return (imageUseCount.value[key] ?? 0) > 1 || GENERIC_IMAGE_RE.test(file)
+}
+
 /* ---------- Articles prêts à l'affichage (avec image garantie) ---------- */
 const items = computed(() =>
   articles.value
     .map((a) => {
       const player = findPlayer(a)
-      const ownOk = !!a.imageUrl && !failedImages.value.has(a.id)
+      const ownOk = !!a.imageUrl && !isGenericImage(a.imageUrl) && !failedImages.value.has(a.id)
       const playerOk = !!player?.photoUrl && !failedPlayerPhotos.value.has(player.id)
       const image = ownOk ? a.imageUrl : playerOk ? player.photoUrl : null
       return { ...a, player, tags: tagsFor(a, player), image, usesPlayerPhoto: !ownOk && playerOk }
