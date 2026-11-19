@@ -3,6 +3,7 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import MatchCard from '@/components/MatchCard.vue'
+import { useCreditFilter } from '@/composables/useCreditFilter'
 
 const router = useRouter()
 
@@ -166,6 +167,7 @@ onMounted(() => {
   observeCards()
 })
 onUnmounted(() => {
+  creditOnly.value = false
   focusObserver?.disconnect()
   cancelAnimationFrame(compsRaf)
   clearTimeout(compsResumeTimer)
@@ -238,7 +240,8 @@ const GENDERS = [
 ]
 // Filtre "Crédit" (18/11/2026) : le système de crédits n'existe pas encore,
 // le filtre affiche donc honnêtement "bientôt" au lieu d'une liste.
-const creditOnly = ref(false)
+// 19/11/2026 : le bouton est passé dans le header (App.vue), état partagé.
+const { creditOnly } = useCreditFilter()
 
 // Panneau de filtres qui glisse depuis le bas (18/11/2026), ouvert par le
 // bouton bleu à côté de "Crédit".
@@ -387,10 +390,6 @@ watch(
         <!-- Filtres masqués par défaut (18/11/2026) : le bouton les fait
              apparaître / disparaître en glissant depuis la gauche. -->
         <TransitionGroup name="ml-reveal">
-        <button v-if="filtersOpen" key="credit" type="button" class="ml-chip ml-chip--credit" :style="{ '--d': 0 }" :class="{ active: creditOnly }" @click="creditOnly = !creditOnly">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" /><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></svg>
-          Crédit
-        </button>
         <!-- Hommes / Femmes au même endroit que Crédit (18/11/2026) -->
         <button
           v-for="(g, gi) in filtersOpen ? GENDERS.filter((x) => x.key !== 'all') : []"

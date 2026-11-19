@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTheme } from '@/composables/useTheme'
+import { useCreditFilter } from '@/composables/useCreditFilter'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -45,6 +46,8 @@ const isDarkPage = computed(() => route.name === 'home')
 // l'accueil reste toujours bleu nuit (pas de bouton) et le back-office
 // /admin reste en clair.
 const { theme } = useTheme()
+// Bouton "Crédit" dans le header, uniquement sur la page des matchs (19/11/2026).
+const { creditOnly } = useCreditFilter()
 const isThemedPage = computed(() => !!route.name && route.name !== 'home' && !route.path.startsWith('/admin'))
 const isNight = computed(() => isThemedPage.value && theme.value === 'night')
 const isMatchesNight = computed(() => route.name === 'matches' && isNight.value)
@@ -149,6 +152,20 @@ onMounted(() => {
       </div>
       <RouterLink v-else :to="loginTarget" class="cta-mini">Se connecter</RouterLink>
     </div>
+
+    <!-- Filtre "Crédit" de la page des matchs, remonté dans le header
+         (19/11/2026). État partagé avec MatchesView.vue. -->
+    <button
+      v-if="route.name === 'matches'"
+      type="button"
+      class="credit-btn"
+      :class="{ active: creditOnly }"
+      :aria-pressed="creditOnly"
+      @click="creditOnly = !creditOnly"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" /><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></svg>
+      Crédit
+    </button>
 
     <!-- Bouton hamburger : caché en desktop, seul visible sous 860px (voir
          média-requête). -->
@@ -571,5 +588,57 @@ main {
 .topbar--dark,
 .topbar--night {
   background: #07152d;
+}
+/* Bouton "Crédit" du header (page des matchs, 19/11/2026). */
+.credit-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  margin-left: 16px;
+  padding: 0 14px;
+  border: 1px solid rgba(7, 21, 45, 0.1);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.credit-btn:active {
+  transform: scale(0.96);
+}
+.credit-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.credit-btn.active {
+  border-color: #b6ff27;
+  background: #b6ff27;
+  color: #07152d;
+}
+.topbar--dark .credit-btn:not(.active) {
+  border-color: transparent;
+  background: rgba(130, 144, 168, 0.18);
+  color: #fff;
+}
+.credit-btn:focus-visible {
+  outline: 2px solid #b6ff27;
+  outline-offset: 2px;
+}
+@media (max-width: 860px) {
+  /* Mobile : à droite, juste avant le menu (et non au milieu du header). */
+  .credit-btn {
+    margin-left: auto;
+    margin-right: 10px;
+  }
 }
 </style>
