@@ -1,13 +1,17 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import { competitionImage } from '@/utils/competitionImages'
+import { flagUrl } from '@/utils/playerVisuals'
 
 /**
  * Diaporama en fond du bloc "Tableau des matchs" (19/11/2026, sur demande).
- * Diapositives : 1) le terrain (toujours là) ; 2) 2-3 actus avec photo ;
- * 3) 2-3 compétitions en cours / à venir. Uniquement des données réelles :
+ * Diapositives : 1) le terrain (toujours là) ; 2) top joueurs ATP / WTA
+ * (photo officielle, classement, Elo qui défile) ; 3) 2-3 actus avec photo ;
+ * 4) 2-3 compétitions en cours / à venir. Version "très animée" (19/11/2026) :
+ * textes qui arrivent en glissant l'un après l'autre, barres de progression
+ * façon story, chiffres qui défilent. Uniquement des données réelles :
  * une API qui ne répond pas = ses diapositives sont absentes.
  *
  * Seule la LÉGENDE (étiquette + titre, en haut du bloc) est cliquable : les
@@ -19,12 +23,14 @@ import { competitionImage } from '@/utils/competitionImages'
 const COURT = { key: 'court', type: 'court', img: '/images/courts-aerial.jpg' }
 const news = ref([])
 const comps = ref([])
+const players = ref([])
 
 const slides = computed(() => {
-  // Ordre : terrain, puis on alterne actus et compétitions.
+  // Ordre : terrain, puis on alterne joueur, actu, compétition.
   const out = [COURT]
-  const n = Math.max(news.value.length, comps.value.length)
+  const n = Math.max(news.value.length, comps.value.length, players.value.length)
   for (let i = 0; i < n; i++) {
+    if (players.value[i]) out.push(players.value[i])
     if (news.value[i]) out.push(news.value[i])
     if (comps.value[i]) out.push(comps.value[i])
   }
@@ -80,7 +86,7 @@ function release() {
     restart()
   }, 2500)
 }
-defineExpose({ next, prev, hold, release })
+defineExpose({ next, prev, hold: (...a) => holdUi(...a), release: (...a) => releaseUi(...a) })
 
 /* ---- Données ---- */
 const LOGO_RE = /medias\.lequipe\.fr\/img-photo-png\//i
@@ -134,6 +140,56 @@ async function loadComps() {
   }
 }
 
+// Top joueurs : 3 ATP + 2 WTA les mieux classés, uniquement avec photo.
+async function loadPlayers() {
+  try {
+    const data = await api.get('/api/players?order[eloOverall]=desc&itemsPerPage=40')
+    const rows = (data['hydra:member'] ?? data['member'] ?? data) || []
+    const withPhoto = rows.filter((p) => p.photoUrl && p.fullName)
+    const byRank = (a, b) => (a.atpWtaRank ?? 999) - (b.atpWtaRank ?? 999) || b.eloOverall - a.eloOverall
+    const atp = withPhoto.filter((p) => (p.tour || 'atp') === 'atp').sort(byRank).slice(0, 3)
+    const wta = withPhoto.filter((p) => p.tour === 'wta').sort(byRank).slice(0, 2)
+    const pick = []
+    for (let i = 0; i < 3; i++) {
+      if (atp[i]) pick.push(atp[i])
+      if (wta[i]) pick.push(wta[i])
+    }
+    players.value = pick.map((p) => ({
+      key: `p${p.id}`,
+      type: 'player',
+      id: p.id,
+      img: '/images/courts-aerial.jpg',
+      photo: p.photoUrl,
+      title: p.fullName,
+      tour: (p.tour || 'atp').toUpperCase(),
+      rank: p.atpWtaRank,
+      elo: Math.round(p.eloOverall),
+      flag: flagUrl(p.countryCode),
+    }))
+  } catch {
+    players.value = []
+  }
+}
+
+/* ---- Chiffre qui défile (Elo) ---- */
+const counter = ref(0)
+let counterRaf = 0
+function countUp(target) {
+  cancelAnimationFrame(counterRaf)
+  if (reducedMotion) {
+    counter.value = target
+    return
+  }
+  const start = performance.now()
+  const from = Math.max(0, target - 600)
+  const step = (t) => {
+    const k = Math.min(1, (t - start) / 1100)
+    counter.value = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)))
+    if (k < 1) counterRaf = requestAnimationFrame(step)
+  }
+  counterRaf = requestAnimationFrame(step)
+}
+
 /* ---- Pause hors écran / onglet caché ---- */
 const root = ref(null)
 let io = null
@@ -149,10 +205,11 @@ onMounted(async () => {
     })
     io.observe(root.value)
   }
-  await Promise.all([loadNews(), loadComps()])
+  await Promise.all([loadNews(), loadComps(), loadPlayers()])
   restart()
 })
 onBeforeUnmount(() => {
+  cancelAnimationFrame(counterRaf)
   clearTimeout(timer)
   clearTimeout(resumeTimer)
   io?.disconnect()
@@ -160,6 +217,21 @@ onBeforeUnmount(() => {
 })
 
 const active = computed(() => slides.value[current.value] ?? COURT)
+watch(active, (s) => {
+  if (s.type === 'player') countUp(s.elo)
+})
+// Barres de progression : en pause pendant que l'utilisateur touche le bloc.
+const paused = ref(false)
+const _hold = hold
+const _release = release
+function holdUi() {
+  paused.value = true
+  _hold()
+}
+function releaseUi() {
+  paused.value = false
+  _release()
+}
 </script>
 
 <template>
@@ -174,6 +246,7 @@ const active = computed(() => slides.value[current.value] ?? COURT)
       <img
         v-if="loaded.has(i)"
         class="hs-img"
+        :data-type="s.type"
         :class="{ 'is-court': s.type === 'court' }"
         :src="s.img"
         alt=""
@@ -183,18 +256,35 @@ const active = computed(() => slides.value[current.value] ?? COURT)
     </div>
     <div class="hs-shade" aria-hidden="true"></div>
 
-    <!-- Légende cliquable de la diapositive (actu / compétition) -->
+    <!-- Légende cliquable de la diapositive (joueur / actu / compétition).
+         Chaque ligne arrive en glissant, l'une après l'autre (.hs-in). -->
     <Transition name="hs-cap" mode="out-in">
+      <RouterLink
+        v-if="active.type === 'player'"
+        :key="active.key"
+        class="hs-cap hs-cap--player"
+        :to="{ name: 'player-profile', params: { id: active.id } }"
+      >
+        <span class="hs-photo hs-in" style="--k: 1">
+          <img :src="active.photo" alt="" />
+          <img v-if="active.flag" class="hs-flag" :src="active.flag" alt="" @error="$event.target.style.display = 'none'" />
+        </span>
+        <span class="hs-player-text">
+          <span class="hs-tag hs-tag--lime hs-in" style="--k: 0">Top {{ active.tour }}<template v-if="active.rank"> · N°{{ active.rank }} mondial</template></span>
+          <span class="hs-title hs-in" style="--k: 1">{{ active.title }}</span>
+          <span class="hs-stat hs-in" style="--k: 2"><b>{{ counter }}</b> Elo</span>
+        </span>
+      </RouterLink>
       <a
-        v-if="active.type === 'news'"
+        v-else-if="active.type === 'news'"
         :key="active.key"
         class="hs-cap"
         :href="active.url"
         target="_blank"
         rel="noopener noreferrer"
       >
-        <span class="hs-tag">Actu<template v-if="active.source"> · {{ active.source }}</template></span>
-        <span class="hs-title">{{ active.title }}</span>
+        <span class="hs-tag hs-in" style="--k: 0">Actu<template v-if="active.source"> · {{ active.source }}</template></span>
+        <span class="hs-title hs-in" style="--k: 1">{{ active.title }}</span>
       </a>
       <RouterLink
         v-else-if="active.type === 'comp'"
@@ -202,25 +292,27 @@ const active = computed(() => slides.value[current.value] ?? COURT)
         class="hs-cap"
         :to="{ name: 'tournament-detail', params: { name: active.title } }"
       >
-        <span class="hs-tag" :class="{ 'hs-tag--lime': active.ongoing }">
+        <span class="hs-tag hs-in" :class="{ 'hs-tag--lime': active.ongoing }" style="--k: 0">
           <i v-if="active.ongoing"></i>{{ active.ongoing ? 'En cours' : active.dates }}
         </span>
-        <span class="hs-title">{{ active.title }}<small v-if="active.place"> · {{ active.place }}</small></span>
+        <span class="hs-title hs-in" style="--k: 1">{{ active.title }}</span>
+        <span v-if="active.place || active.ongoing" class="hs-stat hs-in" style="--k: 2">{{ [active.place, active.ongoing ? active.dates : ''].filter(Boolean).join(' · ') }}</span>
       </RouterLink>
     </Transition>
 
-    <div v-if="slides.length > 1" class="hs-dots" role="tablist" aria-label="Diapositives">
+    <!-- Barres de progression façon story : celle en cours se remplit. -->
+    <div v-if="slides.length > 1" class="hs-dots" :class="{ paused }" role="tablist" aria-label="Diapositives">
       <button
         v-for="(s, i) in slides"
         :key="s.key"
         type="button"
         role="tab"
         class="hs-dot"
-        :class="{ on: i === current }"
+        :class="{ on: i === current, done: i < current }"
         :aria-selected="i === current"
         :aria-label="`Diapositive ${i + 1}`"
         @click.stop="go(i)"
-      ></button>
+      ><span v-if="i === current" :key="'f' + current" class="hs-fill"></span></button>
     </div>
   </div>
 </template>
@@ -337,38 +429,126 @@ const active = computed(() => slides.value[current.value] ?? COURT)
   transform: translateY(-6px);
 }
 
-/* Indicateurs, tout en bas du bloc. */
+/* Arrivée en glissant, ligne après ligne. */
+.hs-in {
+  animation: hsIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--k, 0) * 0.12s + 0.1s);
+}
+@keyframes hsIn {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: none; }
+}
+.hs-stat {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+}
+.hs-stat b {
+  font-size: 17px;
+  font-weight: 800;
+  color: #b6ff27;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Diapositive joueur : fond teinté bleu nuit + portrait rond qui arrive. */
+.hs-img[data-type='player'] {
+  filter: saturate(0.6) brightness(0.55);
+}
+.hs-cap--player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  top: 56px;
+}
+.hs-photo {
+  position: relative;
+  flex: none;
+  width: 78px;
+  height: 78px;
+  order: 2;
+  margin-left: auto;
+  animation-name: hsPop;
+}
+@keyframes hsPop {
+  from { opacity: 0; transform: scale(0.6) rotate(-8deg); }
+  to { opacity: 1; transform: none; }
+}
+.hs-photo > img:first-child {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  box-shadow: 0 0 0 3px #b6ff27, 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+.hs-flag {
+  position: absolute;
+  right: -2px;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px #07152d;
+}
+.hs-player-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Indicateurs façon story, tout en bas du bloc. */
 .hs-dots {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 4px;
+  left: 18px;
+  right: 18px;
+  bottom: 5px;
   z-index: 1;
   display: flex;
-  justify-content: center;
-  gap: 5px;
+  gap: 4px;
 }
 .hs-dot {
-  width: 6px;
-  height: 4px;
+  position: relative;
+  flex: 1;
+  height: 3px;
   padding: 0;
+  overflow: hidden;
   border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.28);
   cursor: pointer;
-  transition: width 0.3s ease, background 0.3s ease;
 }
-.hs-dot.on {
-  width: 18px;
+.hs-dot.done {
+  background: rgba(255, 255, 255, 0.7);
+}
+.hs-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: #b6ff27;
+  transform-origin: left center;
+  animation: hsFill 5.5s linear forwards;
+}
+.hs-dots.paused .hs-fill {
+  animation-play-state: paused;
+}
+@keyframes hsFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hs-slide {
     transition: none;
   }
-  .hs-slide.on .hs-img {
+  .hs-slide.on .hs-img,
+  .hs-in,
+  .hs-fill {
     animation: none;
+  }
+  .hs-fill {
+    transform: none;
   }
 }
 @media (min-width: 900px) {
