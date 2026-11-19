@@ -110,16 +110,26 @@ const imageUseCount = computed(() => {
   }
   return counts
 })
+// Logo de L'Équipe (19/11/2026) : servi en PNG depuis medias.lequipe.fr
+// (leurs vraies photos d'article sont en JPG), même quand un seul article
+// l'utilise — la détection "même image sur plusieurs articles" ne suffit pas.
+const PUBLISHER_LOGO_RE = /medias\.lequipe\.fr\/img-photo-png\//i
+function isPublisherLogo(url) {
+  return !!url && PUBLISHER_LOGO_RE.test(url)
+}
 function isGenericImage(url) {
   if (!url) return true
   const key = imageKey(url)
   const file = key.split('/').pop() ?? ''
-  return (imageUseCount.value[key] ?? 0) > 1 || GENERIC_IMAGE_RE.test(file)
+  return isPublisherLogo(url) || (imageUseCount.value[key] ?? 0) > 1 || GENERIC_IMAGE_RE.test(file)
 }
 
 /* ---------- Articles prêts à l'affichage (avec image garantie) ---------- */
 const items = computed(() =>
   articles.value
+    // Article dont l'image est le logo du média : retiré de la page
+    // (19/11/2026, sur demande), pas remplacé par une photo de joueur.
+    .filter((a) => !isPublisherLogo(a.imageUrl))
     .map((a) => {
       const player = findPlayer(a)
       const ownOk = !!a.imageUrl && !isGenericImage(a.imageUrl) && !failedImages.value.has(a.id)

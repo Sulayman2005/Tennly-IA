@@ -7,10 +7,10 @@ import MatchCard from '@/components/MatchCard.vue'
 /**
  * État vide du tableau des matchs (19/11/2026, sur demande) : au lieu d'une
  * simple phrase, un bloc explicatif + du contenu RÉEL pour ne jamais laisser
- * la page vide (derniers résultats, prochains tournois, dernières actus).
+ * la page vide (derniers résultats, prochains tournois).
  *
  * Données : les derniers résultats viennent des matchs déjà chargés par
- * MatchesView (aucune requête en plus) ; tournois et actus ne sont chargés
+ * MatchesView (aucune requête en plus) ; les tournois ne sont chargés
  * qu'au montage de ce composant, c.-à-d. uniquement quand la liste est vide.
  * Un bloc sans données (ou dont l'API ne répond pas) n'est pas affiché.
  */
@@ -69,33 +69,6 @@ async function loadTournaments() {
   }
 }
 
-/* ---- Dernières actus (avec photo uniquement) ---- */
-const news = ref([])
-const failedNews = ref(new Set())
-async function loadNews() {
-  try {
-    const data = await api.get('/api/news_articles?itemsPerPage=12')
-    const rows = data['hydra:member'] ?? data['member'] ?? data
-    const list = (Array.isArray(rows) ? rows : []).filter((a) => a.imageUrl && a.title && a.sourceUrl)
-    // Même image pour plusieurs articles = logo du média : écartée (comme sur /actualites).
-    const counts = {}
-    list.forEach((a) => (counts[a.imageUrl.split('?')[0]] = (counts[a.imageUrl.split('?')[0]] ?? 0) + 1))
-    news.value = list.filter((a) => counts[a.imageUrl.split('?')[0]] === 1).slice(0, 3)
-  } catch {
-    news.value = []
-  }
-}
-const visibleNews = computed(() => news.value.filter((a) => !failedNews.value.has(a.id)))
-function onNewsImgError(id) {
-  failedNews.value = new Set(failedNews.value).add(id)
-}
-function ago(iso) {
-  const h = (Date.now() - new Date(iso).getTime()) / 3_600_000
-  if (h < 1) return 'À l’instant'
-  if (h < 24) return `Il y a ${Math.floor(h)} h`
-  return `Il y a ${Math.floor(h / 24)} j`
-}
-
 /* ---- Animations des cartes de résultats (19/11/2026) : comme la liste
    principale de MatchesView — apparition décalée, puis la carte grossit
    quand elle passe au centre de l'écran (classe is-focus). ---- */
@@ -108,7 +81,6 @@ function observeResults() {
 }
 onMounted(() => {
   loadTournaments()
-  loadNews()
   if ('IntersectionObserver' in window && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     observer = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.target.classList.toggle('is-focus', e.isIntersecting)),
@@ -179,23 +151,6 @@ onUnmounted(() => observer?.disconnect())
       </div>
     </section>
 
-    <!-- ===== Dernières actus ===== -->
-    <section v-if="visibleNews.length" class="me-block" style="--d: 3">
-      <div class="me-h-row">
-        <h3 class="me-h">Dernières <b>actus</b></h3>
-        <RouterLink to="/actualites" class="me-more">Toute l’actualité →</RouterLink>
-      </div>
-      <div class="me-news">
-        <a v-for="a in visibleNews" :key="a.id" class="me-news-card" :href="a.sourceUrl" target="_blank" rel="noopener noreferrer">
-          <img :src="a.imageUrl" alt="" loading="lazy" @error="onNewsImgError(a.id)" />
-          <span class="me-news-shade" aria-hidden="true"></span>
-          <span class="me-news-body">
-            <span class="me-news-meta"><b>{{ a.sourceName }}</b> · {{ ago(a.publishedAt) }}</span>
-            <span class="me-news-title">{{ a.title }}</span>
-          </span>
-        </a>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -313,12 +268,6 @@ onUnmounted(() => observer?.disconnect())
   animation: meUp 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: calc(var(--d, 0) * 0.08s + 0.1s);
 }
-.me-h-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
 .me-h {
   margin: 0 4px 12px;
   font-size: 21px;
@@ -329,13 +278,6 @@ onUnmounted(() => observer?.disconnect())
 .me-h b {
   font-weight: 800;
   color: #07152d;
-}
-.me-more {
-  margin-right: 4px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #07152d;
-  white-space: nowrap;
 }
 .me-results {
   display: grid;
@@ -361,6 +303,21 @@ onUnmounted(() => observer?.disconnect())
 }
 .me-item.is-focus :deep(.match-card) {
   transform: scale(1.06);
+}
+/* Première carte : contour bleu + "respiration", comme la première carte du
+   tableau des matchs (MatchesView). */
+.me-item:first-child :deep(.match-card),
+.me-item.is-focus:first-child :deep(.match-card) {
+  transform: none;
+  box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7);
+  animation: meBreathe 2.2s ease-in-out infinite;
+}
+.me-item:first-child {
+  padding-top: 8px;
+}
+@keyframes meBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
 }
 
 /* Tournois : cartes horizontales qui défilent au doigt. */
@@ -421,57 +378,6 @@ onUnmounted(() => observer?.disconnect())
   color: rgba(255, 255, 255, 0.7);
 }
 
-/* Actus */
-.me-news {
-  display: grid;
-  gap: 10px;
-}
-.me-news-card {
-  position: relative;
-  display: block;
-  height: 170px;
-  overflow: hidden;
-  border-radius: 20px;
-  background: #07152d;
-  color: #fff;
-  isolation: isolate;
-}
-.me-news-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 30%;
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.me-news-card:active img,
-.me-news-card:hover img { transform: scale(1.05); }
-.me-news-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(7, 21, 45, 0) 30%, rgba(7, 21, 45, 0.94) 100%);
-}
-.me-news-body {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 12px;
-}
-.me-news-meta {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.75);
-}
-.me-news-meta b { color: #b6ff27; font-weight: 700; }
-.me-news-title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.25;
-}
 
 @keyframes meUp {
   from { opacity: 0; transform: translateY(14px); }
@@ -485,9 +391,9 @@ onUnmounted(() => observer?.disconnect())
   .me-item { animation: none; }
   .me-item :deep(.match-card),
   .me-item.is-focus :deep(.match-card) { transform: none; }
+  .me-item:first-child :deep(.match-card) { animation: none; }
 }
 @media (min-width: 900px) {
-  .me-news { grid-template-columns: repeat(3, 1fr); }
   .me-rail { margin: 0; padding: 2px 0 8px; }
 }
 
@@ -499,6 +405,7 @@ html.theme-night .me-hero {
 html.theme-night .me-ball-shadow { background: rgba(0, 0, 0, 0.45); }
 html.theme-night .me-item :deep(.match-card) { box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.22); }
 html.theme-night .me-item.is-focus :deep(.match-card) { box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.35); }
+html.theme-night .me-item:first-child :deep(.match-card) { box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7); }
 html.theme-night .me-title,
 html.theme-night .me-h { color: #9aa6bb; }
 html.theme-night .me-title b,
@@ -506,9 +413,7 @@ html.theme-night .me-h b { color: #fff; }
 html.theme-night .me-sub { color: #9aa6bb; }
 html.theme-night .me-btn { background: #b6ff27; color: #07152d; }
 html.theme-night .me-link,
-html.theme-night .me-more { color: #fff; }
-html.theme-night .me-more { color: #b6ff27; }
-html.theme-night .me-tour {
+html.theme-night html.theme-night html.theme-night .me-tour {
   background: linear-gradient(145deg, rgba(130, 144, 168, 0.16), rgba(130, 144, 168, 0.06));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
