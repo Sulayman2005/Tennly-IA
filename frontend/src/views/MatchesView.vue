@@ -1435,12 +1435,11 @@ watch(
 /* Sans démarcation sous le header (19/11/2026) : le haut de la page reste
    #07152D pur sur ~220px (même couleur que le header et la barre Safari),
    le dégradé et les halos ne commencent qu'en dessous. */
+/* Sans démarcation avec le footer (19/11/2026) : la page n'a plus son propre
+   fond, elle laisse voir le dégradé de <body> (tokens.css), qui couvre toute
+   la hauteur, footer compris. */
 html.is-matches-night .ml {
-  background:
-    radial-gradient(90% 40% at 15% 40%, rgba(130, 144, 168, 0.16) 0%, rgba(130, 144, 168, 0) 70%),
-    radial-gradient(70% 40% at 95% 65%, rgba(182, 255, 39, 0.07) 0%, rgba(182, 255, 39, 0) 70%),
-    radial-gradient(80% 35% at 10% 95%, rgba(130, 144, 168, 0.12) 0%, rgba(130, 144, 168, 0) 70%),
-    linear-gradient(180deg, #07152d 0, #07152d 220px, #0c2148 50%, #0a1c3d 75%, #07152d 100%);
+  background: transparent;
   color: #fff;
 }
 html.is-matches-night .ml-chip {
