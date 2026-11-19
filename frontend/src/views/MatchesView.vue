@@ -3,6 +3,7 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import MatchCard from '@/components/MatchCard.vue'
+import MatchesEmptyState from '@/components/MatchesEmptyState.vue'
 import { useCreditFilter } from '@/composables/useCreditFilter'
 import { consumeWelcome } from '@/composables/useWelcome'
 
@@ -342,6 +343,43 @@ onMounted(() => {
   }
 })
 onUnmounted(() => clearTimeout(welcomeTimer))
+
+/* ---- État vide (19/11/2026) ---- */
+// Pourquoi la liste est vide : sert au titre et au bouton de MatchesEmptyState.
+const emptyReason = computed(() => {
+  if (creditOnly.value) return 'credit'
+  if (searchQuery.value.trim()) return 'search'
+  if (gender.value !== 'all' || selectedTournament.value || liveOnly.value) return 'filters'
+  return 'day'
+})
+function clearFiltersOnly() {
+  gender.value = 'all'
+  selectedTournament.value = null
+  liveOnly.value = false
+}
+const selectedDayLabel = computed(() =>
+  selectedDay.value
+    ? new Date(selectedDay.value + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+    : '',
+)
+// Prochain jour (de la semaine affichée) qui a des matchs : d'abord après le
+// jour choisi, sinon le plus proche avant. Calculé sur les données chargées.
+const nextDayWithMatches = computed(() => {
+  const ref0 = selectedDay.value ?? dayKey(new Date())
+  const withMatches = days.value.filter((d) => d.key !== ref0 && countByDay.value[d.key])
+  const after = withMatches.filter((d) => d.key > ref0)
+  const target = after[0] ?? withMatches.filter((d) => d.key < ref0).pop()
+  if (!target) return null
+  const label = target.date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })
+  return { key: target.key, label }
+})
+// Derniers résultats : matchs terminés déjà chargés (aucune requête en plus).
+const recentResults = computed(() =>
+  matches.value
+    .filter((m) => m.status === 'finished' || m.status === 'walkover')
+    .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt))
+    .slice(0, 4),
+)
 </script>
 
 <template>
@@ -481,15 +519,23 @@ onUnmounted(() => clearTimeout(welcomeTimer))
         <div v-if="loading" aria-hidden="true">
           <div v-for="n in 4" :key="n" class="ml-skeleton"></div>
         </div>
-        <p v-else-if="creditOnly" class="ml-state">
-          Les matchs à crédit arrivent bientôt.
-          <button type="button" class="ml-link" @click="creditOnly = false">Voir tous les matchs</button>
-        </p>
-        <p v-else-if="error" class="ml-state">Impossible de charger les matchs pour le moment.</p>
-        <p v-else-if="!filteredMatches.length" class="ml-state">
-          {{ searchQuery.trim() ? 'Aucun match ne correspond à ta recherche.' : 'Aucun match ce jour-là.' }}
-          <button v-if="selectedDay" type="button" class="ml-link" @click="selectedDay = null">Voir toutes les dates</button>
-        </p>
+        <p v-else-if="error && !creditOnly" class="ml-state">Impossible de charger les matchs pour le moment.</p>
+        <!-- État vide riche (19/11/2026) : voir MatchesEmptyState.vue. -->
+        <MatchesEmptyState
+          v-else-if="creditOnly || !filteredMatches.length"
+          :reason="emptyReason"
+          :day-label="selectedDayLabel"
+          :query="searchQuery"
+          :next-day="nextDayWithMatches"
+          :show-all-dates="Boolean(selectedDay)"
+          :recent-results="recentResults"
+          @go-day="(k) => (selectedDay = k)"
+          @all-dates="selectedDay = null"
+          @clear-search="searchQuery = ''; searchOpen = false"
+          @clear-filters="clearFiltersOnly"
+          @credit-off="creditOnly = false"
+          @open="openMatch"
+        />
         <div v-else ref="listEl">
           <div v-for="(match, i) in filteredMatches" :key="match.id" class="ml-item" :style="{ animationDelay: Math.min(i, 10) * 0.05 + 's', '--i': i % 6 }">
             <MatchCard :match="match" @open="openMatch" />
