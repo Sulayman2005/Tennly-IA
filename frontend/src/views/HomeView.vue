@@ -4107,6 +4107,7 @@ onUnmounted(() => {
    retrait naturel). Bureau inchangé côté position. */
 .tv-hero-title {
   font-weight: 500;
+  font-size: clamp(25px, 6.8vw, 46px);
 }
 .tv-hero-title b {
   font-weight: 800;
