@@ -12,11 +12,12 @@
       if (location.pathname === '/') {
         document.querySelector('meta[name="theme-color"]').setAttribute('content', '#030f23')
         document.documentElement.classList.add('is-home')
-      } else if (location.pathname === '/matchs' && (function () { try { return localStorage.getItem('tennly-theme') !== 'day' } catch (e) { return true } })()) {
+      } else if (location.pathname.indexOf('/admin') !== 0 && (function () { try { return localStorage.getItem('tennly-theme') !== 'day' } catch (e) { return true } })()) {
         // Thème bleu nuit (par défaut, sauf si le visiteur a choisi le blanc,
         // voir src/composables/useTheme.js) appliqué dès le premier affichage.
         document.querySelector('meta[name="theme-color"]').setAttribute('content', '#07152d')
-        document.documentElement.classList.add('is-matches-night')
+        document.documentElement.classList.add('theme-night')
+        if (location.pathname === '/matchs') document.documentElement.classList.add('is-matches-night')
       }
     </script>
     <title>Tennly — L'analyse tennis</title>

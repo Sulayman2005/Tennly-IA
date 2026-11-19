@@ -126,6 +126,55 @@ html.is-home body {
   background: #030f23;
 }
 
+/* ===== Thème bleu nuit (19/11/2026) =====
+   Thème par défaut du site (bouton lune/soleil dans le header pour passer
+   en blanc, voir src/composables/useTheme.js). Classe html.theme-night posée
+   par App.vue (et par index.html au premier chargement). Les variables
+   ci-dessous basculent toutes les pages d'un coup ; les couleurs écrites en
+   dur dans chaque page sont traitées dans leur bloc "THEME-NIGHT:AUTO".
+   Palette Tennly : bleu nuit #07152D, blanc, vert fluo #B6FF27, gris acier #8290A8. */
+html.theme-night {
+  --bg: #07152d;
+  --ink: #ffffff;
+  --grey: #9aa6bb;
+  --card: #0e2247;
+  --line: rgba(255, 255, 255, 0.1);
+  --blue: #5b9cff;
+  /* --green sert à la fois de fond de bouton (texte blanc) et de couleur de
+     la série "joueur A" dans les graphiques : bleu moyen, lisible dans les deux cas. */
+  --green: #3f66ad;
+  --green2: #4d74b8;
+  --radar-a: #b6ff27;
+  --radar-a-fill: rgba(182, 255, 39, 0.16);
+  --lime: #b6ff27;
+  --amber: #ffb340;
+  --red: #ff5c6c;
+  --btn: #3f66ad;
+  --shadow-soft: 0 2px 20px rgba(0, 0, 0, 0.35);
+  --shadow-elevated: 0 24px 48px -20px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+  background: #07152d;
+}
+/* Fond en dégradé bleu nuit : les ~220 premiers pixels restent #07152D pur
+   (même couleur que le header et la barre Safari -> aucune démarcation),
+   puis halos gris acier et une lueur vert fluo très légère. */
+html.theme-night body {
+  background:
+    radial-gradient(90% 40% at 15% 40%, rgba(130, 144, 168, 0.14) 0%, rgba(130, 144, 168, 0) 70%),
+    radial-gradient(70% 40% at 95% 65%, rgba(182, 255, 39, 0.06) 0%, rgba(182, 255, 39, 0) 70%),
+    radial-gradient(80% 35% at 10% 95%, rgba(130, 144, 168, 0.1) 0%, rgba(130, 144, 168, 0) 70%),
+    linear-gradient(180deg, #07152d 0, #07152d 220px, #0c2148 50%, #0a1c3d 75%, #07152d 100%) #07152d;
+  color: var(--ink);
+}
+/* Bouton principal : vert fluo + texte bleu nuit (lisible sur le fond sombre). */
+html.theme-night .btn-primary {
+  background: #b6ff27;
+  color: #07152d;
+}
+html.theme-night .btn-primary:hover:not(:disabled) {
+  background: #c8ff5c;
+}
+
 /* Page des matchs en mode nuit (19/11/2026) : fond bleu nuit Tennly #07152D
    (visible au rebond du défilement). Classe posée par App.vue (et
    index.html au premier chargement). */

@@ -87,7 +87,7 @@ const favoriteName = computed(() => (props.favoriteIndex === 0 ? props.labelA : 
         />
       </g>
       <line v-for="(axis, i) in axisLines" :key="axis.key" :x1="CX" :y1="CY" :x2="axis.end[0]" :y2="axis.end[1]" stroke="var(--line)" />
-      <polygon :points="pointsA" fill="rgba(12, 33, 72, .20)" stroke="var(--green)" stroke-width="2" />
+      <polygon :points="pointsA" style="fill: var(--radar-a-fill, rgba(12, 33, 72, 0.2)); stroke: var(--radar-a, var(--green))" stroke-width="2" />
       <polygon :points="pointsB" fill="rgba(0,113,227,.14)" stroke="var(--blue)" stroke-width="2" />
       <text
         v-for="(axis, i) in axisLines"
@@ -103,7 +103,7 @@ const favoriteName = computed(() => (props.favoriteIndex === 0 ? props.labelA : 
     </svg>
     <div class="legend">
       <span :class="{ 'is-favorite': favoriteIndex === 0 }">
-        <i style="background: var(--green)"></i>{{ labelA }}
+        <i style="background: var(--radar-a, var(--green))"></i>{{ labelA }}
         <b v-if="favoriteIndex === 0" class="tag fav">favori</b>
         <b v-if="winnerIndex === 0" class="tag win">✓ vainqueur</b>
       </span>
@@ -207,5 +207,18 @@ const favoriteName = computed(() => (props.favoriteIndex === 0 ? props.labelA : 
 .verdict-badge.bad {
   color: #ff7b72;
   background: rgba(255, 69, 58, 0.16);
+}
+</style>
+
+<!-- THEME-NIGHT:AUTO -->
+<style scoped>
+/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
+   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
+   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
+   translucide. Ne pas modifier à la main : relancer le générateur,
+   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+html.theme-night .legend .tag.fav {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.13);
 }
 </style>

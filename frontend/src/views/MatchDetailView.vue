@@ -103,13 +103,20 @@ function onCutoutError(p) {
 function setThemeColor(c) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c)
 }
+// Couleur "normale" de la barre Safari selon le thème en cours (19/11/2026) :
+// bleu nuit (thème par défaut), blanc (thème blanc), bleu nuit accueil.
+function pageThemeColor() {
+  const html = document.documentElement
+  if (html.classList.contains('is-home')) return '#030f23'
+  return html.classList.contains('theme-night') ? '#07152d' : '#f5f5f7'
+}
 watch(showVersusIntro, (v) => {
-  setThemeColor(v ? '#eef3fb' : '#f5f5f7')
+  setThemeColor(v ? '#eef3fb' : pageThemeColor())
   // Safari colore ses barres (haut et bas) avec le fond de la page : on lui
   // donne le même blanc bleuté que les deux extrémités du dégradé.
   document.documentElement.classList.toggle('is-versus', v)
 })
-onBeforeUnmount(() => { if (showVersusIntro.value) setThemeColor('#f5f5f7'); document.documentElement.classList.remove('is-versus') })
+onBeforeUnmount(() => { if (showVersusIntro.value) setThemeColor(pageThemeColor()); document.documentElement.classList.remove('is-versus') })
 
 // Popup "débloquer l'analyse complète" (16/09/2026, sur demande explicite,
 // avec une capture de référence à l'appui) : sur un match verrouillé, plus
@@ -3229,5 +3236,80 @@ h3 {
 .career-note {
   margin: 4px 0 10px;
   font-size: 12.5px;
+}
+</style>
+
+<!-- THEME-NIGHT:AUTO -->
+<style scoped>
+/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
+   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
+   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
+   translucide. Ne pas modifier à la main : relancer le générateur,
+   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+html.theme-night .avatar {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22),
+    0 8px 20px rgba(0, 0, 0, 0.66);
+}
+html.theme-night .player:hover .avatar {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.3),
+    0 12px 26px rgba(0, 0, 0, 0.7);
+}
+html.theme-night .avatar-initials {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+html.theme-night .avatar-flag {
+  background: #0e2247;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+html.theme-night .result-showcase {
+  background: #1f3a6e;
+}
+html.theme-night .result-flag {
+  background: #0e2247;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+html.theme-night .result-winner {
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
+}
+html.theme-night .h2h-score.lead .h2h-number {
+  color: #fff;
+}
+html.theme-night .h2h-lead-tag {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+html.theme-night .stats-table th.th-a {
+  color: #fff;
+}
+html.theme-night .stats-table td.win {
+  color: #fff;
+}
+html.theme-night .stats-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+html.theme-night .unlock-overlay {
+  background: rgba(31, 58, 110, 0.86);
+}
+html.theme-night .unlock-modal {
+  box-shadow: 0 32px 64px -20px rgba(0, 0, 0, 0.7);
+}
+html.theme-night .unlock-poster-text {
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.66);
+}
+html.theme-night .factors li:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+html.theme-night .factor-favors {
+  color: #fff;
+}
+html.theme-night .duel-scores b.a {
+  color: #fff;
+}
+html.theme-night .duel-verdict {
+  background: #152b52;
+  color: #a9b4c8;
+}
+html.theme-night .duel-verdict.a {
+  background: #1f3a6e;
 }
 </style>

@@ -492,3 +492,28 @@ const statusLabel = {
   font-size: 12px;
 }
 </style>
+
+<!-- THEME-NIGHT:AUTO -->
+<style scoped>
+/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
+   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
+   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
+   translucide. Ne pas modifier à la main : relancer le générateur,
+   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+html.theme-night .tournament-hero {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+html.theme-night .tournament-hero.has-photo {
+  background-image: linear-gradient(180deg, rgba(7, 21, 45, 0.08) 0%, rgba(7, 21, 45, 0.58) 62%, var(--bg, #0e2247) 100%),
+    radial-gradient(130% 160% at 105% -10%, var(--surface-glow) 0%, transparent 55%),
+    var(--hero-img);
+}
+html.theme-night .th-seal {
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.44),
+    0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+html.theme-night .match-status.st-live {
+  color: #fff;
+}
+</style>

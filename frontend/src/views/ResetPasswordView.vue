@@ -165,3 +165,24 @@ label input:focus {
   margin: 0 0 16px;
 }
 </style>
+
+<!-- THEME-NIGHT:AUTO -->
+<style scoped>
+/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
+   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
+   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
+   translucide. Ne pas modifier à la main : relancer le générateur,
+   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+html.theme-night .reset-card h1 {
+  color: #fff;
+}
+html.theme-night .lead a {
+  color: #fff;
+}
+html.theme-night label input:focus {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.17);
+}
+html.theme-night .spinner {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+</style>

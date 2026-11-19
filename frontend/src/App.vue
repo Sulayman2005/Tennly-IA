@@ -42,22 +42,23 @@ const isDarkPage = computed(() => route.name === 'home')
 
 // Thème bleu nuit / blanc (19/11/2026) : bleu nuit par défaut, bouton
 // lune/soleil dans le header pour passer en blanc (choix mémorisé, voir
-// composables/useTheme.js). Étape 1 : seule la page des matchs suit le
-// thème ; le bouton n'apparaît donc que là pour l'instant. Pour ajouter une
-// page plus tard : l'ajouter à THEMED_PAGES une fois ses styles bleu nuit faits.
+// composables/useTheme.js). Toutes les pages publiques suivent le thème ;
+// l'accueil reste toujours bleu nuit (pas de bouton) et le back-office
+// /admin reste en clair.
 const { theme, toggleTheme } = useTheme()
-const THEMED_PAGES = ['matches']
-const isThemedPage = computed(() => THEMED_PAGES.includes(route.name))
-const isMatchesNight = computed(() => route.name === 'matches' && theme.value === 'night')
+const isThemedPage = computed(() => !!route.name && route.name !== 'home' && !route.path.startsWith('/admin'))
+const isNight = computed(() => isThemedPage.value && theme.value === 'night')
+const isMatchesNight = computed(() => route.name === 'matches' && isNight.value)
 
 // Accueil : fond de page blanc (voir html.is-home dans tokens.css).
 watch(
-  () => [route.name, isMatchesNight.value],
-  ([name, night]) => {
+  () => [route.name, isNight.value, isMatchesNight.value],
+  ([name, night, matchesNight]) => {
     document.documentElement.classList.toggle('is-home', name === 'home')
-    document.documentElement.classList.toggle('is-matches-night', night)
+    document.documentElement.classList.toggle('theme-night', night)
+    document.documentElement.classList.toggle('is-matches-night', matchesNight)
     // Couleur de la barre du navigateur (Safari iPhone) : bleu nuit sur
-    // l'accueil, bleu nuit Tennly sur les matchs en mode nuit, blanc ailleurs.
+    // l'accueil, bleu nuit Tennly en thème bleu nuit, blanc en thème blanc.
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', name === 'home' ? '#030f23' : night ? '#07152d' : '#f5f5f7')
@@ -93,7 +94,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <header class="topbar" :class="{ 'topbar--dark': isDarkPage || isMatchesNight, 'topbar--night': isMatchesNight, 'topbar--home': route.name === 'home' && !mobileMenuOpen }">
+  <header class="topbar" :class="{ 'topbar--dark': isDarkPage || isNight, 'topbar--night': isNight, 'topbar--home': route.name === 'home' && !mobileMenuOpen }">
     <RouterLink to="/" class="logo">
       <!-- Logo remplacé le 17/09/2026 (demande directe du CEO) : nouvelle
            icône "balle de tennis" fournie telle quelle, à la place de
@@ -150,8 +151,8 @@ onMounted(() => {
       <RouterLink v-else :to="loginTarget" class="cta-mini">Se connecter</RouterLink>
     </div>
 
-    <!-- Bouton thème bleu nuit / blanc (19/11/2026), seulement sur les pages
-         qui gèrent les deux thèmes (voir THEMED_PAGES). -->
+    <!-- Bouton thème bleu nuit / blanc (19/11/2026), sur toutes les pages
+         publiques sauf l'accueil (voir isThemedPage). -->
     <button
       v-if="isThemedPage"
       type="button"
@@ -321,8 +322,8 @@ onMounted(() => {
   }
 }
 
-/* Page des matchs en mode nuit (19/11/2026) : header bleu nuit #07152D, sans
-   trait, pour se fondre dans le haut du dégradé de la page. */
+/* Thème bleu nuit (19/11/2026) : header bleu nuit #07152D, sans trait, pour
+   se fondre dans le haut du dégradé de la page. */
 .topbar--night {
   background: rgba(7, 21, 45, 0.86);
   border-bottom-color: transparent;

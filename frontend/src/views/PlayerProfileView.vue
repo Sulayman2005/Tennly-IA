@@ -842,3 +842,27 @@ function formatDate(iso) {
   }
 }
 </style>
+
+<!-- THEME-NIGHT:AUTO -->
+<style scoped>
+/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
+   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
+   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
+   translucide. Ne pas modifier à la main : relancer le générateur,
+   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+html.theme-night .ph-flag {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14);
+}
+html.theme-night .name-row h1 {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+html.theme-night .pb-label b.accent {
+  color: #fff;
+}
+html.theme-night .form-tile-value.up {
+  color: #fff;
+}
+html.theme-night .career-stat-main .career-value {
+  color: #fff;
+}
+</style>

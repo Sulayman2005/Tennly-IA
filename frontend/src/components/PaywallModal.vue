@@ -510,3 +510,103 @@ async function choosePlan() {
   .modal-body { padding: 18px 16px 22px; }
 }
 </style>
+
+<!-- THEME-NIGHT:AUTO -->
+<style scoped>
+/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
+   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
+   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
+   translucide. Ne pas modifier à la main : relancer le générateur,
+   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+html.theme-night .overlay {
+  background: rgba(255, 255, 255, 0.45);
+}
+html.theme-night .modal {
+  background: #0e2247;
+  color: #ffffff;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+html.theme-night .pw-lock {
+  background: #1f3a6e;
+}
+html.theme-night .pw-head > p {
+  color: #a9b4c8;
+}
+html.theme-night .pw-proof {
+  background: #0e2247;
+  color: #ffffff;
+}
+html.theme-night .pw-proof:hover {
+  background: #152b52;
+}
+html.theme-night .pw-proof span {
+  color: #a9b4c8;
+}
+html.theme-night .plan {
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: #0e2247;
+  color: #ffffff;
+}
+html.theme-night .plan:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+html.theme-night .plan:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.3);
+}
+html.theme-night .plan.recommended {
+  border: 2px solid rgba(255, 255, 255, 0.85);
+}
+html.theme-night .plan.selected {
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: #0e2247;
+}
+html.theme-night .plan-badge {
+  background: #1f3a6e;
+}
+html.theme-night .plan-radio {
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+}
+html.theme-night .plan.selected .plan-radio {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: #1f3a6e;
+}
+html.theme-night .plan-perks li {
+  color: #a9b4c8;
+}
+html.theme-night .plan-perks li::before {
+  border-left: 2px solid rgba(255, 255, 255, 0.85);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.85);
+}
+html.theme-night .soon {
+  background: #0e2247;
+  color: #a9b4c8;
+}
+html.theme-night .plan-cta {
+  background: #1f3a6e;
+}
+html.theme-night .login-hint {
+  color: #a9b4c8;
+}
+html.theme-night .trust {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+html.theme-night .trust li {
+  color: #ffffff;
+}
+html.theme-night .trust svg {
+  color: #ffffff;
+}
+html.theme-night .waiver {
+  background: #0e2247;
+  color: #a9b4c8;
+}
+html.theme-night .waiver input {
+  accent-color: #ffffff;
+}
+html.theme-night .waiver :deep(a) {
+  color: #ffffff;
+}
+html.theme-night .error {
+  background: #0e2247;
+}
+</style>

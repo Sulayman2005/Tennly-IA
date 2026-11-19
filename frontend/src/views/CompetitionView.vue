@@ -381,3 +381,25 @@ function openMatch(m) {
   }
 }
 </style>
+
+<!-- THEME-NIGHT:AUTO -->
+<style scoped>
+/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
+   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
+   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
+   translucide. Ne pas modifier à la main : relancer le générateur,
+   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+html.theme-night .cp-hero {
+  box-shadow: 0 24px 50px -28px rgba(0, 0, 0, 0.7);
+}
+html.theme-night .cp-hero-logo {
+  background: rgba(14, 34, 71, 0.96);
+}
+html.theme-night .cp-chip {
+  background: #0e2247;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.13), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+html.theme-night .cp-skeleton {
+  background: linear-gradient(90deg, #152b52, #0e2247, #152b52) 0 0 / 200% 100%;
+}
+</style>

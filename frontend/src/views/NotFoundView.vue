@@ -258,3 +258,21 @@ import { RouterLink } from 'vue-router'
   color: var(--green);
 }
 </style>
+
+<!-- THEME-NIGHT:AUTO -->
+<style scoped>
+/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
+   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
+   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
+   translucide. Ne pas modifier à la main : relancer le générateur,
+   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+html.theme-night .ball-shadow {
+  background: rgba(255, 255, 255, 0.29);
+}
+html.theme-night .content h1 {
+  color: #fff;
+}
+html.theme-night .back-link {
+  color: #fff;
+}
+</style>

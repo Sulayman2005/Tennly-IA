@@ -864,3 +864,18 @@ onMounted(async () => {
   }
 }
 </style>
+
+<!-- THEME-NIGHT:AUTO -->
+<style scoped>
+/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
+   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
+   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
+   translucide. Ne pas modifier à la main : relancer le générateur,
+   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
+html.theme-night .eyebrow {
+  color: #fff;
+}
+html.theme-night .skeleton-tile::after {
+  background: linear-gradient(100deg, transparent 30%, rgba(14, 34, 71, 0.55) 50%, transparent 70%);
+}
+</style>
