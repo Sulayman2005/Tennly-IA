@@ -48,7 +48,7 @@ function range(start, end) {
     ? `${a.getDate()} – ${b.getDate()} ${monthShort.format(b)}`
     : `${a.getDate()} ${monthShort.format(a)} – ${b.getDate()} ${monthShort.format(b)}`
 }
-const SURFACES = { hard: 'Dur', clay: 'Terre battue', grass: 'Gazon', indoor: 'Indoor', carpet: 'Moquette' }
+const SURFACES = { hard: 'Dur', dur: 'Dur', clay: 'Terre battue', terre_battue: 'Terre battue', grass: 'Gazon', gazon: 'Gazon', indoor: 'Indoor', carpet: 'Moquette' }
 async function loadTournaments() {
   try {
     const data = await api.get('/api/tournament_calendar_events')

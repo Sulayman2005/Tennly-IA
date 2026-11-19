@@ -1,35 +1,57 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { RouterLink } from 'vue-router'
 import { api } from '@/api/client'
-import TourBadge from '@/components/TourBadge.vue'
-import {
-  initials,
-  avatarGradient,
-  flagUrl,
-  hasPhoto,
-  handLabel,
-  surfaceCardVars,
-  surfaceLabel,
-  GRAND_SLAMS,
-} from '@/utils/playerVisuals'
+import { initials, avatarGradient, flagUrl, hasPhoto, surfaceLabel, GRAND_SLAMS } from '@/utils/playerVisuals'
 
-// Liste de joueurs cliquable (demande CEO du 05/10/2026, relayée par
-// Meshach : "liste de joueurs / joueuse"). GET /api/players existe déjà
-// (ApiResource public sur Player::class, SearchFilter fullName=partial,
-// utilisé jusqu'ici uniquement par ComparateurView.vue) — cette page ne
-// fait qu'y donner un accès direct et parcourable, sans contexte de
-// comparaison ni de match précis.
+/**
+ * Page "Joueurs et compétitions" — refonte premium (19/11/2026, sur demande).
+ * Même langage que l'accueil et /actualites : grandes images, cartes
+ * immersives, typo Montserrat gras / fin, palette Tennly, fond en dégradé.
+ *
+ * Images (aucune téléchargée pour l'occasion) :
+ *  - joueurs : photo officielle en base (Player::photoUrl, Wikimedia sous
+ *    licence libre), sinon initiales sur un dégradé Tennly ;
+ *  - Grands Chelems : les photos déjà utilisées par le site (GRAND_SLAMS) ;
+ *  - autres tournois : une photo par surface, prise dans public/images.
+ * Données : uniquement l'API (joueurs, matchs, calendrier) + la liste de
+ * secours du calendrier déjà présente avant la refonte.
+ */
+
+/* ---------------- Images ---------------- */
+const SURFACE_IMAGES = {
+  dur: '/images/hero-dur-coucher-soleil.jpg',
+  terre_battue: '/images/hero-terre-montecarlo.jpg',
+  gazon: GRAND_SLAMS.wimbledon.img,
+  indoor: '/images/courts-aerial.jpg',
+}
+function normSurface(s) {
+  const k = String(s ?? '').toLowerCase()
+  if (['hard', 'dur'].includes(k)) return 'dur'
+  if (['clay', 'terre_battue', 'terre battue'].includes(k)) return 'terre_battue'
+  if (['grass', 'gazon'].includes(k)) return 'gazon'
+  if (['indoor', 'carpet', 'moquette'].includes(k)) return 'indoor'
+  return k || 'dur'
+}
+function imageFor(name, surface, slamKey) {
+  const slam = slamKey ? GRAND_SLAMS[slamKey] : GRAND_SLAMS[(name ?? '').trim().toLowerCase()]
+  if (slam) return slam.img
+  return SURFACE_IMAGES[normSurface(surface)] ?? SURFACE_IMAGES.dur
+}
+
+/* ---------------- Joueurs ---------------- */
 const players = ref([])
 const loading = ref(true)
 const error = ref(null)
 const searchQuery = ref('')
+const tourTab = ref('atp')
 
 const photoErrored = reactive(new Set())
-function onPhotoError(playerId) {
-  photoErrored.add(playerId)
+function onPhotoError(id) {
+  photoErrored.add(id)
 }
-function showPhoto(player) {
-  return hasPhoto(player) && !photoErrored.has(player.id)
+function showPhoto(p) {
+  return hasPhoto(p) && !photoErrored.has(p.id)
 }
 
 async function fetchAllPages(query) {
@@ -42,7 +64,6 @@ async function fetchAllPages(query) {
   }
   return all
 }
-
 async function loadPlayers() {
   loading.value = true
   error.value = null
@@ -54,21 +75,34 @@ async function loadPlayers() {
     loading.value = false
   }
 }
+// Top joueurs du circuit choisi : classement mondial si connu, sinon Elo.
+const topPlayers = computed(() =>
+  players.value
+    .filter((p) => (p.tour || 'atp') === tourTab.value)
+    .sort((a, b) => (a.atpWtaRank ?? 9999) - (b.atpWtaRank ?? 9999) || b.eloOverall - a.eloOverall)
+    .slice(0, 10),
+)
+function normalizeSearch(str) {
+  return (str ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+const filteredPlayers = computed(() => {
+  const q = normalizeSearch(searchQuery.value.trim())
+  if (!q) return players.value
+  return players.value.filter((p) => normalizeSearch(p.fullName).includes(q))
+})
+const PAGE = 24
+const shown = ref(PAGE)
+const visiblePlayers = computed(() => filteredPlayers.value.slice(0, searchQuery.value.trim() ? 200 : shown.value))
 
-/* ------------------------------------------------------------------ */
-/* Compétitions                                                        */
-/* ------------------------------------------------------------------ */
-
-// 1) « Cette semaine sur Tennly » : tournois qui ont des matchs à venir ou en
-//    direct dans la base (vraies données, GET /api/tennis_matches), regroupés
-//    par tournoi. Vide = la section n'apparaît pas.
+/* ---------------- Tournois de la semaine (matchs en base) ---------------- */
 const liveTournaments = ref([])
-
 async function fetchMatches(query) {
   const data = await api.get(`/api/tennis_matches${query}`)
   return data['hydra:member'] ?? data['member'] ?? data
 }
-
 async function loadLiveTournaments() {
   try {
     const nowIso = encodeURIComponent(new Date().toISOString())
@@ -81,15 +115,7 @@ async function loadLiveTournaments() {
       if (!m.tournamentName) continue
       let t = byName.get(m.tournamentName)
       if (!t) {
-        t = {
-          name: m.tournamentName,
-          surface: m.surface,
-          tour: m.playerA?.tour ?? m.playerB?.tour ?? null,
-          count: 0,
-          first: m.scheduledAt,
-          last: m.scheduledAt,
-          isLive: false,
-        }
+        t = { name: m.tournamentName, surface: m.surface, tour: m.playerA?.tour ?? null, count: 0, first: m.scheduledAt, last: m.scheduledAt, isLive: false }
         byName.set(m.tournamentName, t)
       }
       t.count += 1
@@ -97,12 +123,11 @@ async function loadLiveTournaments() {
       if (m.scheduledAt > t.last) t.last = m.scheduledAt
       if (m.status === 'live') t.isLive = true
     }
-    liveTournaments.value = [...byName.values()]
+    liveTournaments.value = [...byName.values()].map((t) => ({ ...t, img: imageFor(t.name, t.surface) }))
   } catch {
     liveTournaments.value = []
   }
 }
-
 const dayMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 function liveDates(t) {
   const a = dayMonth.format(new Date(t.first))
@@ -110,13 +135,9 @@ function liveDates(t) {
   return a === b ? a : `${a} – ${b}`
 }
 
-// 2) Calendrier des prochaines grandes compétitions : lu depuis l'API
-//    (GET /api/tournament_calendar_events, alimentée chaque semaine depuis le
-//    calendrier ATP de Wikipédia — voir ImportTournamentCalendarCommand côté
-//    backend). Tant que cette table est vide ou injoignable, on retombe sur la
-//    liste ci-dessous (dates officielles ATP/Grands Chelems, écrite à la main) :
-//    la page n'est donc jamais vide. `start`/`end` servent à trier et à masquer
-//    automatiquement une compétition une fois terminée ; seul `label` s'affiche.
+/* ---------------- Calendrier ---------------- */
+// Liste de secours (déjà présente avant la refonte) : comble seulement ce que
+// l'API ne connaît pas encore.
 const FALLBACK_CALENDAR = [
   { name: 'Nitto ATP Finals', place: 'Turin · Italie', surface: 'indoor', start: '2026-11-15', end: '2026-11-22', label: '15 – 22 nov. 2026', logo: '/logos/atp.png' },
   { name: 'Australian Open', place: 'Melbourne · Australie', surface: 'dur', start: '2027-01-17', end: '2027-01-31', label: 'Dès le 17 janv. 2027', logo: '/logos/ao.png', slam: 'australian open' },
@@ -145,17 +166,15 @@ const SLUG_SLAMS = {
 }
 
 const apiCalendar = ref([])
-
+const calendarLoaded = ref(false)
 const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 function formatRange(start, end) {
   const a = new Date(`${start}T00:00:00`)
   const b = new Date(`${end}T00:00:00`)
-  const sameMonth = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
-  return sameMonth
+  return a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
     ? `${a.getDate()} – ${b.getDate()} ${monthShort.format(b)} ${b.getFullYear()}`
     : `${a.getDate()} ${monthShort.format(a)} – ${b.getDate()} ${monthShort.format(b)} ${b.getFullYear()}`
 }
-
 async function loadCalendar() {
   try {
     const data = await api.get('/api/tournament_calendar_events')
@@ -168,7 +187,7 @@ async function loadCalendar() {
         return {
           name: r.name,
           place: r.place,
-          surface: r.surface,
+          surface: normSurface(r.surface),
           start,
           end,
           label: formatRange(start, end),
@@ -179,33 +198,46 @@ async function loadCalendar() {
       })
   } catch {
     apiCalendar.value = []
+  } finally {
+    calendarLoaded.value = true
   }
 }
-
-function calendarCard(c) {
-  const slam = c.slam ? GRAND_SLAMS[c.slam] : null
-  const vars = slam
-    ? { ...surfaceCardVars(c.surface), '--surface-from': slam.from, '--surface-to': slam.to }
-    : surfaceCardVars(c.surface)
-  if (slam) vars['--comp-img'] = `url(${slam.img})`
-  return { ...c, vars, hasImg: !!slam }
-}
-
+const todayKey = new Date().toISOString().slice(0, 10)
 const upcomingCompetitions = computed(() => {
-  const today = new Date().toISOString().slice(0, 10)
-  // Les données de l'API priment ; la liste de secours ne comble que les
-  // compétitions (même nom, même année) que l'API ne connaît pas encore —
-  // ex. l'année suivante tant que sa page source n'est pas publiée.
   const known = new Set(apiCalendar.value.map((c) => `${c.name}|${c.start.slice(0, 4)}`))
   const source = [...apiCalendar.value, ...FALLBACK_CALENDAR.filter((c) => !known.has(`${c.name}|${c.start.slice(0, 4)}`))]
   return source
-    .filter((c) => c.end >= today)
+    .filter((c) => c.end >= todayKey)
     .sort((a, b) => a.start.localeCompare(b.start))
-    .slice(0, 6)
-    .map(calendarCard)
+    .slice(0, 8)
+    .map((c) => ({ ...c, surface: normSurface(c.surface), img: imageFor(c.name, c.surface, c.slam), ongoing: c.start <= todayKey }))
 })
 
-// 3) Les compétitions de référence (présentation, pas de dates).
+/* ---------------- À la une ---------------- */
+// Tournoi en cours (avec matchs en direct, sinon en cours au calendrier),
+// sinon le prochain. Jamais inventé : rien n'est affiché si rien n'est connu.
+const featured = computed(() => {
+  const live = liveTournaments.value.find((t) => t.isLive)
+  const cal = upcomingCompetitions.value
+  const pick = (name) => cal.find((c) => c.name.toLowerCase() === (name ?? '').toLowerCase())
+  if (live) {
+    const c = pick(live.name)
+    return { name: live.name, place: c?.place ?? '', surface: normSurface(live.surface), dates: c?.label ?? liveDates(live), img: c?.img ?? live.img, status: 'live', count: live.count }
+  }
+  const ongoing = cal.find((c) => c.ongoing)
+  const next = ongoing ?? cal[0]
+  if (!next) return null
+  const lt = liveTournaments.value.find((t) => t.name.toLowerCase() === next.name.toLowerCase())
+  return { name: next.name, place: next.place, surface: next.surface, dates: next.label, img: next.img, status: ongoing ? 'ongoing' : 'next', count: lt?.count ?? 0 }
+})
+
+// Le tournoi mis à la une n'est pas répété dans les carrousels juste dessous.
+const isFeatured = (name) => !!featured.value && featured.value.name.toLowerCase() === (name ?? '').toLowerCase()
+const weekTournaments = computed(() => liveTournaments.value.filter((t) => !isFeatured(t.name)))
+const nextCompetitions = computed(() => upcomingCompetitions.value.filter((c) => !isFeatured(c.name)))
+
+/* ---------------- Grandes compétitions ---------------- */
+const FLAGSHIP_SLUGS = { 'Australian Open': 'ao', 'Roland-Garros': 'rg', Wimbledon: 'wm', 'US Open': 'us', 'Nitto ATP Finals': 'atp' }
 const FLAGSHIPS = [
   { name: 'Australian Open', place: 'Melbourne', surface: 'dur', logo: '/logos/ao.png', slam: 'australian open', text: 'Le premier Grand Chelem de l\'année, en plein été austral.' },
   { name: 'Roland-Garros', place: 'Paris', surface: 'terre_battue', logo: '/logos/rg.png', slam: 'roland-garros', text: 'Le temple de la terre battue, où se joue le Grand Chelem le plus physique.' },
@@ -213,529 +245,957 @@ const FLAGSHIPS = [
   { name: 'US Open', place: 'New York', surface: 'dur', logo: '/logos/us.png', slam: 'us open', text: 'Le dernier Grand Chelem de la saison, sous les lumières de New York.' },
   { name: 'Nitto ATP Finals', place: 'Turin', surface: 'indoor', logo: '/logos/atp.png', text: 'Le Masters de fin de saison : seuls les 8 meilleurs joueurs de l\'année y sont qualifiés.' },
   { name: 'Masters 1000', place: '9 tournois par an', surface: 'dur', logo: '/logos/m1000.png', text: 'Les plus gros tournois après les Grands Chelems : Indian Wells, Miami, Monte-Carlo, Madrid, Rome, Paris…' },
-].map(calendarCard)
+].map((c) => ({ ...c, surface: normSurface(c.surface), img: imageFor(c.name, c.surface, c.slam), slug: FLAGSHIP_SLUGS[c.name] }))
 
+/* ---------------- Fond, parallaxe, apparitions ---------------- */
+const heroEl = ref(null)
+const heroImg = ref(null)
+let raf = 0
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+function parallax() {
+  raf = 0
+  const el = heroEl.value?.$el ?? heroEl.value
+  if (!el?.getBoundingClientRect || !heroImg.value) return
+  const top = el.getBoundingClientRect().top
+  heroImg.value.style.transform = `translate3d(0, ${Math.max(-50, Math.min(50, top * -0.12))}px, 0) scale(1.1)`
+}
+function onScroll() {
+  if (!raf) raf = requestAnimationFrame(parallax)
+}
 onMounted(() => {
+  document.documentElement.classList.add('is-players')
   loadPlayers()
   loadLiveTournaments()
   loadCalendar()
+  if (!reducedMotion) window.addEventListener('scroll', onScroll, { passive: true })
 })
-
-// Recherche purement client (même principe que MatchesView.vue) : la liste
-// complète est déjà chargée en mémoire, insensible à la casse/accents.
-function normalizeSearch(str) {
-  return (str ?? '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+onBeforeUnmount(() => {
+  document.documentElement.classList.remove('is-players')
+  window.removeEventListener('scroll', onScroll)
+  cancelAnimationFrame(raf)
+})
+const vReveal = {
+  mounted(el, binding) {
+    el.classList.add('reveal')
+    if (typeof binding.value === 'number' && binding.value > 0) el.style.transitionDelay = binding.value + 'ms'
+    if (typeof IntersectionObserver === 'undefined') {
+      el.classList.add('is-visible')
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) {
+          el.classList.add('is-visible')
+          io.unobserve(el)
+        }
+      }),
+      { threshold: 0.1, rootMargin: '0px 0px -30px 0px' },
+    )
+    io.observe(el)
+  },
 }
-const filteredPlayers = computed(() => {
-  const q = normalizeSearch(searchQuery.value)
-  if (!q) return players.value
-  return players.value.filter((p) => normalizeSearch(p.fullName).includes(q))
-})
+const statusLabel = { live: 'En direct', ongoing: 'En cours', next: 'Prochain tournoi' }
 </script>
 
 <template>
-  <div class="player-list-page">
-    <div class="page-head">
-      <p class="kicker">Joueurs et compétitions</p>
-      <h1>Le tennis, de joueur en joueur, de tournoi en tournoi</h1>
+  <section class="pl">
+    <div class="pl-eyebrow" v-reveal><i></i>JOUEURS ET COMPÉTITIONS</div>
+    <h1 class="pl-title" v-reveal="60">Le tennis, de <b>joueur</b> en <b>joueur</b>, de <b>tournoi</b> en <b>tournoi</b></h1>
+
+    <!-- ===== À la une ===== -->
+    <div v-if="!calendarLoaded && !featured" class="pl-sk pl-sk-hero" aria-hidden="true"></div>
+    <RouterLink
+      v-else-if="featured"
+      ref="heroEl"
+      class="pl-hero"
+      :to="{ name: 'tournament-detail', params: { name: featured.name } }"
+      v-reveal="100"
+    >
+      <img ref="heroImg" class="pl-hero-img" :src="featured.img" alt="" fetchpriority="high" @load="$event.target.classList.add('is-loaded')" />
+      <span class="pl-shade" aria-hidden="true"></span>
+      <span class="pl-hero-top">
+        <span class="pl-tag" :class="{ 'pl-tag--lime': featured.status !== 'next' }">
+          <i v-if="featured.status !== 'next'"></i>{{ statusLabel[featured.status] }}
+        </span>
+        <span class="pl-tag pl-tag--glass">{{ surfaceLabel(featured.surface) }}</span>
+      </span>
+      <span class="pl-hero-body">
+        <span class="pl-meta"><b>{{ featured.dates }}</b><template v-if="featured.place"> · {{ featured.place }}</template></span>
+        <span class="pl-hero-name">{{ featured.name }}</span>
+        <span v-if="featured.count" class="pl-hero-sub">{{ featured.count }} match{{ featured.count > 1 ? 's' : '' }} à analyser sur Tennly</span>
+        <span class="pl-pill"><img class="pl-ball" src="/logo-mark.png" alt="" aria-hidden="true" />VOIR LES MATCHS<span class="pl-pill-arrow" aria-hidden="true">↗</span></span>
+      </span>
+    </RouterLink>
+
+    <!-- ===== Top joueurs ===== -->
+    <div class="pl-sec pl-sec--row" v-reveal>
+      <h2>Top <b>joueurs</b></h2>
+      <div class="pl-tabs" role="tablist" aria-label="Circuit">
+        <button type="button" role="tab" :aria-selected="tourTab === 'atp'" :class="{ on: tourTab === 'atp' }" @click="tourTab = 'atp'">ATP</button>
+        <button type="button" role="tab" :aria-selected="tourTab === 'wta'" :class="{ on: tourTab === 'wta' }" @click="tourTab = 'wta'">WTA</button>
+      </div>
     </div>
-
-    <!-- Cette semaine sur Tennly : vrais tournois ayant des matchs en base -->
-    <section v-if="liveTournaments.length" class="comp-section">
-      <h2>Cette semaine sur Tennly</h2>
-      <div class="comp-row">
-        <RouterLink
-          v-for="t in liveTournaments"
-          :key="t.name"
-          :to="{ name: 'tournament-detail', params: { name: t.name } }"
-          class="comp-card"
-          :style="surfaceCardVars(t.surface)"
-        >
-          <div class="comp-top">
-            <TourBadge v-if="t.tour" :tour="t.tour" />
-            <span v-if="t.isLive" class="comp-live"><i></i>En direct</span>
-          </div>
-          <div class="comp-name">{{ t.name }}</div>
-          <div class="comp-meta">{{ surfaceLabel(t.surface) }} · {{ liveDates(t) }}</div>
-          <div class="comp-foot">{{ t.count }} match{{ t.count > 1 ? 's' : '' }} à analyser <span aria-hidden="true">→</span></div>
-        </RouterLink>
-      </div>
-    </section>
-
-    <!-- Prochaines grandes compétitions -->
-    <section v-if="upcomingCompetitions.length" class="comp-section">
-      <h2>Prochaines compétitions</h2>
-      <p class="comp-sub">Les grands rendez-vous à venir, dans l'ordre du calendrier.</p>
-      <div class="comp-row">
-        <article
-          v-for="c in upcomingCompetitions"
-          :key="c.name"
-          class="comp-card comp-card--calendar"
-          :class="{ 'has-img': c.hasImg }"
-          :style="c.vars"
-        >
-          <div class="comp-top">
-            <span class="comp-logo"><img :src="c.logo" :alt="c.name" loading="lazy" /></span>
-            <span v-if="c.tag" class="comp-tag">{{ c.tag }}</span>
-          </div>
-          <div class="comp-name">{{ c.name }}</div>
-          <div class="comp-meta">{{ c.place }} · {{ surfaceLabel(c.surface) }}</div>
-          <div class="comp-date">{{ c.label }}</div>
-        </article>
-      </div>
-    </section>
-
-    <!-- Les compétitions de référence -->
-    <section class="comp-section">
-      <h2>Les plus grandes compétitions de tennis</h2>
-      <p class="comp-sub">Grands Chelems, Masters de fin de saison et Masters 1000 : les tournois qui font l'histoire du tennis.</p>
-      <div class="flagship-grid">
-        <article
-          v-for="c in FLAGSHIPS"
-          :key="c.name"
-          class="flagship"
-          :class="{ 'has-img': c.hasImg }"
-          :style="c.vars"
-        >
-          <span class="comp-logo comp-logo--lg"><img :src="c.logo" :alt="c.name" loading="lazy" /></span>
-          <div class="flagship-body">
-            <div class="comp-name">{{ c.name }}</div>
-            <div class="comp-meta">{{ c.place }} · {{ surfaceLabel(c.surface) }}</div>
-            <p class="flagship-text">{{ c.text }}</p>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <div class="header">
-      <h2 class="players-title">Joueurs suivis</h2>
-      <p class="sub">Classement Elo interne, toutes surfaces confondues. Clique un joueur pour sa fiche complète.</p>
-      <input v-model="searchQuery" type="search" class="search-input" placeholder="Rechercher un joueur…" />
+    <div v-if="loading" class="pl-rail" aria-hidden="true">
+      <div v-for="n in 3" :key="n" class="pl-sk pl-sk-player"></div>
     </div>
-
-    <div v-if="loading" class="state">Chargement…</div>
-    <div v-else-if="error" class="state error">Impossible de charger la liste des joueurs.</div>
-    <div v-else-if="!filteredPlayers.length" class="state">Aucun joueur ne correspond à cette recherche.</div>
-
-    <div v-else class="player-grid">
+    <div v-else-if="topPlayers.length" class="pl-rail">
       <RouterLink
-        v-for="p in filteredPlayers"
+        v-for="(p, i) in topPlayers"
         :key="p.id"
+        class="pl-player"
         :to="{ name: 'player-profile', params: { id: p.id } }"
-        class="player-row"
+        v-reveal="i * 60"
       >
-        <div class="avatar" :style="!showPhoto(p) ? avatarGradient(p.fullName) : null">
-          <img v-if="showPhoto(p)" :src="p.photoUrl" class="avatar-photo" alt="" loading="lazy" @error="onPhotoError(p.id)" />
-          <span v-else class="avatar-initials">{{ initials(p.fullName) }}</span>
-          <img
-            v-if="flagUrl(p.countryCode)"
-            :src="flagUrl(p.countryCode)"
-            class="avatar-flag"
-            alt=""
-            loading="lazy"
-            @error="$event.target.style.display = 'none'"
-          />
-        </div>
-        <div class="info">
-          <div class="name-row">
-            <span class="name">{{ p.fullName }}</span>
-            <TourBadge :tour="p.tour" class="tour-badge" />
-          </div>
-          <div class="meta">
-            {{ p.atpWtaRank ? `N°${p.atpWtaRank} mondial` : 'Non classé' }}
-            <span v-if="handLabel(p.dominantHand)"> · {{ handLabel(p.dominantHand) }}</span>
-          </div>
-        </div>
-        <div class="elo">
-          <span class="elo-value">{{ Math.round(p.eloOverall) }}</span>
-          <span class="elo-label">Elo</span>
-        </div>
+        <img v-if="showPhoto(p)" class="pl-img is-portrait" :src="p.photoUrl" alt="" loading="lazy" @load="$event.target.classList.add('is-loaded')" @error="onPhotoError(p.id)" />
+        <span v-else class="pl-initials" :style="avatarGradient(p.fullName)">{{ initials(p.fullName) }}</span>
+        <span class="pl-shade pl-shade--card" aria-hidden="true"></span>
+        <span class="pl-rank">{{ p.atpWtaRank ? `N°${p.atpWtaRank}` : '—' }}</span>
+        <img v-if="flagUrl(p.countryCode)" class="pl-flag" :src="flagUrl(p.countryCode)" alt="" loading="lazy" @error="$event.target.style.display = 'none'" />
+        <span class="pl-player-body">
+          <span class="pl-player-name">{{ p.fullName }}</span>
+          <span class="pl-player-meta"><b>{{ Math.round(p.eloOverall) }}</b> Elo · {{ p.atpWtaRank ? `N°${p.atpWtaRank} mondial` : 'Non classé' }}</span>
+        </span>
       </RouterLink>
     </div>
-  </div>
+
+    <!-- ===== Cette semaine sur Tennly ===== -->
+    <template v-if="weekTournaments.length">
+      <div class="pl-sec" v-reveal>
+        <h2>Cette semaine <b>sur Tennly</b></h2>
+      </div>
+      <div class="pl-rail">
+        <RouterLink
+          v-for="(t, i) in weekTournaments"
+          :key="t.name"
+          class="pl-comp pl-comp--short"
+          :to="{ name: 'tournament-detail', params: { name: t.name } }"
+          v-reveal="i * 60"
+        >
+          <img class="pl-img" :src="t.img" alt="" loading="lazy" @load="$event.target.classList.add('is-loaded')" />
+          <span class="pl-shade pl-shade--card" aria-hidden="true"></span>
+          <span class="pl-comp-top">
+            <span v-if="t.isLive" class="pl-tag pl-tag--lime"><i></i>En direct</span>
+            <span v-else class="pl-tag pl-tag--glass">{{ liveDates(t) }}</span>
+          </span>
+          <span class="pl-comp-body">
+            <span class="pl-comp-name">{{ t.name }}</span>
+            <span class="pl-comp-meta">{{ surfaceLabel(normSurface(t.surface)) }} · {{ t.count }} match{{ t.count > 1 ? 's' : '' }} à analyser →</span>
+          </span>
+        </RouterLink>
+      </div>
+    </template>
+
+    <!-- ===== Prochaines compétitions ===== -->
+    <template v-if="nextCompetitions.length">
+      <div class="pl-sec" v-reveal>
+        <h2>Prochaines <b>compétitions</b></h2>
+      </div>
+      <div class="pl-rail">
+        <RouterLink
+          v-for="(c, i) in nextCompetitions"
+          :key="c.name + c.start"
+          class="pl-comp"
+          :to="{ name: 'tournament-detail', params: { name: c.name } }"
+          v-reveal="i * 60"
+        >
+          <img class="pl-img" :src="c.img" alt="" loading="lazy" @load="$event.target.classList.add('is-loaded')" />
+          <span class="pl-shade pl-shade--card" aria-hidden="true"></span>
+          <span class="pl-comp-top">
+            <span class="pl-logo"><img :src="c.logo" alt="" loading="lazy" /></span>
+            <span v-if="c.ongoing" class="pl-tag pl-tag--lime"><i></i>En cours</span>
+            <span v-else-if="c.tag" class="pl-tag pl-tag--glass">{{ c.tag }}</span>
+          </span>
+          <span class="pl-comp-body">
+            <span class="pl-comp-date">{{ c.label }}</span>
+            <span class="pl-comp-name">{{ c.name }}</span>
+            <span class="pl-comp-meta">{{ [c.place, surfaceLabel(c.surface)].filter(Boolean).join(' · ') }}</span>
+          </span>
+        </RouterLink>
+      </div>
+    </template>
+
+    <!-- ===== Les plus grandes compétitions ===== -->
+    <div class="pl-sec" v-reveal>
+      <h2>Les plus grandes <b>compétitions</b></h2>
+    </div>
+    <div class="pl-flagships">
+      <component
+        :is="c.slug ? RouterLink : 'article'"
+        v-for="(c, i) in FLAGSHIPS"
+        :key="c.name"
+        class="pl-flag-card"
+        :to="c.slug ? { name: 'competition', params: { slug: c.slug } } : undefined"
+        v-reveal="(i % 2) * 70"
+      >
+        <img class="pl-img" :src="c.img" alt="" loading="lazy" @load="$event.target.classList.add('is-loaded')" />
+        <span class="pl-shade pl-shade--card" aria-hidden="true"></span>
+        <span class="pl-logo pl-logo--lg"><img :src="c.logo" alt="" loading="lazy" /></span>
+        <span class="pl-flag-body">
+          <span class="pl-comp-name">{{ c.name }}</span>
+          <span class="pl-comp-meta">{{ c.place }} · {{ surfaceLabel(c.surface) }}</span>
+          <span class="pl-flag-text">{{ c.text }}</span>
+        </span>
+      </component>
+    </div>
+
+    <!-- ===== Tous les joueurs ===== -->
+    <div class="pl-sec" v-reveal>
+      <h2>Tous les <b>joueurs</b></h2>
+      <p>Classement Elo interne, toutes surfaces confondues.</p>
+    </div>
+    <label class="pl-search" v-reveal>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      <input v-model="searchQuery" type="search" placeholder="Rechercher un joueur…" aria-label="Rechercher un joueur" />
+    </label>
+
+    <div v-if="loading" class="pl-list" aria-hidden="true">
+      <div v-for="n in 5" :key="n" class="pl-sk pl-sk-row"></div>
+    </div>
+    <p v-else-if="error" class="pl-state">Impossible de charger la liste des joueurs.</p>
+    <p v-else-if="!filteredPlayers.length" class="pl-state">Aucun joueur ne correspond à « {{ searchQuery.trim() }} ».</p>
+    <div v-else class="pl-list">
+      <RouterLink
+        v-for="(p, i) in visiblePlayers"
+        :key="p.id"
+        class="pl-row"
+        :to="{ name: 'player-profile', params: { id: p.id } }"
+        v-reveal="(i % 6) * 40"
+      >
+        <span class="pl-row-pos">{{ players.indexOf(p) + 1 }}</span>
+        <span class="pl-avatar" :style="!showPhoto(p) ? avatarGradient(p.fullName) : null">
+          <img v-if="showPhoto(p)" :src="p.photoUrl" alt="" loading="lazy" @error="onPhotoError(p.id)" />
+          <span v-else>{{ initials(p.fullName) }}</span>
+          <img v-if="flagUrl(p.countryCode)" class="pl-avatar-flag" :src="flagUrl(p.countryCode)" alt="" loading="lazy" @error="$event.target.style.display = 'none'" />
+        </span>
+        <span class="pl-row-info">
+          <span class="pl-row-name">{{ p.fullName }}</span>
+          <span class="pl-row-meta">{{ (p.tour || 'atp').toUpperCase() }} · {{ p.atpWtaRank ? `N°${p.atpWtaRank} mondial` : 'Non classé' }}</span>
+        </span>
+        <span class="pl-row-elo"><b>{{ Math.round(p.eloOverall) }}</b><small>Elo</small></span>
+      </RouterLink>
+    </div>
+    <button
+      v-if="!loading && !searchQuery.trim() && shown < filteredPlayers.length"
+      type="button"
+      class="pl-more"
+      @click="shown += PAGE"
+    >
+      Voir plus de joueurs
+    </button>
+  </section>
 </template>
 
 <style scoped>
-.player-list-page {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 40px 20px 80px;
-}
-.header {
-  max-width: 880px;
-  margin: 56px auto 0;
-}
-.player-grid,
-.state {
-  max-width: 880px;
-  margin-left: auto;
-  margin-right: auto;
-}
-.header .players-title {
-  font-size: 28px;
-  font-weight: 700;
-  margin: 0 0 6px;
-}
-
-/* ===================== Compétitions ===================== */
-.page-head {
-  margin-bottom: 36px;
-}
-.kicker {
-  margin: 0 0 10px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+/* Palette Tennly : bleu nuit #07152D, blanc, vert fluo #B6FF27, gris acier
+   #8290A8. Thème clair ici, thème bleu nuit (html.theme-night) en fin. */
+.pl {
+  --lime: #b6ff27;
+  --navy: #07152d;
+  --steel: #8290a8;
+  padding: 18px 0 40px;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
   color: var(--ink);
 }
-.page-head h1 {
-  margin: 0;
-  max-width: 22ch;
-  font-size: clamp(28px, 5vw, 44px);
-  line-height: 1.08;
+.pl-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--steel);
+}
+.pl-eyebrow i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.25);
+}
+.pl-title {
+  max-width: 14em;
+  margin: 0 4px 22px;
+  font-size: clamp(28px, 7.6vw, 52px);
+  font-weight: 400;
+  line-height: 1.12;
   letter-spacing: -0.02em;
-}
-.comp-section {
-  margin-top: 40px;
-}
-.comp-section h2 {
-  margin: 0 0 6px;
-  font-size: 22px;
-  letter-spacing: -0.01em;
-}
-.comp-sub {
-  margin: 0 0 18px;
   color: var(--grey);
-  font-size: 14.5px;
 }
-.comp-row {
-  display: flex;
-  gap: 14px;
-  margin-top: 16px;
-  padding: 4px 2px 14px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
+.pl-title b {
+  font-weight: 800;
+  color: var(--ink);
 }
-.comp-sub + .comp-row {
-  margin-top: 0;
+
+/* ---- Images communes ---- */
+.pl-img,
+.pl-hero-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.comp-card {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  flex: 0 0 min(270px, 78vw);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-height: 190px;
-  padding: 18px 20px;
-  border-radius: 20px;
-  color: #fff;
-  scroll-snap-align: start;
-  background:
-    radial-gradient(130% 160% at 105% -10%, var(--surface-glow) 0%, transparent 55%),
-    linear-gradient(135deg, var(--surface-from), var(--surface-to));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
-  transition:
-    transform 0.4s var(--ease-premium, ease),
-    box-shadow 0.4s var(--ease-premium, ease);
+.pl-img.is-loaded,
+.pl-hero-img.is-loaded {
+  opacity: 1;
 }
-.comp-card::after {
-  content: '';
+.pl-img.is-portrait {
+  object-position: 50% 18%;
+}
+.pl-shade {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  opacity: 0.07;
-  background-image: repeating-linear-gradient(115deg, #fff 0 1.5px, transparent 1.5px 26px);
+  background: linear-gradient(180deg, rgba(7, 21, 45, 0.15) 0%, rgba(7, 21, 45, 0) 30%, rgba(7, 21, 45, 0.78) 64%, #07152d 100%);
+  pointer-events: none;
 }
-.comp-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 22px 44px -14px var(--surface-shadow);
+.pl-shade--card {
+  background: linear-gradient(180deg, rgba(7, 21, 45, 0.25) 0%, rgba(7, 21, 45, 0) 32%, rgba(7, 21, 45, 0.92) 100%);
 }
-.comp-card.has-img,
-.flagship.has-img {
-  background:
-    linear-gradient(180deg, rgba(3, 15, 35, 0.35) 0%, rgba(3, 15, 35, 0.88) 100%),
-    var(--comp-img) center / cover,
-    linear-gradient(135deg, var(--surface-from), var(--surface-to));
+
+/* ---- Étiquettes ---- */
+.pl-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(7, 21, 45, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
-.comp-top {
+.pl-tag i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pl-tag--lime {
+  border: 0;
+  background: var(--lime);
+  color: var(--navy);
+}
+.pl-meta {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+}
+.pl-meta b {
+  color: var(--lime);
+}
+
+/* ---- À la une ---- */
+.pl-hero {
+  position: relative;
+  display: block;
+  height: 500px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 28px;
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 30px 60px -30px rgba(7, 21, 45, 0.6);
+}
+.pl-hero-img {
+  position: absolute;
+  inset: -40px 0;
+  height: calc(100% + 80px);
+  transform: scale(1.1);
+  will-change: transform;
+  transition: opacity 0.6s ease;
+}
+.pl-hero-top {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+}
+.pl-hero-body {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+}
+.pl-hero-name {
+  display: block;
+  margin-bottom: 6px;
+  font-size: clamp(30px, 8.4vw, 46px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.pl-hero-sub {
+  display: block;
+  margin-bottom: 18px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.74);
+}
+.pl-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 54px;
+  margin-top: 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.pl-hero-sub + .pl-pill {
+  margin-top: 0;
+}
+.pl-ball {
+  position: absolute;
+  left: 8px;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pl-pill-arrow {
+  position: absolute;
+  right: 22px;
+  font-size: 18px;
+}
+.pl-hero:hover .pl-ball {
+  transform: rotate(200deg);
+}
+.pl-hero:active .pl-pill {
+  transform: scale(0.98);
+}
+
+/* ---- Titres de section ---- */
+.pl-sec {
+  margin: 34px 4px 14px;
+}
+.pl-sec h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--grey);
+}
+.pl-sec h2 b {
+  font-weight: 800;
+  color: var(--ink);
+}
+.pl-sec p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--grey);
+}
+.pl-sec--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pl-tabs {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pl-tabs button {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--grey);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.pl-tabs button.on {
+  background: var(--navy);
+  color: #fff;
+}
+
+/* ---- Carrousels ---- */
+.pl-rail {
+  display: flex;
+  gap: 12px;
+  margin: 0 calc(-1 * var(--page-gutter));
+  padding: 4px var(--page-gutter) 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--page-gutter);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.pl-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Carte joueur (portrait) */
+.pl-player {
+  position: relative;
+  flex: none;
+  width: 180px;
+  height: 250px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 22px;
+  background: var(--navy);
+  color: #fff;
+  scroll-snap-align: start;
+}
+.pl-initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.92);
+}
+.pl-rank {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 800;
+}
+.pl-flag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+.pl-player-body {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+}
+.pl-player-name {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.pl-player-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.pl-player-meta b {
+  color: var(--lime);
+}
+
+/* Carte compétition */
+.pl-comp {
+  position: relative;
+  flex: none;
+  width: 250px;
+  height: 300px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 22px;
+  background: var(--navy);
+  color: #fff;
+  scroll-snap-align: start;
+}
+.pl-comp--short {
+  height: 220px;
+}
+.pl-comp-top {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: auto;
 }
-.comp-name {
-  margin-top: 22px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-.comp-meta {
-  font-size: 13px;
-  opacity: 0.8;
-}
-.comp-date {
-  margin-top: 8px;
-  align-self: flex-start;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 12.5px;
-  font-weight: 700;
-}
-.comp-foot {
-  margin-top: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--lime);
-}
-.comp-tag {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.comp-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  font-weight: 700;
-}
-.comp-live i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--red);
-  animation: compPulse 1.6s ease-in-out infinite;
-}
-@keyframes compPulse {
-  50% {
-    opacity: 0.4;
-  }
-}
-.comp-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.pl-logo {
+  display: grid;
+  place-items: center;
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
 }
-.comp-logo img {
+.pl-logo img {
   width: 70%;
   height: 70%;
   object-fit: contain;
 }
-.comp-logo--lg {
-  width: 64px;
-  height: 64px;
-  flex: none;
-}
-
-.flagship-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-.flagship {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-height: 150px;
-  padding: 22px;
-  border-radius: 22px;
-  color: #fff;
-  background:
-    radial-gradient(130% 160% at 105% -10%, var(--surface-glow) 0%, transparent 55%),
-    linear-gradient(135deg, var(--surface-from), var(--surface-to));
-}
-.flagship .comp-name {
-  margin-top: 0;
-}
-.flagship-text {
-  margin: 8px 0 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-  opacity: 0.88;
-}
-@media (min-width: 760px) {
-  .flagship-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1020px) {
-  /* Sur grand écran, les cartes de compétitions se rangent en grille (pas de défilement latéral). */
-  .comp-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    overflow: visible;
-  }
-  .comp-card {
-    flex: none;
-  }
-  .flagship-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .flagship {
-    flex-direction: column;
-    align-items: flex-start;
-    min-height: 230px;
-    justify-content: flex-end;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .comp-card,
-  .comp-live i {
-    transition: none;
-    animation: none;
-  }
-}
-.header .sub {
-  color: var(--grey);
-  font-size: 14.5px;
-  margin: 0 0 18px;
-}
-.search-input {
-  width: 100%;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  font-size: 14.5px;
-  background: var(--card);
-}
-.search-input:focus {
-  outline: 2px solid var(--blue);
-}
-
-.state {
-  text-align: center;
-  color: var(--grey);
-  padding: 60px 0;
-  font-size: 14.5px;
-}
-.state.error {
-  color: var(--red);
-}
-
-.player-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 24px;
-}
-.player-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
-  background: var(--card);
-  border-radius: var(--radius-card);
-  transition: transform 0.15s var(--ease-premium, ease);
-}
-.player-row:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-soft);
-}
-
-.avatar {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-.avatar-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.avatar-initials {
-  color: #fff;
-  font-weight: 700;
-  font-size: 15px;
-}
-.avatar-flag {
+.pl-logo--lg {
   position: absolute;
-  bottom: -2px;
-  right: -2px;
+  top: 16px;
+  left: 16px;
+  width: 54px;
+  height: 54px;
+}
+.pl-comp-body {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+}
+.pl-comp-date {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lime);
+}
+.pl-comp-name {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.pl-comp-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* Grandes compétitions */
+.pl-flagships {
+  display: grid;
+  gap: 12px;
+}
+.pl-flag-card {
+  position: relative;
+  display: block;
+  height: 240px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 24px;
+  background: var(--navy);
+  color: #fff;
+}
+.pl-flag-body {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 16px;
+}
+.pl-flag-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.78);
+}
+.pl-player:hover .pl-img.is-loaded,
+.pl-player:active .pl-img.is-loaded,
+.pl-comp:hover .pl-img.is-loaded,
+.pl-comp:active .pl-img.is-loaded,
+.pl-flag-card:hover .pl-img.is-loaded,
+.pl-flag-card:active .pl-img.is-loaded {
+  transform: scale(1.06);
+}
+
+/* ---- Recherche + liste ---- */
+.pl-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  margin: 0 0 14px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pl-search svg {
+  flex: none;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
-  border: 2px solid var(--card);
+  fill: none;
+  stroke: var(--steel);
+  stroke-width: 2;
+  stroke-linecap: round;
 }
-
-.info {
+.pl-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.pl-list {
+  display: grid;
+  gap: 8px;
+}
+.pl-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 2px 16px rgba(7, 21, 45, 0.05);
+  transition: transform 0.2s ease;
+}
+.pl-row:active {
+  transform: scale(0.985);
+}
+.pl-row-pos {
+  width: 22px;
+  flex: none;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--steel);
+}
+.pl-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+.pl-avatar > img:first-child {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.pl-avatar-flag {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px var(--card);
+}
+.pl-row-info {
   flex: 1;
   min-width: 0;
 }
-.name-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.name {
-  font-weight: 600;
-  font-size: 15px;
-  white-space: nowrap;
+.pl-row-name {
+  display: block;
   overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
-.tour-badge {
+.pl-row-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--grey);
+}
+.pl-row-elo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   flex: none;
 }
-.meta {
+.pl-row-elo b {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.pl-row-elo small {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+.pl-more {
+  display: block;
+  margin: 18px auto 0;
+  padding: 13px 26px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pl-state {
+  margin: 10px 4px;
+  padding: 28px 16px;
+  border: 1.5px dashed var(--line);
+  border-radius: 20px;
+  text-align: center;
   color: var(--grey);
-  font-size: 13px;
-  margin-top: 2px;
 }
 
-.elo {
+/* ---- Squelettes ---- */
+.pl-sk {
+  border-radius: 22px;
+  background: linear-gradient(90deg, rgba(7, 21, 45, 0.06), rgba(7, 21, 45, 0.12), rgba(7, 21, 45, 0.06)) 0 0 / 200% 100%;
+  animation: plShimmer 1.4s linear infinite;
+}
+.pl-sk-hero {
+  height: 500px;
+  border-radius: 28px;
+}
+.pl-sk-player {
   flex: none;
-  text-align: right;
+  width: 180px;
+  height: 250px;
 }
-.elo-value {
-  display: block;
-  font-weight: 700;
-  font-size: 16px;
+.pl-sk-row {
+  height: 72px;
+  border-radius: 20px;
 }
-.elo-label {
-  display: block;
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--grey);
+@keyframes plShimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---- Apparition au défilement ---- */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .pl-sk {
+    animation: none;
+  }
+  .pl-img,
+  .pl-hero-img,
+  .pl-ball {
+    transition: none;
+  }
+}
+
+/* ---- Bureau ---- */
+@media (min-width: 900px) {
+  .pl {
+    padding-top: 34px;
+  }
+  .pl-hero,
+  .pl-sk-hero {
+    height: 540px;
+  }
+  .pl-hero-body {
+    left: 40px;
+    bottom: 36px;
+    max-width: 620px;
+  }
+  .pl-pill {
+    max-width: 340px;
+  }
+  .pl-flagships {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pl-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 600px) and (max-width: 899px) {
+  .pl-flagships {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ===== Thème bleu nuit ===== */
+html.theme-night .pl-tabs {
+  background: rgba(130, 144, 168, 0.14);
+  box-shadow: none;
+}
+html.theme-night .pl-tabs button.on {
+  background: #b6ff27;
+  color: #07152d;
+}
+html.theme-night .pl-search {
+  background: rgba(130, 144, 168, 0.14);
+  box-shadow: none;
+}
+html.theme-night .pl-row {
+  background: rgba(130, 144, 168, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+html.theme-night .pl-avatar-flag {
+  box-shadow: 0 0 0 2px #0e2247;
+}
+html.theme-night .pl-more {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+html.theme-night .pl-sk {
+  background: linear-gradient(90deg, #0e2247, #163060, #0e2247) 0 0 / 200% 100%;
+}
+html.theme-night .pl-hero {
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
 }
 </style>
 
-<!-- THEME-NIGHT:AUTO -->
-<style scoped>
-/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
-   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
-   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
-   translucide. Ne pas modifier à la main : relancer le générateur,
-   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
-html.theme-night .comp-card {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+<style>
+/* Fond en dégradé de la page (comme /actualites), via html.is-players posée
+   par la page. Haut et bas (~220/280 px) de la couleur exacte du header et
+   du fond : aucune démarcation. */
+html.is-players body {
+  background:
+    radial-gradient(95% 38% at 100% 30%, rgba(130, 144, 168, 0.5) 0%, rgba(130, 144, 168, 0) 70%),
+    radial-gradient(90% 34% at 0% 55%, rgba(182, 255, 39, 0.32) 0%, rgba(182, 255, 39, 0) 70%),
+    radial-gradient(100% 30% at 90% 72%, rgba(29, 52, 102, 0.3) 0%, rgba(29, 52, 102, 0) 70%),
+    linear-gradient(180deg, #f5f5f7 0, #f5f5f7 220px, #e6edf8 45%, #d9e3f3 calc(100% - 280px), #d9e3f3 100%) #f5f5f7;
+}
+html.is-players.theme-night body {
+  background:
+    radial-gradient(95% 38% at 100% 30%, rgba(130, 144, 168, 0.4) 0%, rgba(130, 144, 168, 0) 70%),
+    radial-gradient(90% 34% at 0% 55%, rgba(182, 255, 39, 0.2) 0%, rgba(182, 255, 39, 0) 70%),
+    radial-gradient(100% 30% at 90% 72%, rgba(79, 124, 204, 0.55) 0%, rgba(79, 124, 204, 0) 70%),
+    linear-gradient(180deg, #07152d 0, #07152d 220px, #12306a 48%, #0d2550 72%, #07152d calc(100% - 280px), #07152d 100%) #07152d;
 }
 </style>
