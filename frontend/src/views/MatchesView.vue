@@ -1339,17 +1339,22 @@ watch(
    son trait bleu ; les autres ne "respirent" plus en continu, elles grossissent
    légèrement quand elles passent au centre de l'écran (classe is-focus posée
    par l'IntersectionObserver du script). transform uniquement : fluide sur iPhone. */
+/* Accentué (19/11/2026) : hors du centre les cartes sont un peu réduites
+   (0.94), au centre elles passent à 1.06 -> écart bien visible sans que la
+   carte touche les bords de l'écran sur iPhone. */
 .ml-item:not(:first-child) :deep(.match-card) {
   animation: none;
+  transform: scale(0.94);
   transition:
-    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .ml-item.is-focus:not(:first-child) :deep(.match-card) {
-  transform: scale(1.04);
+  transform: scale(1.06);
   box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.45);
 }
 @media (prefers-reduced-motion: reduce) {
+  .ml-item:not(:first-child) :deep(.match-card),
   .ml-item.is-focus:not(:first-child) :deep(.match-card) {
     transform: none;
   }
