@@ -46,17 +46,21 @@ function onImageError(id) {
 // particulier ; une source future ajoutée côté backend (voir FEEDS dans
 // ImportTennisNewsCommand) retombe simplement sur le gris par défaut plutôt
 // que de casser l'affichage.
-const SOURCE_THEMES = {
-  "L'Équipe": { dot: 'var(--green)', bg: 'linear-gradient(135deg, var(--green), var(--green2))' },
-  'Le Figaro': { dot: '#0c2685', bg: 'linear-gradient(135deg, #0c2685, #091c45)' },
-  RFI: { dot: 'var(--amber)', bg: 'linear-gradient(135deg, var(--amber), #a85f00)' },
-  'France Info': { dot: 'var(--clay)', bg: 'linear-gradient(135deg, var(--clay), var(--clay2))' },
-  'Le Monde': { dot: '#9aa7b4', bg: 'linear-gradient(135deg, #5d6b78, #2b333b)' },
-  'Le Parisien': { dot: '#2b6fd6', bg: 'linear-gradient(135deg, #2b6fd6, #123a78)' },
-  '20 Minutes': { dot: '#e0483a', bg: 'linear-gradient(135deg, #e0483a, #8f1f17)' },
-  'RMC Sport': { dot: '#e8b923', bg: 'linear-gradient(135deg, #e8b923, #8a6a05)' },
-}
-const DEFAULT_SOURCE_THEME = { dot: 'var(--grey)', bg: 'linear-gradient(135deg, #9a9aa0, #4a4a4d)' }
+// Palette Tennly (19/11/2026) : plus de couleur propre à chaque média
+// (orange, rouge, jaune...) ; toutes les sources utilisent les couleurs
+// Tennly — pastille vert fluo, dégradés bleu nuit / gris acier en alternance
+// pour que les cartes sans image ne soient pas toutes identiques.
+const TENNLY_FALLBACKS = [
+  'linear-gradient(135deg, #07152d, #1d3466)',
+  'linear-gradient(135deg, #1d3466, #8290a8)',
+  'linear-gradient(135deg, #07152d, #2a4a85)',
+  'linear-gradient(135deg, #0c2148, #4a5d80)',
+]
+const SOURCE_THEMES = {}
+;["L'Équipe", 'Le Figaro', 'RFI', 'France Info', 'Le Monde', 'Le Parisien', '20 Minutes', 'RMC Sport'].forEach((name, i) => {
+  SOURCE_THEMES[name] = { dot: '#b6ff27', bg: TENNLY_FALLBACKS[i % TENNLY_FALLBACKS.length] }
+})
+const DEFAULT_SOURCE_THEME = { dot: '#b6ff27', bg: TENNLY_FALLBACKS[0] }
 function sourceTheme(name) {
   return SOURCE_THEMES[name] ?? DEFAULT_SOURCE_THEME
 }
@@ -689,6 +693,95 @@ const vReveal = {
 }
 </style>
 
+<style scoped>
+/* ===== Palette Tennly (19/11/2026) =====
+   La page gardait les anciennes couleurs (halos orange/bleu, titre en
+   dégradé bleu, une couleur par média). Tout passe sur la palette :
+   bleu nuit #07152D, blanc #FFFFFF, vert fluo #B6FF27, gris acier #8290A8.
+   Thème clair ici ; le thème bleu nuit (téléphone en mode sombre) est
+   juste en dessous, préfixé html.theme-night .news pour passer avant le
+   bloc généré automatiquement. */
+.blob-a {
+  background: radial-gradient(circle, rgba(182, 255, 39, 0.55), transparent 70%);
+}
+.blob-b {
+  background: radial-gradient(circle, #8290a8, transparent 70%);
+}
+.blob-c {
+  background: radial-gradient(circle, rgba(29, 52, 102, 0.6), transparent 70%);
+}
+.eyebrow {
+  color: #07152d;
+}
+.eyebrow i {
+  background: #b6ff27;
+  box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.3);
+}
+/* Mot "actualité" : surligné vert fluo (effet marqueur) au lieu du dégradé bleu. */
+.page-head h1 .accent {
+  background: linear-gradient(transparent 58%, #b6ff27 58%, #b6ff27 92%, transparent 92%);
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #07152d;
+  padding: 0 0.06em;
+}
+.source-chip i {
+  background: #b6ff27;
+}
+.news-source-badge {
+  background: rgba(7, 21, 45, 0.88);
+  color: #fff;
+}
+.news-source-badge i {
+  background: #b6ff27;
+}
+.news-read-link {
+  color: #07152d;
+}
+.news-card:hover {
+  border-color: rgba(130, 144, 168, 0.45);
+}
+.retry-btn {
+  background: #07152d;
+  color: #fff;
+}
+.load-more-btn:hover:not(:disabled) {
+  background: #07152d;
+  border-color: #07152d;
+  color: #fff;
+}
+
+/* --- Thème bleu nuit --- */
+html.theme-night .news .eyebrow {
+  color: #8290a8;
+}
+html.theme-night .news .page-head h1 .accent {
+  background: none;
+  color: #b6ff27;
+  padding: 0;
+}
+html.theme-night .news .blob-c {
+  background: radial-gradient(circle, rgba(130, 144, 168, 0.5), transparent 70%);
+}
+html.theme-night .news .news-source-badge {
+  background: rgba(7, 21, 45, 0.88);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+html.theme-night .news .news-read-link {
+  color: #b6ff27;
+}
+html.theme-night .news .news-card:hover {
+  border-color: rgba(182, 255, 39, 0.35);
+}
+html.theme-night .news .retry-btn,
+html.theme-night .news .load-more-btn:hover:not(:disabled) {
+  background: #b6ff27;
+  border-color: #b6ff27;
+  color: #07152d;
+}
+</style>
+
 <!-- THEME-NIGHT:AUTO -->
 <style scoped>
 /* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
@@ -709,5 +802,21 @@ html.theme-night .news-read-link {
 }
 html.theme-night .news-skeleton::after {
   background: linear-gradient(100deg, transparent 30%, rgba(14, 34, 71, 0.55) 50%, transparent 70%);
+}
+html.theme-night .eyebrow {
+  color: #ffffff;
+}
+html.theme-night .news-source-badge {
+  background: rgba(31, 58, 110, 0.88);
+}
+html.theme-night .news-read-link {
+  color: #ffffff;
+}
+html.theme-night .retry-btn {
+  background: #1f3a6e;
+}
+html.theme-night .load-more-btn:hover:not(:disabled) {
+  background: #1f3a6e;
+  border-color: rgba(255, 255, 255, 0.85);
 }
 </style>

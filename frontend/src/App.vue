@@ -40,12 +40,11 @@ watch(
 // Header sombre seulement sur l'accueil (hero bleu nuit) ; clair partout ailleurs (17/11/2026).
 const isDarkPage = computed(() => route.name === 'home')
 
-// Thème bleu nuit / blanc (19/11/2026) : bleu nuit par défaut, bouton
-// lune/soleil dans le header pour passer en blanc (choix mémorisé, voir
-// composables/useTheme.js). Toutes les pages publiques suivent le thème ;
+// Thème bleu nuit / blanc (19/11/2026) : suit le mode sombre / clair du
+// téléphone (voir composables/useTheme.js). Toutes les pages publiques suivent le thème ;
 // l'accueil reste toujours bleu nuit (pas de bouton) et le back-office
 // /admin reste en clair.
-const { theme, toggleTheme } = useTheme()
+const { theme } = useTheme()
 const isThemedPage = computed(() => !!route.name && route.name !== 'home' && !route.path.startsWith('/admin'))
 const isNight = computed(() => isThemedPage.value && theme.value === 'night')
 const isMatchesNight = computed(() => route.name === 'matches' && isNight.value)
@@ -150,26 +149,6 @@ onMounted(() => {
       </div>
       <RouterLink v-else :to="loginTarget" class="cta-mini">Se connecter</RouterLink>
     </div>
-
-    <!-- Bouton thème bleu nuit / blanc (19/11/2026), sur toutes les pages
-         publiques sauf l'accueil (voir isThemedPage). -->
-    <button
-      v-if="isThemedPage"
-      type="button"
-      class="theme-toggle"
-      :aria-label="theme === 'night' ? 'Passer en thème blanc' : 'Passer en thème bleu nuit'"
-      :title="theme === 'night' ? 'Thème blanc' : 'Thème bleu nuit'"
-      @click="toggleTheme"
-    >
-      <!-- En bleu nuit : soleil (= passer en blanc). En blanc : lune. -->
-      <svg v-if="theme === 'night'" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="4.2" />
-        <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
-      </svg>
-      <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" />
-      </svg>
-    </button>
 
     <!-- Bouton hamburger : caché en desktop, seul visible sous 860px (voir
          média-requête). -->
@@ -277,51 +256,6 @@ onMounted(() => {
 .topbar--dark .menu-toggle span {
   background: #fff;
 }
-/* Bouton thème bleu nuit / blanc (19/11/2026). */
-.theme-toggle {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  margin-left: 16px;
-  border: 1px solid rgba(7, 21, 45, 0.12);
-  border-radius: 50%;
-  background: rgba(7, 21, 45, 0.04);
-  color: var(--ink);
-  cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-.theme-toggle:hover {
-  transform: rotate(-12deg);
-}
-.theme-toggle:focus-visible {
-  outline: 2px solid #b6ff27;
-  outline-offset: 2px;
-}
-.theme-toggle svg {
-  width: 19px;
-  height: 19px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.topbar--dark .theme-toggle {
-  border-color: rgba(130, 144, 168, 0.35);
-  background: rgba(130, 144, 168, 0.12);
-  color: #b6ff27;
-}
-@media (max-width: 860px) {
-  /* Mobile : collé au hamburger, à droite (et non au milieu du header). */
-  .theme-toggle {
-    margin-left: auto;
-    margin-right: 6px;
-  }
-}
-
 /* Thème bleu nuit (19/11/2026) : header bleu nuit #07152D, sans trait, pour
    se fondre dans le haut du dégradé de la page. */
 .topbar--night {

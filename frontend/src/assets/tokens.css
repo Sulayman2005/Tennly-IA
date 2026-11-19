@@ -127,8 +127,7 @@ html.is-home body {
 }
 
 /* ===== Thème bleu nuit (19/11/2026) =====
-   Thème par défaut du site (bouton lune/soleil dans le header pour passer
-   en blanc, voir src/composables/useTheme.js). Classe html.theme-night posée
+   Actif quand le téléphone est en mode sombre (voir src/composables/useTheme.js). Classe html.theme-night posée
    par App.vue (et par index.html au premier chargement). Les variables
    ci-dessous basculent toutes les pages d'un coup ; les couleurs écrites en
    dur dans chaque page sont traitées dans leur bloc "THEME-NIGHT:AUTO".

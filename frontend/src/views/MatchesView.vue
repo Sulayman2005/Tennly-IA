@@ -1363,7 +1363,7 @@ watch(
 
 <style>
 /* Page des matchs en thème bleu nuit (19/11/2026) : thème par défaut,
-   désactivable avec le bouton lune/soleil du header (classe
+   quand le téléphone est en mode sombre (classe
    html.is-matches-night posée par App.vue, voir composables/useTheme.js). Non scopé car il dépend d'une classe sur <html> ; tous les
    sélecteurs restent préfixés .ml pour ne toucher aucune autre page.
    Palette Tennly : bleu nuit #07152D, blanc #FFFFFF, vert fluo #B6FF27,
