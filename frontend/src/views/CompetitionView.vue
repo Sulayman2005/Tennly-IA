@@ -382,6 +382,14 @@ function openMatch(m) {
 }
 </style>
 
+<style scoped>
+/* Thème bleu nuit : la page laisse voir le dégradé de <body> au lieu d'un
+   fond uni, pour qu'il n'y ait pas de démarcation avec le footer (19/11/2026). */
+html.theme-night .cp {
+  background: transparent;
+}
+</style>
+
 <!-- THEME-NIGHT:AUTO -->
 <style scoped>
 /* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :

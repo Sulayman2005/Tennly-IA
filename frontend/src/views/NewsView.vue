@@ -1164,13 +1164,13 @@ html.is-news body {
     radial-gradient(95% 38% at 100% 30%, rgba(130, 144, 168, 0.5) 0%, rgba(130, 144, 168, 0) 70%),
     radial-gradient(90% 34% at 0% 55%, rgba(182, 255, 39, 0.32) 0%, rgba(182, 255, 39, 0) 70%),
     radial-gradient(100% 36% at 90% 85%, rgba(29, 52, 102, 0.3) 0%, rgba(29, 52, 102, 0) 70%),
-    linear-gradient(180deg, #f5f5f7 0, #f5f5f7 220px, #e6edf8 45%, #d9e3f3 100%) #f5f5f7;
+    linear-gradient(180deg, #f5f5f7 0, #f5f5f7 220px, #e6edf8 45%, #d9e3f3 calc(100% - 280px), #d9e3f3 100%) #f5f5f7;
 }
 html.is-news.theme-night body {
   background:
     radial-gradient(95% 38% at 100% 30%, rgba(130, 144, 168, 0.4) 0%, rgba(130, 144, 168, 0) 70%),
     radial-gradient(90% 34% at 0% 55%, rgba(182, 255, 39, 0.2) 0%, rgba(182, 255, 39, 0) 70%),
-    radial-gradient(100% 36% at 90% 85%, rgba(79, 124, 204, 0.55) 0%, rgba(79, 124, 204, 0) 70%),
-    linear-gradient(180deg, #07152d 0, #07152d 220px, #12306a 48%, #0d2550 78%, #07152d 100%) #07152d;
+    radial-gradient(100% 30% at 90% 72%, rgba(79, 124, 204, 0.55) 0%, rgba(79, 124, 204, 0) 70%),
+    linear-gradient(180deg, #07152d 0, #07152d 220px, #12306a 48%, #0d2550 72%, #07152d calc(100% - 280px), #07152d 100%) #07152d;
 }
 </style>

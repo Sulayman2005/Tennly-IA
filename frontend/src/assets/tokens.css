@@ -157,12 +157,14 @@ html.theme-night {
 /* Fond en dégradé bleu nuit : les ~220 premiers pixels restent #07152D pur
    (même couleur que le header et la barre Safari -> aucune démarcation),
    puis halos gris acier et une lueur vert fluo très légère. */
+/* 19/11/2026 : le bas (~280 px, zone du footer) est aussi #07152D pur, sans
+   halo : aucune démarcation avec le footer, même sur les pages qui ont
+   leur propre fond. */
 html.theme-night body {
   background:
     radial-gradient(90% 40% at 15% 40%, rgba(130, 144, 168, 0.14) 0%, rgba(130, 144, 168, 0) 70%),
     radial-gradient(70% 40% at 95% 65%, rgba(182, 255, 39, 0.06) 0%, rgba(182, 255, 39, 0) 70%),
-    radial-gradient(80% 35% at 10% 95%, rgba(130, 144, 168, 0.1) 0%, rgba(130, 144, 168, 0) 70%),
-    linear-gradient(180deg, #07152d 0, #07152d 220px, #0c2148 50%, #0a1c3d 75%, #07152d 100%) #07152d;
+    linear-gradient(180deg, #07152d 0, #07152d 220px, #0c2148 50%, #0a1c3d 75%, #07152d calc(100% - 280px), #07152d 100%) #07152d;
   color: var(--ink);
 }
 /* Bouton principal : vert fluo + texte bleu nuit (lisible sur le fond sombre). */
@@ -180,6 +182,14 @@ html.theme-night .btn-primary:hover:not(:disabled) {
 html.is-matches-night {
   background: #07152d;
   color-scheme: dark;
+}
+
+/* Écran versus plein écran de la fiche match (19/11/2026) : le header est
+   masqué pendant l'intro. Sinon Safari (iOS 26) colore la barre du haut
+   avec le header bleu nuit resté dessous, au lieu du bleu clair de l'écran. */
+html.is-versus .topbar {
+  visibility: hidden;
+  background: #eef3fb !important;
 }
 
 /* Écran versus : fond de page assorti aux extrémités du dégradé (18/11/2026). */
