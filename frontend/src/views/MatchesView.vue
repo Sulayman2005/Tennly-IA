@@ -1464,8 +1464,7 @@ const recentResults = computed(() =>
      respiration (transform, géré par la carte graphique).
    - Agrandissement au centre : seule la taille (transform) est animée,
      plus l'ombre floue.
-   - Chaque carte a sa propre couche graphique (will-change) et les cartes
-     hors de l'écran ne sont pas dessinées (content-visibility). */
+   - Chaque carte a sa propre couche graphique (will-change). */
 .ml-item:first-child :deep(.match-card) {
   animation: mlBreathe 2.2s ease-in-out infinite;
   box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7);
@@ -1477,10 +1476,8 @@ const recentResults = computed(() =>
 .ml-item.is-focus:not(:first-child) :deep(.match-card) {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
 }
-.ml-item:not(:first-child) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 230px;
-}
+/* (19/11/2026) content-visibility retiré : il coupait la carte agrandie au
+   centre de l'écran (coins carrés en haut). */
 @media (prefers-reduced-motion: reduce) {
   .ml-item:first-child :deep(.match-card) {
     animation: none;
