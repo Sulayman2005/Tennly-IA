@@ -556,4 +556,20 @@ main {
   font-size: 22px;
   letter-spacing: -0.01em;
 }
+/* Header opaque (19/11/2026) — corrige la barre Safari qui passait du bleu
+   au blanc "sans raison". Sur iOS 26, Safari colore la barre du haut
+   d'après le header collant : avec un fond semi-transparent (85 % + flou),
+   il voyait le contenu qui défile dessous et changeait de couleur ; la
+   transition de couleur lui faisait aussi capter une couleur intermédiaire
+   en changeant de page. Fond plein, sans flou ni transition = couleur stable. */
+.topbar {
+  background: #f5f5f7;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: none;
+}
+.topbar--dark,
+.topbar--night {
+  background: #07152d;
+}
 </style>
