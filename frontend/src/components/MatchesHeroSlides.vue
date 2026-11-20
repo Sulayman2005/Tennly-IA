@@ -32,6 +32,19 @@ const allPlayers = ref([])
 // les joueurs servent encore à trouver une photo pour l'actu.)
 const slides = computed(() => [news.value[0], COURT, comps.value[0]].filter(Boolean))
 
+// Photo de joueur (20/11/2026) : les photos sont verticales et la carte est
+// large -> recadrées, on ne voyait qu'une main. On montre donc le joueur
+// ENTIER : détouré (même fichier que l'écran versus, make_player_cutouts.py)
+// devant un stade, sinon la photo complète sur un fond flou d'elle-même.
+const cutFailed = ref({})
+function cutoutUrl(s) {
+  const v = String(s.img ?? '').split('?')[1]
+  return `/uploads/players/cutout/${s.playerId}.webp${v ? '?' + v : ''}`
+}
+function onCutError(s) {
+  cutFailed.value = { ...cutFailed.value, [s.key]: true }
+}
+
 const current = ref(0)
 // Images chargées au fur et à mesure : la diapositive affichée et la suivante.
 const loaded = ref(new Set([0, 1]))
@@ -129,7 +142,7 @@ function slideOf(a, p, forcePlayerPhoto) {
   const img = forcePlayerPhoto ? p.photoUrl : (a.ownImage ?? p?.photoUrl ?? null)
   const player = p ? { id: p.id, last: p.fullName.trim().split(/\s+/).pop() } : null
   return img
-    ? { key: `n${a.id}`, type: 'news', img, portrait: img !== a.ownImage, title: a.title, source: a.sourceName, url: a.sourceUrl, player }
+    ? { key: `n${a.id}`, type: 'news', img, portrait: img !== a.ownImage, playerId: img !== a.ownImage ? p?.id : null, bg: '/images/versus-stade.webp', title: a.title, source: a.sourceName, url: a.sourceUrl, player }
     : null
 }
 // 20/11/2026 : l'actu mise en avant parle d'une STAR (top 20 ATP ou WTA,
@@ -177,7 +190,7 @@ function dedupeCompStar() {
   const newsId = news.value[0]?.player?.id
   if (!c?.stars?.length || !newsId) return
   const s = c.stars.find((p) => p.id !== newsId)
-  comps.value = [{ ...c, img: s?.photoUrl ?? c.fallbackImg, portrait: !!s }]
+  comps.value = [{ ...c, img: s?.photoUrl ?? c.fallbackImg, portrait: !!s, playerId: s?.id ?? null }]
 }
 function buildNews() {
   const star = pickStarArticle()
@@ -247,6 +260,8 @@ async function loadComps() {
       .map((r) => ({
         stars,
         fallbackImg: premiumImage(r),
+        bg: premiumImage(r),
+        playerId: star?.id ?? null,
         portrait: !!star,
         key: `c${r.id ?? r.name}`,
         type: 'comp',
@@ -381,10 +396,18 @@ function releaseUi() {
         :class="{ on: i === current }"
         :aria-hidden="i !== current"
       >
+        <template v-if="loaded.has(i) && s.portrait && s.playerId && !cutFailed[s.key]">
+          <img class="hs-img hs-img--stage" :src="s.bg" alt="" />
+          <img class="hs-cut" :src="cutoutUrl(s)" alt="" :fetchpriority="i === 0 ? 'high' : 'low'" @error="onCutError(s)" />
+        </template>
+        <template v-else-if="loaded.has(i) && s.portrait">
+          <img class="hs-img hs-img--blur" :src="s.img" alt="" />
+          <img class="hs-fit" :src="s.img" alt="" @error="$event.target.style.visibility = 'hidden'" />
+        </template>
         <img
-          v-if="loaded.has(i)"
+          v-else-if="loaded.has(i)"
           class="hs-img"
-          :data-type="s.portrait ? 'portrait' : s.type"
+          :data-type="s.type"
           :src="s.img"
           alt=""
           :fetchpriority="i === 0 ? 'high' : 'low'"
@@ -473,6 +496,42 @@ function releaseUi() {
 .hs-img[data-type='comp'] {
   filter: saturate(1.08) contrast(1.04);
 }
+/* Joueur détouré devant le stade (assombri). */
+.hs-img--stage {
+  filter: brightness(0.55) saturate(1.1);
+}
+.hs-cut {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 94%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
+  animation: hsCutIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes hsCutIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+/* Sans détourage : photo entière, sur un fond flou d'elle-même. */
+.hs-img--blur {
+  filter: blur(18px) brightness(0.55);
+  transform: scale(1.2);
+}
+.hs-slide.on .hs-img--blur {
+  animation: none;
+}
+.hs-fit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 /* Ken Burns : zoom lent sur la photo affichée. */
 .hs-slide.on .hs-img {
   animation: hsZoom 7s ease-out forwards;
@@ -631,6 +690,7 @@ function releaseUi() {
     transition: none;
   }
   .hs-slide.on .hs-img,
+  .hs-cut,
   .hs-in,
   .hs-pill i.live {
     animation: none;
