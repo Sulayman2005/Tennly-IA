@@ -42,9 +42,11 @@ async function loadMatches({ silent = false } = {}) {
     // (il y a 3 jours, minuit) et plus seulement à partir de maintenant : un
     // match d'aujourd'hui dont l'heure est passée mais dont le résultat n'est
     // pas encore importé restait sinon invisible (ni "à venir", ni "terminé").
-    const since = new Date()
-    since.setHours(0, 0, 0, 0)
-    since.setDate(since.getDate() - 3)
+    // 20/11/2026 : seulement les matchs prévus à partir d'il y a 6 h. Avant,
+    // on remontait 3 jours en arrière : un match passé dont le résultat
+    // n'était pas encore importé restait affiché « À venir » avec une date
+    // dépassée.
+    const since = new Date(Date.now() - 6 * 3600 * 1000)
     const nowIso = since.toISOString()
     const [liveData, upcoming, finishedData] = await Promise.all([
       api.get('/api/tennis_matches?status=live&order[scheduledAt]=asc&itemsPerPage=50'),
@@ -1628,6 +1630,11 @@ html.is-matches-night .ml-item.is-focus:not(:first-child) .match-card {
 <style scoped>
 /* Bouton « Filtrer » (20/11/2026) : icône + texte, les filtres à sa droite
    n'apparaissent qu'au clic. */
+/* Cartes un peu moins grandes (20/11/2026). */
+.ml-item :deep(.match-card) {
+  min-height: 160px;
+  padding: 18px 20px;
+}
 .ml-chip--icon.ml-chip--filter {
   display: inline-flex;
   align-items: center;

@@ -222,11 +222,11 @@ onUnmounted(() => observer?.disconnect())
 }
 .me-item :deep(.match-card) {
   box-sizing: border-box;
-  min-height: 200px;
+  min-height: 160px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 26px;
+  padding: 18px 20px;
   border-radius: 24px;
   transform: scale(0.94);
   will-change: transform;
