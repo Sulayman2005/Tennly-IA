@@ -93,7 +93,9 @@ const versusH2H = computed(() => {
 // retombe sur la photo normale (18/11/2026).
 const cutoutMissing = ref({})
 function versusPhoto(p) {
-  return cutoutMissing.value[p.id] ? p.photoUrl : `/uploads/players/cutout/${p.id}.webp`
+  // ?v= repris de photoUrl : quand la photo change, le détourage aussi (cache).
+  const v = (p.photoUrl ?? '').split('?')[1]
+  return cutoutMissing.value[p.id] ? p.photoUrl : `/uploads/players/cutout/${p.id}.webp${v ? '?' + v : ''}`
 }
 function onCutoutError(p) {
   if (!cutoutMissing.value[p.id]) cutoutMissing.value = { ...cutoutMissing.value, [p.id]: true }
