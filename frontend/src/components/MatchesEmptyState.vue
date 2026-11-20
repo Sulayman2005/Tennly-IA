@@ -6,7 +6,7 @@ import MatchCard from '@/components/MatchCard.vue'
 
 /**
  * État vide du tableau des matchs (19/11/2026, sur demande) : au lieu d'une
- * simple phrase, un bloc explicatif + du contenu RÉEL pour ne jamais laisser
+ * simple phrase, du contenu RÉEL (derniers matchs, prochains tournois) pour ne jamais laisser
  * la page vide (derniers résultats, prochains tournois).
  *
  * Données : les derniers résultats viennent des matchs déjà chargés par
@@ -25,21 +25,29 @@ const props = defineProps({
 })
 const emit = defineEmits(['go-day', 'all-dates', 'clear-search', 'clear-filters', 'credit-off', 'open'])
 
-const head = computed(() => {
+/* 20/11/2026 : plus de grand bloc « Pas de match ce jour-là ». Pour un jour
+   sans match, la page montre directement « Derniers matchs ». Pour une
+   recherche, des filtres ou le filtre Crédit, une ligne discrète explique
+   pourquoi la liste est vide, avec son bouton. */
+const note = computed(() => {
   switch (props.reason) {
-    case 'credit':
-      return { light: 'Les matchs à', bold: 'crédit', end: 'arrivent bientôt', sub: 'En attendant, toutes les analyses restent accessibles depuis le tableau.' }
     case 'search':
-      return { light: 'Aucun match pour', bold: `« ${props.query.trim()} »`, end: '', sub: 'Vérifie l’orthographe ou cherche un autre joueur ou tournoi.' }
+      return { text: `Aucun match pour « ${props.query.trim()} ».`, cta: 'Effacer la recherche', event: 'clear-search' }
     case 'filters':
-      return { light: 'Aucun match avec', bold: 'ces filtres', end: '', sub: 'Retire un filtre pour voir plus de matchs.' }
+      return { text: 'Aucun match avec ces filtres.', cta: 'Retirer les filtres', event: 'clear-filters' }
+    case 'credit':
+      return { text: 'Les matchs à crédit arrivent bientôt.', cta: 'Voir tous les matchs', event: 'credit-off' }
     default:
-      return { light: 'Pas de match', bold: 'ce jour-là', end: '', sub: props.dayLabel ? `Aucun match n’est prévu le ${props.dayLabel}.` : 'Aucun match n’est prévu pour l’instant.' }
+      // Filet de sécurité : jour vide ET rien d'autre à montrer.
+      return tournamentsLoaded.value && !props.recentResults.length && !tournaments.value.length
+        ? { text: 'Aucun match prévu ce jour-là.', cta: 'Voir toutes les dates', event: 'all-dates' }
+        : null
   }
 })
 
 /* ---- Prochains tournois ---- */
 const tournaments = ref([])
+const tournamentsLoaded = ref(false)
 const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 function range(start, end) {
   const a = new Date(start + 'T12:00:00')
@@ -66,6 +74,8 @@ async function loadTournaments() {
       }))
   } catch {
     tournaments.value = []
+  } finally {
+    tournamentsLoaded.value = true
   }
 }
 
@@ -95,34 +105,15 @@ onUnmounted(() => observer?.disconnect())
 
 <template>
   <div class="me">
-    <!-- ===== Bloc principal ===== -->
-    <div class="me-hero">
-      <!-- Balle = le logo Tennly (même fichier que le header), qui rebondit. -->
-      <div class="me-ball" aria-hidden="true">
-        <img class="me-ball-dot" src="/logo-mark.png" alt="" />
-        <span class="me-ball-shadow"></span>
-      </div>
-      <h2 class="me-title">{{ head.light }} <b>{{ head.bold }}</b> {{ head.end }}</h2>
-      <p class="me-sub">{{ head.sub }}</p>
-
-      <div class="me-actions">
-        <template v-if="reason === 'day'">
-          <button v-if="nextDay" type="button" class="me-btn" @click="emit('go-day', nextDay.key)">
-            Voir les matchs de {{ nextDay.label }} <span aria-hidden="true">→</span>
-          </button>
-          <button v-if="!nextDay || showAllDates" type="button" :class="nextDay ? 'me-link' : 'me-btn'" @click="emit('all-dates')">
-            Voir toutes les dates
-          </button>
-        </template>
-        <button v-else-if="reason === 'search'" type="button" class="me-btn" @click="emit('clear-search')">Effacer la recherche</button>
-        <button v-else-if="reason === 'filters'" type="button" class="me-btn" @click="emit('clear-filters')">Retirer les filtres</button>
-        <button v-else-if="reason === 'credit'" type="button" class="me-btn" @click="emit('credit-off')">Voir tous les matchs</button>
-      </div>
+    <!-- ===== Ligne discrète (recherche / filtres / crédit) ===== -->
+    <div v-if="note" class="me-note">
+      <p class="me-note-txt">{{ note.text }}</p>
+      <button type="button" class="me-note-btn" @click="emit(note.event)">{{ note.cta }}</button>
     </div>
 
-    <!-- ===== Derniers résultats ===== -->
+    <!-- ===== Derniers matchs ===== -->
     <section v-if="recentResults.length" class="me-block" style="--d: 1">
-      <h3 class="me-h">Derniers <b>résultats</b></h3>
+      <h3 class="me-h">Derniers <b>matchs</b></h3>
       <div ref="resultsEl" class="me-results">
         <div v-for="(m, i) in recentResults" :key="m.id" class="me-item" :style="{ '--i': i }">
           <MatchCard :match="m" @open="emit('open', m)" />
@@ -161,110 +152,50 @@ onUnmounted(() => observer?.disconnect())
   font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
 }
 
-/* ---- Bloc principal ---- */
-.me-hero {
-  padding: 30px 20px 26px;
-  border-radius: 28px;
-  background: #fff;
-  text-align: center;
-  box-shadow: 0 2px 20px rgba(7, 21, 45, 0.06);
-  animation: meUp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.me-ball {
-  position: relative;
-  width: 64px;
-  height: 78px;
-  margin: 0 auto 14px;
-}
-.me-ball-dot {
-  position: absolute;
-  left: 12px;
-  top: 0;
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 10px rgba(7, 21, 45, 0.25));
-  animation: meBounce 1.3s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-}
-.me-ball-shadow {
-  position: absolute;
-  left: 16px;
-  bottom: 2px;
-  width: 32px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(7, 21, 45, 0.18);
-  animation: meShadow 1.3s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-}
-@keyframes meBounce {
-  0%, 100% { transform: translateY(0) scale(1.06, 0.94); }
-  12% { transform: translateY(-4px) scale(1, 1); }
-  50% { transform: translateY(-30px) rotate(160deg); }
-}
-@keyframes meShadow {
-  0%, 100% { transform: scaleX(1); opacity: 1; }
-  50% { transform: scaleX(0.55); opacity: 0.45; }
-}
-.me-title {
-  margin: 0;
-  font-size: 24px;
-  line-height: 1.15;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  color: #5f6b80;
-  text-wrap: balance;
-}
-.me-title b {
-  font-weight: 800;
-  color: #07152d;
-}
-.me-sub {
-  max-width: 300px;
-  margin: 8px auto 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: #5f6b80;
-}
-.me-actions {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  margin-top: 18px;
-}
-.me-btn {
-  display: inline-flex;
+/* ---- Ligne discrète ---- */
+.me-note {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  height: 46px;
-  padding: 0 22px;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 4px 0;
+  padding: 10px 6px 10px 16px;
+  border-radius: 999px;
+  background: rgba(7, 21, 45, 0.05);
+  animation: meUp 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.me-note-txt {
+  min-width: 0;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: #5f6b80;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.me-note-btn {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: #07152d;
   color: #fff;
   font: inherit;
-  font-size: 14.5px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s ease;
 }
-.me-btn:active { transform: scale(0.97); }
-.me-link {
-  border: 0;
-  background: none;
-  color: #07152d;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: #b6ff27;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
+.me-note-btn:active { transform: scale(0.97); }
 
 /* ---- Blocs de contenu ---- */
 .me-block {
   margin-top: 30px;
+}
+.me > .me-block:first-child { margin-top: 8px; }
+.me-note + .me-block { margin-top: 22px; }
+.me-block {
   animation: meUp 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: calc(var(--d, 0) * 0.08s + 0.1s);
 }
@@ -384,10 +315,8 @@ onUnmounted(() => observer?.disconnect())
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .me-hero,
+  .me-note,
   .me-block,
-  .me-ball-dot,
-  .me-ball-shadow,
   .me-item { animation: none; }
   .me-item :deep(.match-card),
   .me-item.is-focus :deep(.match-card) { transform: none; }
@@ -398,22 +327,18 @@ onUnmounted(() => observer?.disconnect())
 }
 
 /* ===== Thème bleu nuit ===== */
-html.theme-night .me-hero {
-  background: rgba(130, 144, 168, 0.1);
+html.theme-night .me-note {
+  background: rgba(130, 144, 168, 0.12);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
-html.theme-night .me-ball-shadow { background: rgba(0, 0, 0, 0.45); }
+html.theme-night .me-note-txt { color: #9aa6bb; }
+html.theme-night .me-note-btn { background: #b6ff27; color: #07152d; }
 html.theme-night .me-item :deep(.match-card) { box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.22); }
 html.theme-night .me-item.is-focus :deep(.match-card) { box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.35); }
 html.theme-night .me-item:first-child :deep(.match-card) { box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7); }
-html.theme-night .me-title,
 html.theme-night .me-h { color: #9aa6bb; }
-html.theme-night .me-title b,
 html.theme-night .me-h b { color: #fff; }
-html.theme-night .me-sub { color: #9aa6bb; }
-html.theme-night .me-btn { background: #b6ff27; color: #07152d; }
-html.theme-night .me-link,
-html.theme-night html.theme-night html.theme-night .me-tour {
+html.theme-night .me-tour {
   background: linear-gradient(145deg, rgba(130, 144, 168, 0.16), rgba(130, 144, 168, 0.06));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
