@@ -735,10 +735,23 @@ const statusLabel = { live: 'En direct', ongoing: 'En cours', next: 'Prochain to
   margin: 0 calc(-1 * var(--page-gutter));
   padding: 4px var(--page-gutter) 10px;
   overflow-x: auto;
+  /* 20/11/2026 : stabilisation iPhone — le carrousel ne défile QUE à
+     l'horizontale (sinon iOS le laisse rebondir verticalement et les cartes
+     montent/descendent sous le titre), et le rebond de fin reste dans le
+     carrousel au lieu de secouer la page. */
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
   scroll-snap-type: x mandatory;
   scroll-padding: 0 var(--page-gutter);
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+}
+.pl-rail > * {
+  /* Une carte à la fois, sans à-coups pendant le glissé. */
+  scroll-snap-stop: normal;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 .pl-rail::-webkit-scrollbar {
   display: none;
@@ -914,13 +927,14 @@ const statusLabel = { live: 'En direct', ongoing: 'En cours', next: 'Prochain to
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.78);
 }
-.pl-player:hover .pl-img.is-loaded,
-.pl-player:active .pl-img.is-loaded,
-.pl-comp:hover .pl-img.is-loaded,
-.pl-comp:active .pl-img.is-loaded,
-.pl-flag-card:hover .pl-img.is-loaded,
-.pl-flag-card:active .pl-img.is-loaded {
-  transform: scale(1.06);
+/* Zoom photo seulement à la souris : au doigt, il se déclenchait pendant
+   le glissé du carrousel et faisait « trembler » les photos. */
+@media (hover: hover) and (pointer: fine) {
+  .pl-player:hover .pl-img.is-loaded,
+  .pl-comp:hover .pl-img.is-loaded,
+  .pl-flag-card:hover .pl-img.is-loaded {
+    transform: scale(1.06);
+  }
 }
 
 /* ---- Recherche + liste ---- */
