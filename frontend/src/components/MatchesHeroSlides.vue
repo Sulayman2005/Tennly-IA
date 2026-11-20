@@ -166,14 +166,18 @@ function firstPlayerInTitle(title) {
   }
   return best?.p ?? null
 }
+// 20/11/2026 (demande) : photo NORMALE de l'article (sa propre photo, en
+// paysage), et Djokovic en priorité quand un article récent parle de lui.
+const FEATURED = ['djokovic']
 function pickStarArticle() {
-  const isStar = (p) => p?.photoUrl && p.atpWtaRank && p.atpWtaRank <= STAR_RANK
+  const isStar = (p) => p?.atpWtaRank && p.atpWtaRank <= STAR_RANK
   const minDate = Date.now() - STAR_DAYS * 86400000
   const pick = (recentOnly) => {
     let best = null
     for (const a of rawNews.value) {
       const when = new Date(a.publishedAt ?? 0).getTime()
       if (recentOnly && !(when >= minDate)) continue
+      if (!a.ownImage) continue
       const star = firstPlayerInTitle(a.title)
       if (!isStar(star)) continue
       if (!best || star.atpWtaRank < best.star.atpWtaRank || (star.atpWtaRank === best.star.atpWtaRank && when > best.when)) {
@@ -182,21 +186,16 @@ function pickStarArticle() {
     }
     return best
   }
+  const featured = rawNews.value
+    .filter((a) => a.ownImage && FEATURED.some((n) => norm(a.title).includes(n)))
+    .sort((x, y) => new Date(y.publishedAt ?? 0) - new Date(x.publishedAt ?? 0))[0]
+  if (featured) return { a: featured, star: firstPlayerInTitle(featured.title) }
   return pick(true) ?? pick(false)
-}
-// Jamais le même joueur sur l'actu et sur la compétition.
-function dedupeCompStar() {
-  const c = comps.value[0]
-  const newsId = news.value[0]?.player?.id
-  if (!c?.stars?.length || !newsId) return
-  const s = c.stars.find((p) => p.id !== newsId)
-  comps.value = [{ ...c, img: s?.photoUrl ?? c.fallbackImg, portrait: !!s, playerId: s?.id ?? null }]
 }
 function buildNews() {
   const star = pickStarArticle()
   if (star) {
-    news.value = [slideOf(star.a, star.star, true)]
-    dedupeCompStar()
+    news.value = [slideOf(star.a, star.star, false)]
     return
   }
   news.value = rawNews.value
@@ -213,28 +212,6 @@ function premiumImage(r) {
   // Jamais la même photo que la diapositive terrain, ni l'ancienne photo
   // du trophée : à défaut, le stade au coucher de soleil.
   return img === COURT.img ? '/images/hero-dur-coucher-soleil.jpg' : img
-}
-// 20/11/2026 : photo de la compétition = la star la mieux classée qui y
-// JOUE vraiment (matchs de ce tournoi dans notre base, filtre par ville
-// ou par nom). Aucun match connu : photo du Grand Chelem / du stade.
-async function starOfComp(r) {
-  const keys = [String(r.place ?? '').split('·')[0].trim(), r.name].filter((k) => k && k.length >= 4)
-  for (const k of keys) {
-    try {
-      const data = await api.get(`/api/tennis_matches?tournamentName=${encodeURIComponent(k)}&itemsPerPage=60`)
-      const rows = (data['hydra:member'] ?? data['member'] ?? data) || []
-      const ps = rows.flatMap((m) => [m.playerA, m.playerB]).filter((p) => p?.photoUrl && p.atpWtaRank)
-      if (ps.length) {
-        const seen = new Set()
-        return ps
-          .sort((x, y) => x.atpWtaRank - y.atpWtaRank)
-          .filter((p) => !seen.has(p.id) && seen.add(p.id))
-      }
-    } catch {
-      /* on essaie la clé suivante */
-    }
-  }
-  return []
 }
 const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 function range(start, end) {
@@ -254,18 +231,14 @@ async function loadComps() {
       .sort((a, b) => a.startDate.localeCompare(b.startDate))
     // La PROCHAINE compétition (pas encore commencée) ; à défaut, celle en cours.
     const nextOne = valid.find((r) => r.startDate.slice(0, 10) > today) ?? valid[0]
-    const stars = nextOne ? await starOfComp(nextOne) : []
-    const star = stars[0] ?? null
     comps.value = (nextOne ? [nextOne] : [])
       .map((r) => ({
-        stars,
-        fallbackImg: premiumImage(r),
         bg: premiumImage(r),
-        playerId: star?.id ?? null,
-        portrait: !!star,
+        playerId: null,
+        portrait: false,
         key: `c${r.id ?? r.name}`,
         type: 'comp',
-        img: star?.photoUrl ?? premiumImage(r),
+        img: premiumImage(r),
         title: r.name,
         place: r.place,
         surface: SURFACE_LABEL[normSurface(r.surface)] ?? '',
