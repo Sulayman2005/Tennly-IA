@@ -284,7 +284,8 @@ const { creditOnly } = useCreditFilter()
 
 // Panneau de filtres qui glisse depuis le bas (18/11/2026), ouvert par le
 // bouton bleu à côté de "Crédit".
-const filtersOpen = ref(true) // filtres visibles dès l'arrivée (18/11/2026)
+// 20/11/2026 : filtres repliés à l'arrivée, seul le bouton « Filtrer » est visible.
+const filtersOpen = ref(false)
 function resetFilters() {
   gender.value = 'all'
   creditOnly.value = false
@@ -479,13 +480,14 @@ function onHeroTouchEnd(e) {
       <div class="ml-chips" role="tablist" aria-label="Filtrer par tournoi">
         <button
           type="button"
-          class="ml-chip ml-chip--icon"
+          class="ml-chip ml-chip--icon ml-chip--filter"
           :class="{ active: filtersOpen }"
           :aria-label="filtersOpen ? 'Masquer les filtres' : 'Afficher les filtres'"
           :aria-expanded="filtersOpen"
           @click="filtersOpen = !filtersOpen"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
+          <span>Filtrer</span>
         </button>
         <!-- Filtres masqués par défaut (18/11/2026) : le bouton les fait
              apparaître / disparaître en glissant depuis la gauche. -->
@@ -1620,5 +1622,18 @@ html.is-matches-night .ml-item .match-card {
 }
 html.is-matches-night .ml-item.is-focus:not(:first-child) .match-card {
   box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.35);
+}
+</style>
+
+<style scoped>
+/* Bouton « Filtrer » (20/11/2026) : icône + texte, les filtres à sa droite
+   n'apparaissent qu'au clic. */
+.ml-chip--icon.ml-chip--filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 16px 0 13px;
+  font-weight: 700;
 }
 </style>

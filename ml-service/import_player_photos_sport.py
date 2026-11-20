@@ -233,6 +233,8 @@ def score_file(page, name):
     if MULTI_RE.search(f" {t_title} "):
         return None
 
+    # « WMQ23 », « RGQ22 », « MCM23 », « AO26 » : codes de tournoi collés à l'année.
+    sport_text = re.sub(r"(wmq|rgq|mcm|aoq|usq)(\d{2})", r"\1 \2", sport_text)
     hits = [s for s in SPORT_TERMS if has_word(sport_text, s)]
     if not hits or not any(has_word(sport_text, s) for s in STRONG_TERMS):
         return None
