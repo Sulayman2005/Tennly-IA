@@ -1548,11 +1548,11 @@ html.theme-night .ml-welcome {
   z-index: 2;
 }
 .ml-hero--slides .ml-hero-title {
-  margin-top: 96px;
+  margin-top: 108px;
 }
 @media (min-width: 900px) {
   .ml-hero--slides .ml-hero-title {
-    margin-top: 110px;
+    margin-top: 120px;
   }
 }
 </style>

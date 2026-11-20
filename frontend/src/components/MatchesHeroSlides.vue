@@ -2,7 +2,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '@/api/client'
-import { competitionImage } from '@/utils/competitionImages'
+import { competitionImage, normSurface } from '@/utils/competitionImages'
 import { flagUrl } from '@/utils/playerVisuals'
 
 /**
@@ -27,17 +27,10 @@ const comps = ref([])
 const players = ref([])
 const allPlayers = ref([])
 
-const slides = computed(() => {
-  // Ordre : terrain, puis on alterne joueur, actu, compétition.
-  const out = [COURT]
-  const n = Math.max(news.value.length, comps.value.length, players.value.length)
-  for (let i = 0; i < n; i++) {
-    if (players.value[i]) out.push(players.value[i])
-    if (news.value[i]) out.push(news.value[i])
-    if (comps.value[i]) out.push(comps.value[i])
-  }
-  return out
-})
+// 20/11/2026 : 3 diapositives seulement — 1) une actualité, 2) le terrain,
+// 3) la prochaine compétition, en grand. (Les diapos joueurs sont retirées :
+// les joueurs servent encore à trouver une photo pour l'actu.)
+const slides = computed(() => [news.value[0], COURT, comps.value[0]].filter(Boolean))
 
 const current = ref(0)
 // Images chargées au fur et à mesure : la diapositive affichée et la suivante.
@@ -142,6 +135,14 @@ function buildNews() {
     .filter(Boolean)
     .slice(0, 3)
 }
+// Image « premium » de la compétition : photo du Grand Chelem si c'en est un,
+// sinon la photo de surface — jamais la même que la diapositive terrain
+// (courts vus du ciel) : dans ce cas, la photo du trophée.
+const SURFACE_LABEL = { dur: 'Dur', terre_battue: 'Terre battue', gazon: 'Gazon', indoor: 'Indoor' }
+function premiumImage(r) {
+  const img = competitionImage(r.name, r.surface, r.slug)
+  return img === COURT.img ? '/images/hero-trophee.jpg' : img
+}
 const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 function range(start, end) {
   const a = new Date(start + 'T12:00:00')
@@ -155,16 +156,20 @@ async function loadComps() {
     const data = await api.get('/api/tournament_calendar_events')
     const rows = (data['hydra:member'] ?? data['member'] ?? data) || []
     const today = new Date().toISOString().slice(0, 10)
-    comps.value = rows
+    const valid = rows
       .filter((r) => r.name && r.startDate && r.endDate && r.endDate.slice(0, 10) >= today)
       .sort((a, b) => a.startDate.localeCompare(b.startDate))
-      .slice(0, 3)
+    // La PROCHAINE compétition (pas encore commencée) ; à défaut, celle en cours.
+    const nextOne = valid.find((r) => r.startDate.slice(0, 10) > today) ?? valid[0]
+    comps.value = (nextOne ? [nextOne] : [])
       .map((r) => ({
         key: `c${r.id ?? r.name}`,
         type: 'comp',
-        img: competitionImage(r.name, r.surface, r.slug),
+        img: premiumImage(r),
         title: r.name,
         place: r.place,
+        surface: SURFACE_LABEL[normSurface(r.surface)] ?? '',
+        daysLeft: Math.round((new Date(r.startDate.slice(0, 10) + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000),
         dates: range(r.startDate.slice(0, 10), r.endDate.slice(0, 10)),
         ongoing: r.startDate.slice(0, 10) <= today,
       }))
@@ -318,8 +323,9 @@ function releaseUi() {
         target="_blank"
         rel="noopener noreferrer"
       >
-        <span class="hs-tag hs-in" style="--k: 0">Actu<template v-if="active.source"> · {{ active.source }}</template></span>
-        <span class="hs-title hs-in" style="--k: 1">{{ active.title }}</span>
+        <span class="hs-eyebrow hs-in" style="--k: 0">Actualité tennis<template v-if="active.source"> · {{ active.source }}</template></span>
+        <span class="hs-title hs-title--big hs-in" style="--k: 1">{{ active.title }}</span>
+        <span class="hs-more hs-in" style="--k: 2">Lire l’article <span aria-hidden="true">↗</span></span>
       </a>
       <RouterLink
         v-else-if="active.type === 'comp'"
@@ -327,11 +333,14 @@ function releaseUi() {
         class="hs-cap"
         :to="{ name: 'tournament-detail', params: { name: active.title } }"
       >
-        <span class="hs-tag hs-in" :class="{ 'hs-tag--lime': active.ongoing }" style="--k: 0">
-          <i v-if="active.ongoing"></i>{{ active.ongoing ? 'En cours' : active.dates }}
+        <span class="hs-eyebrow hs-in" style="--k: 0">
+          {{ active.ongoing ? 'Compétition en cours' : 'Prochaine compétition' }}
+          <span class="hs-count" :class="{ live: active.ongoing }">
+            <i v-if="active.ongoing"></i>{{ active.ongoing ? 'En direct' : active.daysLeft <= 1 ? 'Demain' : `J-${active.daysLeft}` }}
+          </span>
         </span>
-        <span class="hs-title hs-in" style="--k: 1">{{ active.title }}</span>
-        <span v-if="active.place || active.ongoing" class="hs-stat hs-in" style="--k: 2">{{ [active.place, active.ongoing ? active.dates : ''].filter(Boolean).join(' · ') }}</span>
+        <span class="hs-title hs-title--comp hs-in" style="--k: 1">{{ active.title }}</span>
+        <span class="hs-stat hs-in" style="--k: 2">{{ [active.dates, active.place, active.surface].filter(Boolean).join(' · ') }}</span>
       </RouterLink>
     </Transition>
 
@@ -450,6 +459,65 @@ function releaseUi() {
   transform: translateY(-6px);
 }
 
+/* Légendes premium (20/11/2026) : surtitre espacé, grand titre gras,
+   lien discret. Palette : bleu nuit, blanc, vert fluo, gris acier. */
+.hs-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+}
+.hs-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #b6ff27;
+  color: #07152d;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.hs-count i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #07152d;
+  animation: hsLive 1.4s ease-in-out infinite;
+}
+@keyframes hsLive {
+  50% { opacity: 0.25; }
+}
+.hs-title--big {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.hs-title--comp {
+  -webkit-line-clamp: 1;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hs-more {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fff;
+  border-bottom: 2px solid #b6ff27;
+  padding-bottom: 1px;
+}
+.hs-img[data-type='comp'] {
+  filter: saturate(1.08) contrast(1.04);
+}
+
 /* Arrivée en glissant, ligne après ligne. */
 .hs-in {
   animation: hsIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -527,7 +595,8 @@ function releaseUi() {
     transition: none;
   }
   .hs-slide.on .hs-img,
-  .hs-in {
+  .hs-in,
+  .hs-count i {
     animation: none;
   }
 }
