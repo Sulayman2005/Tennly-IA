@@ -335,20 +335,6 @@ function releaseUi() {
       </RouterLink>
     </Transition>
 
-    <!-- Barres de progression façon story : celle en cours se remplit. -->
-    <div v-if="slides.length > 1" class="hs-dots" :class="{ paused }" role="tablist" aria-label="Diapositives">
-      <button
-        v-for="(s, i) in slides"
-        :key="s.key"
-        type="button"
-        role="tab"
-        class="hs-dot"
-        :class="{ on: i === current, done: i < current }"
-        :aria-selected="i === current"
-        :aria-label="`Diapositive ${i + 1}`"
-        @click.stop="go(i)"
-      ><span v-if="i === current" :key="'f' + current" class="hs-fill"></span></button>
-    </div>
   </div>
 </template>
 
@@ -536,57 +522,13 @@ function releaseUi() {
   min-width: 0;
 }
 
-/* Indicateurs façon story, tout en bas du bloc. */
-.hs-dots {
-  position: absolute;
-  left: 18px;
-  right: 18px;
-  bottom: 5px;
-  z-index: 1;
-  display: flex;
-  gap: 4px;
-}
-.hs-dot {
-  position: relative;
-  flex: 1;
-  height: 3px;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.28);
-  cursor: pointer;
-}
-.hs-dot.done {
-  background: rgba(255, 255, 255, 0.7);
-}
-.hs-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: #b6ff27;
-  transform-origin: left center;
-  animation: hsFill 5.5s linear forwards;
-}
-.hs-dots.paused .hs-fill {
-  animation-play-state: paused;
-}
-@keyframes hsFill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hs-slide {
     transition: none;
   }
   .hs-slide.on .hs-img,
-  .hs-in,
-  .hs-fill {
+  .hs-in {
     animation: none;
-  }
-  .hs-fill {
-    transform: none;
   }
 }
 @media (min-width: 900px) {
