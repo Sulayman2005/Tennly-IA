@@ -120,6 +120,7 @@ SPORT_TERMS = [
     "wuhan", "guadalajara", "charleston", "brisbane", "adelaide", "auckland", "lyon",
     "geneva", "estoril", "munich", "marseille", "montpellier", "metz", "antwerp", "stockholm",
     "challenger", "itf", "next gen", "r1", "r2", "r3", "r16", "qf", "sf",
+    "wmq", "rgq", "mcm", "aoq", "usq",
 ]
 NEG_TERMS = [
     "gala", "award", "awards", "laureus", "premiere", "red carpet", "festival", "ceremony",
@@ -131,8 +132,37 @@ NEG_TERMS = [
     "fans", "crowd", "family", "child", "kid", "baby", "girlfriend", "boyfriend", "wife",
     "husband", "football", "soccer", "basketball", "golf", "podcast",
 ]
+# Au moins UN de ces indices doit être présent : « match », « final »,
+# « championships »... existent aussi en natation, en basket, etc.
+STRONG_TERMS = [
+    "tennis", "tenis", "tennisspieler", "wimbledon", "roland garros", "french open", "us open",
+    "australian open", "atp", "wta", "itf", "davis cup", "billie jean king cup", "bjk cup",
+    "fed cup", "laver cup", "united cup", "hopman cup", "challenger", "swiss indoors",
+    "dc open", "citi open", "miami open", "indian wells", "monte carlo masters", "rolex",
+    "internazionali", "queen's club", "wmq", "rgq", "mcm", "aoq", "usq",
+]
+MIN_SCORE = 5.0
+
+# Noms de TOUS les joueurs de la base (rempli dans main) : une photo dont le
+# titre nomme un AUTRE joueur est refusée (ex. « Taylor Fritz - Delray Beach »
+# proposée pour Tommy Paul).
+OTHER_PLAYERS = []  # [(nom complet normalisé, nom de famille normalisé)]
+LAST_NAME_COUNT = {}
+
+
+def name_variants(name):
+    """« Rivera Antonia Vergara » / « Antonia Vergara Rivera » : l'ordre des
+    noms varie selon les sources, on essaie les rotations."""
+    parts = [p for p in norm(name).replace(".", " ").split() if p]
+    out = [" ".join(parts)]
+    if len(parts) >= 2:
+        out.append(" ".join(parts[1:] + parts[:1]))
+        out.append(" ".join(parts[-1:] + parts[:-1]))
+    return list(dict.fromkeys(out))
+
+
 # « X and Y », « X & Y », « X with Y », « X vs Y » dans le TITRE = plusieurs personnes.
-MULTI_RE = re.compile(r"\s(and|&|with|und|et|y|vs\.?|versus|v\.?)\s")
+MULTI_RE = re.compile(r"\s(and|&|with|und|et|y|vs\.?|versus|v\.?|against|def\.?|contre|gegen)\s")
 
 
 def year_of(text):
@@ -166,12 +196,35 @@ def score_file(page, name):
     generic = ("players", "people", "births", "sportspeople", "olympians", "competitors", "male ", "female ")
     sport_text = " | ".join([t_title, desc] + [c for c in catlist if not any(g in c for g in generic)])
 
-    parts = [p for p in re.split(r"[\s-]+", norm(name)) if p]
-    last = parts[-1] if parts else ""
-    first = parts[0] if parts else ""
-    full = norm(name)
-    # Le joueur doit être nommé : nom complet n'importe où, ou prénom + nom dans le titre.
-    if not (full in text or (has_word(t_title, last) and has_word(t_title, first))):
+    variants = name_variants(name)
+    full = variants[0]
+    parts = full.split()
+    if len(parts) < 2 or any(len(p) < 2 for p in parts[:1]):
+        return None  # « A. Panova », « C. Abua » : trop ambigu
+    last = parts[-1]
+    title_words = set(re.findall(r"[a-z0-9]+", t_title))
+
+    # 1) Aucun AUTRE joueur de la base nommé dans le titre.
+    for o_full, o_last in OTHER_PLAYERS:
+        if o_full in variants:
+            continue
+        if o_full in t_title:
+            return None
+        if o_last not in parts and len(o_last) >= 4 and has_word(t_title, o_last):
+            return None
+
+    # 2) Le joueur doit être clairement identifié.
+    in_title_full = any(v in t_title for v in variants) or all(p in title_words for p in parts)
+    cat_exact = any(c in variants for c in catlist)
+    shared_last = LAST_NAME_COUNT.get(last, 0) > 1
+    bonus = 0.0
+    if in_title_full:
+        bonus = 3.0
+    elif has_word(t_title, last) and not shared_last and (cat_exact or full in desc):
+        bonus = 1.0
+    elif cat_exact:
+        bonus = -3.0  # titre générique (« Court 17 (4002...) ») : moins sûr
+    else:
         return None
 
     if any(has_word(t_title, n) or has_word(desc[:300], n) or has_word(cats, n) for n in NEG_TERMS):
@@ -181,7 +234,7 @@ def score_file(page, name):
         return None
 
     hits = [s for s in SPORT_TERMS if has_word(sport_text, s)]
-    if not hits:
+    if not hits or not any(has_word(sport_text, s) for s in STRONG_TERMS):
         return None
 
     score = min(len(hits), 5) * 2.0
@@ -199,15 +252,28 @@ def score_file(page, name):
         score += 1
     if "featured" in cats or "quality images" in cats or "valued images" in cats:
         score += 2
-    return score
+    score += bonus
+    return score if score >= MIN_SCORE else None
 
 
 # ----------------------------------------------------------- Commons API
 def commons_search(name):
+    pages = {}
+    queries = [f'"{v}"' for v in name_variants(name)[:2]] + [f'"{norm(name)}" tennis']
+    for q in queries:
+        for pg in _commons_search(q):
+            pages[pg.get("pageid", pg.get("title"))] = pg
+        if len(pages) >= 40:
+            break
+        time.sleep(0.3)
+    return list(pages.values())
+
+
+def _commons_search(query):
     params = {
         "action": "query", "format": "json",
         "generator": "search", "gsrnamespace": "6", "gsrlimit": "40",
-        "gsrsearch": f'"{name}"',
+        "gsrsearch": query,
         "prop": "imageinfo|categories",
         "iiprop": "url|size|mime|extmetadata",
         "iiurlwidth": str(HD_WIDTH),
@@ -307,6 +373,12 @@ def main():
         with conn.cursor(pymysql.cursors.DictCursor) as cur:
             cur.execute("SELECT id, full_name, photo_url FROM player ORDER BY id")
             players = cur.fetchall()
+        for pl in players:
+            v = name_variants(pl["full_name"])[0]
+            if len(v.split()) >= 2:
+                lst = v.split()[-1]
+                OTHER_PLAYERS.append((v, lst))
+                LAST_NAME_COUNT[lst] = LAST_NAME_COUNT.get(lst, 0) + 1
         if args.player:
             players = [p for p in players if norm(p["full_name"]) == norm(args.player)]
         if args.only_missing:
