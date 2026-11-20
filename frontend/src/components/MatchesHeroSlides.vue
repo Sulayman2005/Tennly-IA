@@ -132,36 +132,58 @@ function slideOf(a, p, forcePlayerPhoto) {
     ? { key: `n${a.id}`, type: 'news', img, portrait: img !== a.ownImage, title: a.title, source: a.sourceName, url: a.sourceUrl, player }
     : null
 }
-// 20/11/2026 : l'actu mise en avant parle en priorité d'une STAR (top 10
-// ATP ou WTA, classement de /api/players) — article de moins de 7 jours,
-// la star doit être citée dans le titre ou le résumé. Plusieurs articles :
-// le mieux classé, puis le plus récent. La photo est alors celle du joueur
-// en tenue de sport (notre base), même si l'article a sa propre image.
-// Aucun article récent sur un top 10 : l'actu la plus récente avec photo.
+// 20/11/2026 : l'actu mise en avant parle d'une STAR (top 20 ATP ou WTA,
+// classement de /api/players) : le premier joueur cité dans le TITRE doit
+// être cette star (« Kouame fait mieux qu'Alcaraz » parle de Kouame, pas
+// d'Alcaraz). Priorité aux articles de moins de 7 jours, sinon les plus
+// récents disponibles. Plusieurs articles : la star la mieux classée, puis
+// le plus récent. Photo = celle de la star en tenue de sport (notre base).
+const STAR_RANK = 20
 const STAR_DAYS = 7
-function pickStarArticle() {
-  const stars = allPlayers.value
-    .filter((p) => p.photoUrl && p.atpWtaRank && p.atpWtaRank <= 10)
-    .sort((x, y) => x.atpWtaRank - y.atpWtaRank)
-  if (!stars.length) return null
-  const minDate = Date.now() - STAR_DAYS * 86400000
+function firstPlayerInTitle(title) {
+  const t = norm(title)
   let best = null
-  for (const a of rawNews.value) {
-    const when = new Date(a.publishedAt ?? 0).getTime()
-    if (!(when >= minDate)) continue
-    const t = norm(`${a.title} ${a.excerpt ?? ''}`)
-    const star = stars.find((p) => mentions(p, t))
-    if (!star) continue
-    if (!best || star.atpWtaRank < best.star.atpWtaRank || (star.atpWtaRank === best.star.atpWtaRank && when > best.when)) {
-      best = { a, star, when }
-    }
+  for (const p of allPlayers.value) {
+    const parts = norm(p.fullName).split(/\s+/).filter(Boolean)
+    const last = (parts[parts.length - 1] ?? '').replace(/[^a-z-]/g, '')
+    if (last.length < 4) continue
+    const needle = AMBIGUOUS.has(last) ? parts.join(' ').replace(/[^a-z -]/g, '') : last
+    const m = new RegExp(`(^|[^a-z])${needle}([^a-z]|$)`).exec(t)
+    if (m && (!best || m.index < best.at)) best = { p, at: m.index }
   }
-  return best
+  return best?.p ?? null
+}
+function pickStarArticle() {
+  const isStar = (p) => p?.photoUrl && p.atpWtaRank && p.atpWtaRank <= STAR_RANK
+  const minDate = Date.now() - STAR_DAYS * 86400000
+  const pick = (recentOnly) => {
+    let best = null
+    for (const a of rawNews.value) {
+      const when = new Date(a.publishedAt ?? 0).getTime()
+      if (recentOnly && !(when >= minDate)) continue
+      const star = firstPlayerInTitle(a.title)
+      if (!isStar(star)) continue
+      if (!best || star.atpWtaRank < best.star.atpWtaRank || (star.atpWtaRank === best.star.atpWtaRank && when > best.when)) {
+        best = { a, star, when }
+      }
+    }
+    return best
+  }
+  return pick(true) ?? pick(false)
+}
+// Jamais le même joueur sur l'actu et sur la compétition.
+function dedupeCompStar() {
+  const c = comps.value[0]
+  const newsId = news.value[0]?.player?.id
+  if (!c?.stars?.length || !newsId) return
+  const s = c.stars.find((p) => p.id !== newsId)
+  comps.value = [{ ...c, img: s?.photoUrl ?? c.fallbackImg, portrait: !!s }]
 }
 function buildNews() {
   const star = pickStarArticle()
   if (star) {
     news.value = [slideOf(star.a, star.star, true)]
+    dedupeCompStar()
     return
   }
   news.value = rawNews.value
@@ -175,7 +197,31 @@ function buildNews() {
 const SURFACE_LABEL = { dur: 'Dur', terre_battue: 'Terre battue', gazon: 'Gazon', indoor: 'Indoor' }
 function premiumImage(r) {
   const img = competitionImage(r.name, r.surface, r.slug)
-  return img === COURT.img ? '/images/hero-trophee.jpg' : img
+  // Jamais la même photo que la diapositive terrain, ni l'ancienne photo
+  // du trophée : à défaut, le stade au coucher de soleil.
+  return img === COURT.img ? '/images/hero-dur-coucher-soleil.jpg' : img
+}
+// 20/11/2026 : photo de la compétition = la star la mieux classée qui y
+// JOUE vraiment (matchs de ce tournoi dans notre base, filtre par ville
+// ou par nom). Aucun match connu : photo du Grand Chelem / du stade.
+async function starOfComp(r) {
+  const keys = [String(r.place ?? '').split('·')[0].trim(), r.name].filter((k) => k && k.length >= 4)
+  for (const k of keys) {
+    try {
+      const data = await api.get(`/api/tennis_matches?tournamentName=${encodeURIComponent(k)}&itemsPerPage=60`)
+      const rows = (data['hydra:member'] ?? data['member'] ?? data) || []
+      const ps = rows.flatMap((m) => [m.playerA, m.playerB]).filter((p) => p?.photoUrl && p.atpWtaRank)
+      if (ps.length) {
+        const seen = new Set()
+        return ps
+          .sort((x, y) => x.atpWtaRank - y.atpWtaRank)
+          .filter((p) => !seen.has(p.id) && seen.add(p.id))
+      }
+    } catch {
+      /* on essaie la clé suivante */
+    }
+  }
+  return []
 }
 const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 function range(start, end) {
@@ -195,11 +241,16 @@ async function loadComps() {
       .sort((a, b) => a.startDate.localeCompare(b.startDate))
     // La PROCHAINE compétition (pas encore commencée) ; à défaut, celle en cours.
     const nextOne = valid.find((r) => r.startDate.slice(0, 10) > today) ?? valid[0]
+    const stars = nextOne ? await starOfComp(nextOne) : []
+    const star = stars[0] ?? null
     comps.value = (nextOne ? [nextOne] : [])
       .map((r) => ({
+        stars,
+        fallbackImg: premiumImage(r),
+        portrait: !!star,
         key: `c${r.id ?? r.name}`,
         type: 'comp',
-        img: premiumImage(r),
+        img: star?.photoUrl ?? premiumImage(r),
         title: r.name,
         place: r.place,
         surface: SURFACE_LABEL[normSurface(r.surface)] ?? '',
@@ -215,8 +266,17 @@ async function loadComps() {
 // Top joueurs : 3 ATP + 2 WTA les mieux classés, uniquement avec photo.
 async function loadPlayers() {
   try {
-    const data = await api.get('/api/players?order[eloOverall]=desc&itemsPerPage=100')
-    const rows = (data['hydra:member'] ?? data['member'] ?? data) || []
+    // L'API renvoie 50 joueurs par page au maximum : on charge toutes les
+    // pages (en parallèle) pour reconnaître n'importe quel joueur cité.
+    const base = '/api/players?order[eloOverall]=desc&itemsPerPage=50'
+    const first = await api.get(base)
+    const membersOf = (d) => (d['hydra:member'] ?? d['member'] ?? d) || []
+    const total = first['hydra:totalItems'] ?? first['totalItems'] ?? 0
+    const pages = Math.min(20, Math.ceil(total / 50))
+    const rest = await Promise.all(
+      Array.from({ length: Math.max(0, pages - 1) }, (_, i) => api.get(`${base}&page=${i + 2}`).catch(() => ({ member: [] }))),
+    )
+    const rows = [first, ...rest].flatMap(membersOf)
     const withPhoto = rows.filter((p) => p.photoUrl && p.fullName)
     allPlayers.value = withPhoto
     const byRank = (a, b) => (a.atpWtaRank ?? 999) - (b.atpWtaRank ?? 999) || b.eloOverall - a.eloOverall
