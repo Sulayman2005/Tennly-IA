@@ -621,8 +621,14 @@ main {
   stroke-linejoin: round;
 }
 .credit-btn.active {
-  border-color: #b6ff27;
-  background: #b6ff27;
+  border-color: #07152d;
+  background: #07152d;
+  color: #fff;
+}
+.topbar--dark .credit-btn.active,
+.topbar--night .credit-btn.active {
+  border-color: #fff;
+  background: #fff;
   color: #07152d;
 }
 .topbar--dark .credit-btn:not(.active) {
@@ -631,7 +637,7 @@ main {
   color: #fff;
 }
 .credit-btn:focus-visible {
-  outline: 2px solid #b6ff27;
+  outline: 2px solid #8290a8;
   outline-offset: 2px;
 }
 @media (max-width: 860px) {

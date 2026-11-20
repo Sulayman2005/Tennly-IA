@@ -290,7 +290,7 @@ onUnmounted(() => observer?.disconnect())
   font-weight: 700;
 }
 .me-pill--live {
-  background: #b6ff27;
+  background: #fff;
   color: #07152d;
 }
 .me-pill--live i {
@@ -332,7 +332,7 @@ html.theme-night .me-note {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 html.theme-night .me-note-txt { color: #9aa6bb; }
-html.theme-night .me-note-btn { background: #b6ff27; color: #07152d; }
+html.theme-night .me-note-btn { background: #fff; color: #07152d; }
 html.theme-night .me-item :deep(.match-card) { box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.22); }
 html.theme-night .me-item.is-focus :deep(.match-card) { box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.35); }
 html.theme-night .me-item:first-child :deep(.match-card) { box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7); }

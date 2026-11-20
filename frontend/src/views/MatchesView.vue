@@ -1515,11 +1515,11 @@ function onHeroTouchEnd(e) {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #b6ff27;
-  box-shadow: 0 0 0 4px rgba(182, 255, 39, 0.25);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.22);
 }
 .ml-welcome b {
-  color: #b6ff27;
+  color: #fff;
 }
 .ml-welcome-enter-active,
 .ml-welcome-leave-active {
@@ -1584,7 +1584,7 @@ html.is-matches-night .ml-chip:hover {
   background: rgba(130, 144, 168, 0.26);
 }
 html.is-matches-night .ml-chip.active {
-  background: #b6ff27;
+  background: #fff;
   color: #07152d;
 }
 html.is-matches-night .ml-head h2 {
@@ -1596,10 +1596,10 @@ html.is-matches-night .ml-state {
 }
 html.is-matches-night .ml-link {
   color: #fff;
-  text-decoration-color: #b6ff27;
+  text-decoration-color: rgba(255, 255, 255, 0.5);
 }
 html.is-matches-night .ml-live.on {
-  outline-color: #b6ff27;
+  outline-color: #fff;
 }
 /* Logos des compétitions : fichiers en bleu marine, invisibles sur bleu nuit -> passés en blanc. */
 html.is-matches-night .ml-comp img {
@@ -1610,7 +1610,7 @@ html.is-matches-night .ml-comp:hover img {
   opacity: 1;
 }
 html.is-matches-night .ml-comp:focus-visible {
-  outline-color: #b6ff27;
+  outline-color: #fff;
 }
 html.is-matches-night .ml-skeleton {
   background: linear-gradient(90deg, #0c2148, #14305e, #0c2148) 0 0 / 200% 100%;

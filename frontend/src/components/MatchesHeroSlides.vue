@@ -428,7 +428,7 @@ function releaseUi() {
 }
 .hs-tag--lime {
   border: 0;
-  background: #b6ff27;
+  background: #fff;
   color: #07152d;
 }
 .hs-title {
@@ -478,7 +478,7 @@ function releaseUi() {
   gap: 5px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #b6ff27;
+  background: #fff;
   color: #07152d;
   font-size: 10.5px;
   font-weight: 800;
@@ -511,7 +511,7 @@ function releaseUi() {
   font-size: 12.5px;
   font-weight: 700;
   color: #fff;
-  border-bottom: 2px solid #b6ff27;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.6);
   padding-bottom: 1px;
 }
 .hs-img[data-type='comp'] {
@@ -537,7 +537,7 @@ function releaseUi() {
 .hs-stat b {
   font-size: 17px;
   font-weight: 800;
-  color: #b6ff27;
+  color: #fff;
   font-variant-numeric: tabular-nums;
 }
 
@@ -573,7 +573,7 @@ function releaseUi() {
   border-radius: 50%;
   object-fit: cover;
   object-position: 50% 20%;
-  box-shadow: 0 0 0 3px #b6ff27, 0 12px 26px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 3px #fff, 0 12px 26px rgba(0, 0, 0, 0.45);
 }
 .hs-flag {
   position: absolute;
