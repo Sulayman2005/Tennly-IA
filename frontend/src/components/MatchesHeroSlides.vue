@@ -114,25 +114,58 @@ function norm(s) {
   return (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
 const AMBIGUOUS = new Set(['fils', 'paul', 'martin'])
+function mentions(p, t) {
+  const parts = norm(p.fullName).split(/\s+/).filter(Boolean)
+  const last = (parts[parts.length - 1] ?? '').replace(/[^a-z-]/g, '')
+  if (last.length < 4) return false
+  const needle = AMBIGUOUS.has(last) ? parts.join(' ').replace(/[^a-z -]/g, '') : last
+  return new RegExp(`(^|[^a-z])${needle}([^a-z]|$)`).test(t)
+}
 function playerIn(text) {
   const t = norm(text)
-  for (const p of allPlayers.value) {
-    const parts = norm(p.fullName).split(/\s+/).filter(Boolean)
-    const last = (parts[parts.length - 1] ?? '').replace(/[^a-z-]/g, '')
-    if (last.length < 4) continue
-    const needle = AMBIGUOUS.has(last) ? parts.join(' ').replace(/[^a-z -]/g, '') : last
-    if (new RegExp(`(^|[^a-z])${needle}([^a-z]|$)`).test(t)) return p
+  return allPlayers.value.find((p) => mentions(p, t)) ?? null
+}
+function slideOf(a, p, forcePlayerPhoto) {
+  const img = forcePlayerPhoto ? p.photoUrl : (a.ownImage ?? p?.photoUrl ?? null)
+  const player = p ? { id: p.id, last: p.fullName.trim().split(/\s+/).pop() } : null
+  return img
+    ? { key: `n${a.id}`, type: 'news', img, portrait: img !== a.ownImage, title: a.title, source: a.sourceName, url: a.sourceUrl, player }
+    : null
+}
+// 20/11/2026 : l'actu mise en avant parle en priorité d'une STAR (top 10
+// ATP ou WTA, classement de /api/players) — article de moins de 7 jours,
+// la star doit être citée dans le titre ou le résumé. Plusieurs articles :
+// le mieux classé, puis le plus récent. La photo est alors celle du joueur
+// en tenue de sport (notre base), même si l'article a sa propre image.
+// Aucun article récent sur un top 10 : l'actu la plus récente avec photo.
+const STAR_DAYS = 7
+function pickStarArticle() {
+  const stars = allPlayers.value
+    .filter((p) => p.photoUrl && p.atpWtaRank && p.atpWtaRank <= 10)
+    .sort((x, y) => x.atpWtaRank - y.atpWtaRank)
+  if (!stars.length) return null
+  const minDate = Date.now() - STAR_DAYS * 86400000
+  let best = null
+  for (const a of rawNews.value) {
+    const when = new Date(a.publishedAt ?? 0).getTime()
+    if (!(when >= minDate)) continue
+    const t = norm(`${a.title} ${a.excerpt ?? ''}`)
+    const star = stars.find((p) => mentions(p, t))
+    if (!star) continue
+    if (!best || star.atpWtaRank < best.star.atpWtaRank || (star.atpWtaRank === best.star.atpWtaRank && when > best.when)) {
+      best = { a, star, when }
+    }
   }
-  return null
+  return best
 }
 function buildNews() {
+  const star = pickStarArticle()
+  if (star) {
+    news.value = [slideOf(star.a, star.star, true)]
+    return
+  }
   news.value = rawNews.value
-    .map((a) => {
-      const p = playerIn(`${a.title} ${a.excerpt ?? ''}`)
-      const img = a.ownImage ?? p?.photoUrl ?? null
-      const player = p ? { id: p.id, last: p.fullName.trim().split(/\s+/).pop() } : null
-      return img ? { key: `n${a.id}`, type: 'news', img, portrait: !a.ownImage, title: a.title, source: a.sourceName, url: a.sourceUrl, player } : null
-    })
+    .map((a) => slideOf(a, playerIn(`${a.title} ${a.excerpt ?? ''}`), false))
     .filter(Boolean)
     .slice(0, 3)
 }
@@ -375,7 +408,7 @@ function releaseUi() {
   object-position: 50% 40%;
 }
 .hs-img[data-type='portrait'] {
-  object-position: 50% 18%;
+  object-position: 50% 15%;
 }
 .hs-img[data-type='comp'] {
   filter: saturate(1.08) contrast(1.04);
