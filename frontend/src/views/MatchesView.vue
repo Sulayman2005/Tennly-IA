@@ -445,9 +445,9 @@ function onHeroTouchEnd(e) {
           <button v-if="searchQuery" type="button" aria-label="Effacer la recherche" @click="searchQuery = ''">✕</button>
         </div>
 
-        <div class="ml-hero-title">
-          <h1>Tableau des matchs</h1>
-        </div>
+        <!-- Titre de la page pour Google et les lecteurs d'écran ; à l'écran,
+             il apparaît dans la carte (diapositive terrain). -->
+        <h1 class="ml-sr">Tableau des matchs</h1>
 
       </header>
 
@@ -1630,6 +1630,43 @@ html.is-matches-night .ml-item.is-focus:not(:first-child) .match-card {
 <style scoped>
 /* Bouton « Filtrer » (20/11/2026) : icône + texte, les filtres à sa droite
    n'apparaissent qu'au clic. */
+/* Bloc du haut en carte « à la une » (20/11/2026) : photo en haut, texte
+   dessous (voir MatchesHeroSlides.vue). La loupe et la recherche passent
+   par-dessus la photo. */
+.ml-hero.ml-hero--slides {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border-radius: 28px;
+  background: #0e2247;
+  box-shadow: 0 24px 50px -28px rgba(7, 21, 45, 0.6);
+}
+.ml-hero--slides .ml-hero-top {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+}
+.ml-hero--slides .ml-search {
+  position: absolute;
+  top: 64px;
+  left: 14px;
+  right: 14px;
+  z-index: 3;
+  margin: 0;
+}
+.ml-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+html.is-matches-night .ml-hero.ml-hero--slides {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
 /* Cartes un peu moins grandes (20/11/2026). */
 .ml-item :deep(.match-card) {
   min-height: 160px;

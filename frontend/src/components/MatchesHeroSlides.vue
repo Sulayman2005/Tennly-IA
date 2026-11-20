@@ -128,9 +128,10 @@ function playerIn(text) {
 function buildNews() {
   news.value = rawNews.value
     .map((a) => {
-      const p = a.ownImage ? null : playerIn(`${a.title} ${a.excerpt ?? ''}`)
+      const p = playerIn(`${a.title} ${a.excerpt ?? ''}`)
       const img = a.ownImage ?? p?.photoUrl ?? null
-      return img ? { key: `n${a.id}`, type: 'news', img, portrait: !a.ownImage, title: a.title, source: a.sourceName, url: a.sourceUrl } : null
+      const player = p ? { id: p.id, last: p.fullName.trim().split(/\s+/).pop() } : null
+      return img ? { key: `n${a.id}`, type: 'news', img, portrait: !a.ownImage, title: a.title, source: a.sourceName, url: a.sourceUrl, player } : null
     })
     .filter(Boolean)
     .slice(0, 3)
@@ -275,85 +276,83 @@ function releaseUi() {
 </script>
 
 <template>
+  <!-- Carte « à la une » (20/11/2026, sur demande) : photo en haut, texte
+       en dessous sur fond bleu nuit, comme les cartes de la page Actualités.
+       Le texte change avec la photo (actu, terrain, prochaine compétition). -->
   <div ref="root" class="hs" aria-roledescription="carrousel">
-    <div
-      v-for="(s, i) in slides"
-      :key="s.key"
-      class="hs-slide"
-      :class="{ on: i === current }"
-      :aria-hidden="i !== current"
-    >
-      <img
-        v-if="loaded.has(i)"
-        class="hs-img"
-        :data-type="s.portrait ? 'portrait' : s.type"
-        :class="{ 'is-court': s.type === 'court' }"
-        :src="s.img"
-        alt=""
-        :fetchpriority="i === 0 ? 'high' : 'low'"
-        @error="$event.target.style.visibility = 'hidden'"
-      />
+    <div class="hs-media">
+      <div
+        v-for="(s, i) in slides"
+        :key="s.key"
+        class="hs-slide"
+        :class="{ on: i === current }"
+        :aria-hidden="i !== current"
+      >
+        <img
+          v-if="loaded.has(i)"
+          class="hs-img"
+          :data-type="s.portrait ? 'portrait' : s.type"
+          :src="s.img"
+          alt=""
+          :fetchpriority="i === 0 ? 'high' : 'low'"
+          @error="$event.target.style.visibility = 'hidden'"
+        />
+      </div>
+      <span class="hs-shade" aria-hidden="true"></span>
+      <Transition name="hs-fade" mode="out-in">
+        <span v-if="active.type === 'news' && active.source" :key="active.key" class="hs-pill"><i></i>{{ active.source }}</span>
+        <span v-else-if="active.type === 'comp'" :key="active.key" class="hs-pill hs-pill--count">
+          <i v-if="active.ongoing" class="live"></i>{{ active.ongoing ? 'En direct' : active.daysLeft <= 1 ? 'Demain' : `J-${active.daysLeft}` }}
+        </span>
+      </Transition>
     </div>
-    <div class="hs-shade" aria-hidden="true"></div>
 
-    <!-- Légende cliquable de la diapositive (joueur / actu / compétition).
-         Chaque ligne arrive en glissant, l'une après l'autre (.hs-in). -->
-    <Transition name="hs-cap" mode="out-in">
-      <RouterLink
-        v-if="active.type === 'player'"
-        :key="active.key"
-        class="hs-cap hs-cap--player"
-        :to="{ name: 'player-profile', params: { id: active.id } }"
-      >
-        <span class="hs-photo hs-in" style="--k: 1">
-          <img :src="active.photo" alt="" />
-          <img v-if="active.flag" class="hs-flag" :src="active.flag" alt="" @error="$event.target.style.display = 'none'" />
-        </span>
-        <span class="hs-player-text">
-          <span class="hs-tag hs-tag--lime hs-in" style="--k: 0">Top {{ active.tour }}<template v-if="active.rank"> · N°{{ active.rank }} mondial</template></span>
-          <span class="hs-title hs-in" style="--k: 1">{{ active.title }}</span>
-          <span class="hs-stat hs-in" style="--k: 2"><b>{{ counter }}</b> Elo</span>
-        </span>
-      </RouterLink>
-      <a
-        v-else-if="active.type === 'news'"
-        :key="active.key"
-        class="hs-cap"
-        :href="active.url"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span class="hs-eyebrow hs-in" style="--k: 0">Actualité tennis<template v-if="active.source"> · {{ active.source }}</template></span>
-        <span class="hs-title hs-title--big hs-in" style="--k: 1">{{ active.title }}</span>
-        <span class="hs-more hs-in" style="--k: 2">Lire l’article <span aria-hidden="true">↗</span></span>
-      </a>
-      <RouterLink
-        v-else-if="active.type === 'comp'"
-        :key="active.key"
-        class="hs-cap"
-        :to="{ name: 'tournament-detail', params: { name: active.title } }"
-      >
-        <span class="hs-eyebrow hs-in" style="--k: 0">
-          {{ active.ongoing ? 'Compétition en cours' : 'Prochaine compétition' }}
-          <span class="hs-count" :class="{ live: active.ongoing }">
-            <i v-if="active.ongoing"></i>{{ active.ongoing ? 'En direct' : active.daysLeft <= 1 ? 'Demain' : `J-${active.daysLeft}` }}
+    <div class="hs-body">
+      <Transition name="hs-cap" mode="out-in">
+        <div v-if="active.type === 'news'" :key="active.key" class="hs-cap">
+          <span class="hs-cat hs-in" style="--k: 0">Actualité tennis</span>
+          <a class="hs-title hs-in" style="--k: 1" :href="active.url" target="_blank" rel="noopener noreferrer">{{ active.title }}</a>
+          <span class="hs-foot hs-in" style="--k: 2">
+            <a class="hs-read" :href="active.url" target="_blank" rel="noopener noreferrer">Lire l’article <span aria-hidden="true">↗</span></a>
+            <RouterLink v-if="active.player" class="hs-related" :to="{ name: 'player-profile', params: { id: active.player.id } }">
+              Profil de {{ active.player.last }} →
+            </RouterLink>
           </span>
-        </span>
-        <span class="hs-title hs-title--comp hs-in" style="--k: 1">{{ active.title }}</span>
-        <span class="hs-stat hs-in" style="--k: 2">{{ [active.dates, active.place, active.surface].filter(Boolean).join(' · ') }}</span>
-      </RouterLink>
-    </Transition>
-
+        </div>
+        <div v-else-if="active.type === 'comp'" :key="active.key" class="hs-cap">
+          <span class="hs-cat hs-in" style="--k: 0">{{ active.ongoing ? 'Compétition en cours' : 'Prochaine compétition' }}</span>
+          <RouterLink class="hs-title hs-title--one hs-in" style="--k: 1" :to="{ name: 'tournament-detail', params: { name: active.title } }">{{ active.title }}</RouterLink>
+          <span class="hs-foot hs-in" style="--k: 2">
+            <span class="hs-meta">{{ [active.dates, active.place, active.surface].filter(Boolean).join(' · ') }}</span>
+            <RouterLink class="hs-related" :to="{ name: 'tournament-detail', params: { name: active.title } }">Voir le tournoi →</RouterLink>
+          </span>
+        </div>
+        <div v-else :key="'court'" class="hs-cap">
+          <span class="hs-cat hs-in" style="--k: 0">Tennly</span>
+          <span class="hs-title hs-title--page hs-in" style="--k: 1">Tableau des <b>matchs</b></span>
+          <span class="hs-foot hs-in" style="--k: 2">
+            <span class="hs-meta">L’analyse de chaque match ATP et WTA, avec des données réelles.</span>
+          </span>
+        </div>
+      </Transition>
+    </div>
   </div>
 </template>
 
 <style scoped>
+/* Palette Tennly : bleu nuit #07152D, blanc, gris acier #8290A8. */
 .hs {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+  position: relative;
   overflow: hidden;
   border-radius: inherit;
+  background: #0e2247;
+  color: #fff;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+}
+.hs-media {
+  position: relative;
+  height: 210px;
+  overflow: hidden;
   background: #07152d;
 }
 .hs-slide {
@@ -370,13 +369,18 @@ function releaseUi() {
   height: 100%;
   object-fit: cover;
   object-position: 50% 35%;
-  transform: scale(1);
   will-change: transform;
 }
-.hs-img.is-court {
+.hs-img[data-type='court'] {
   object-position: 50% 40%;
 }
-/* Ken Burns : zoom lent sur la diapositive affichée. */
+.hs-img[data-type='portrait'] {
+  object-position: 50% 18%;
+}
+.hs-img[data-type='comp'] {
+  filter: saturate(1.08) contrast(1.04);
+}
+/* Ken Burns : zoom lent sur la photo affichée. */
 .hs-slide.on .hs-img {
   animation: hsZoom 7s ease-out forwards;
 }
@@ -384,230 +388,171 @@ function releaseUi() {
   from { transform: scale(1); }
   to { transform: scale(1.08); }
 }
+/* Voile léger : haut assombri pour la loupe, bas fondu dans le bleu nuit. */
 .hs-shade {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(7, 21, 45, 0.55) 0%, rgba(7, 21, 45, 0.15) 34%, rgba(7, 21, 45, 0.55) 62%, rgba(7, 21, 45, 0.9) 100%);
+  background: linear-gradient(180deg, rgba(7, 21, 45, 0.35) 0%, rgba(7, 21, 45, 0) 35%, rgba(7, 21, 45, 0) 70%, rgba(14, 34, 71, 0.9) 100%);
   pointer-events: none;
 }
-
-/* Légende : sous les boutons ronds, au-dessus du titre. */
-.hs-cap {
+/* Pastille en haut à droite : source de l'actu, ou compte à rebours. */
+.hs-pill {
   position: absolute;
-  top: 60px;
-  left: 16px;
-  right: 16px;
+  top: 14px;
+  right: 14px;
   z-index: 1;
-  display: block;
-  color: #fff;
-  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
-  text-decoration: none;
-}
-.hs-tag {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(7, 21, 45, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.hs-tag i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.hs-tag--lime {
-  border: 0;
-  background: #fff;
-  color: #07152d;
-}
-.hs-title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.25;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
-}
-.hs-title small {
-  font-size: 12.5px;
-  font-weight: 500;
-  opacity: 0.8;
-}
-.hs-cap-enter-active,
-.hs-cap-leave-active {
-  transition: opacity 0.45s ease, transform 0.45s ease;
-}
-.hs-cap-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-.hs-cap-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-/* Légendes premium (20/11/2026) : surtitre espacé, grand titre gras,
-   lien discret. Palette : bleu nuit, blanc, vert fluo, gris acier. */
-.hs-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.82);
-}
-.hs-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: 7px;
+  padding: 7px 13px;
   border-radius: 999px;
   background: #fff;
   color: #07152d;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
 }
-.hs-count i {
-  width: 6px;
-  height: 6px;
+.hs-pill i {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
+  background: #3f66ad;
+}
+.hs-pill i.live {
   background: #07152d;
   animation: hsLive 1.4s ease-in-out infinite;
 }
 @keyframes hsLive {
   50% { opacity: 0.25; }
 }
-.hs-title--big {
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+
+/* ---- Texte sous la photo ---- */
+.hs-body {
+  height: 148px;
+  padding: 14px 18px 0;
+  overflow: hidden;
 }
-.hs-title--comp {
-  -webkit-line-clamp: 1;
-  font-size: 22px;
+.hs-cap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.hs-cat {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8290a8;
+}
+.hs-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 6px;
+  font-size: 19px;
   font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-decoration: none;
+}
+.hs-title--one {
+  -webkit-line-clamp: 1;
+  font-size: 24px;
+}
+.hs-title--page {
+  font-size: 26px;
+  font-weight: 400;
   letter-spacing: -0.02em;
 }
-.hs-more {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #fff;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.6);
-  padding-bottom: 1px;
-}
-.hs-img[data-type='comp'] {
-  filter: saturate(1.08) contrast(1.04);
-}
-
-/* Arrivée en glissant, ligne après ligne. */
-.hs-in {
-  animation: hsIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(var(--k, 0) * 0.12s + 0.1s);
-}
-@keyframes hsIn {
-  from { opacity: 0; transform: translateX(-18px); }
-  to { opacity: 1; transform: none; }
-}
-.hs-stat {
-  display: block;
-  margin-top: 4px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
-}
-.hs-stat b {
-  font-size: 17px;
+.hs-title--page b {
   font-weight: 800;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
 }
-
-/* Diapositive joueur : fond teinté bleu nuit + portrait rond qui arrive. */
-.hs-img[data-type='portrait'] {
-  object-position: 50% 18%;
-}
-.hs-img[data-type='player'] {
-  filter: saturate(0.6) brightness(0.55);
-}
-.hs-cap--player {
+.hs-foot {
   display: flex;
   align-items: center;
-  gap: 14px;
-  top: 56px;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding: 11px 0 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
-.hs-photo {
-  position: relative;
+.hs-read {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hs-related {
   flex: none;
-  width: 78px;
-  height: 78px;
-  order: 2;
-  margin-left: auto;
-  animation-name: hsPop;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
 }
-@keyframes hsPop {
-  from { opacity: 0; transform: scale(0.6) rotate(-8deg); }
-  to { opacity: 1; transform: none; }
-}
-.hs-photo > img:first-child {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: 50% 20%;
-  box-shadow: 0 0 0 3px #fff, 0 12px 26px rgba(0, 0, 0, 0.45);
-}
-.hs-flag {
-  position: absolute;
-  right: -2px;
-  bottom: 0;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 0 0 0 2px #07152d;
-}
-.hs-player-text {
-  flex: 1;
+.hs-meta {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
 }
 
+/* ---- Animations ---- */
+.hs-cap-enter-active,
+.hs-cap-leave-active,
+.hs-fade-enter-active,
+.hs-fade-leave-active {
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.hs-cap-enter-from,
+.hs-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.hs-cap-leave-to,
+.hs-fade-leave-to {
+  opacity: 0;
+}
+/* Lignes qui arrivent en glissant, l'une après l'autre. */
+.hs-in {
+  animation: hsIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--k, 0) * 0.1s + 0.05s);
+}
+@keyframes hsIn {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .hs-slide {
     transition: none;
   }
   .hs-slide.on .hs-img,
   .hs-in,
-  .hs-count i {
+  .hs-pill i.live {
     animation: none;
   }
 }
 @media (min-width: 900px) {
-  .hs-cap {
-    top: 70px;
-    left: 22px;
-    right: 22px;
+  .hs-media {
+    height: 280px;
+  }
+  .hs-body {
+    height: 150px;
+    padding: 16px 24px 0;
   }
   .hs-title {
-    font-size: 18px;
+    font-size: 22px;
   }
 }
 </style>
