@@ -40,7 +40,7 @@ const note = computed(() => {
     default:
       // Filet de sécurité : jour vide ET rien d'autre à montrer.
       return tournamentsLoaded.value && !props.recentResults.length && !tournaments.value.length
-        ? { text: 'Aucun match prévu ce jour-là.', cta: 'Voir toutes les dates', event: 'all-dates' }
+        ? { text: 'Aucun match prévu pour l’instant.', cta: '', event: '' }
         : null
   }
 })
@@ -108,7 +108,7 @@ onUnmounted(() => observer?.disconnect())
     <!-- ===== Ligne discrète (recherche / filtres / crédit) ===== -->
     <div v-if="note" class="me-note">
       <p class="me-note-txt">{{ note.text }}</p>
-      <button type="button" class="me-note-btn" @click="emit(note.event)">{{ note.cta }}</button>
+      <button v-if="note.cta" type="button" class="me-note-btn" @click="emit(note.event)">{{ note.cta }}</button>
     </div>
 
     <!-- ===== Derniers matchs ===== -->

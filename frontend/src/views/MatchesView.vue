@@ -245,8 +245,10 @@ const countByDay = computed(() => {
   }
   return counts
 })
-// null = toutes les dates (bouton calendrier).
-const selectedDay = ref(dayKey(new Date()))
+// 20/11/2026 : sélecteur de jours et bouton calendrier retirés à la demande —
+// le tableau montre toujours toutes les dates (en direct, à venir, puis
+// terminés). selectedDay reste à null.
+const selectedDay = ref(null)
 const dayAutoPicked = ref(false)
 // Si aujourd'hui n'a aucun match, on se place sur le jour le plus proche qui en a.
 function autoPickDay() {
@@ -418,7 +420,7 @@ function onHeroTouchEnd(e) {
           <span><b>Bienvenue !</b> Choisis un match pour voir son analyse.</span>
         </div>
       </Transition>
-      <!-- En-tête photo : loupe + calendrier, titre, mois, pastilles des jours -->
+      <!-- En-tête photo : loupe, titre -->
       <!-- Fond en diaporama (19/11/2026) : terrain, actus, compétitions —
            voir MatchesHeroSlides.vue. Balayage au doigt sur tout le bloc. -->
       <header
@@ -433,15 +435,6 @@ function onHeroTouchEnd(e) {
           <button type="button" class="ml-round" :class="{ on: searchOpen }" aria-label="Rechercher un match" @click="searchOpen = !searchOpen">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
           </button>
-          <button
-            type="button"
-            class="ml-round"
-            :class="{ on: !selectedDay }"
-            :aria-label="selectedDay ? 'Voir toutes les dates' : 'Revenir à aujourd’hui'"
-            @click="toggleAllDates"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
-          </button>
         </div>
 
         <div v-if="searchOpen" class="ml-search">
@@ -451,25 +444,8 @@ function onHeroTouchEnd(e) {
 
         <div class="ml-hero-title">
           <h1>Tableau des matchs</h1>
-          <span>{{ selectedDay ? monthLabel : 'Toutes les dates' }}</span>
         </div>
 
-        <div class="ml-days" role="tablist" aria-label="Choisir un jour">
-          <button
-            v-for="d in days"
-            :key="d.key"
-            type="button"
-            role="tab"
-            class="ml-day"
-            :class="{ active: selectedDay === d.key, empty: !countByDay[d.key] }"
-            :aria-selected="selectedDay === d.key"
-            @click="selectedDay = d.key; selectedTournament = null"
-          >
-            <span>{{ d.weekday }}</span>
-            <b>{{ d.num }}</b>
-            <i v-if="countByDay[d.key]" aria-hidden="true"></i>
-          </button>
-        </div>
       </header>
 
       <!-- Compétitions couvertes : logos monochromes qui défilent lentement -->
