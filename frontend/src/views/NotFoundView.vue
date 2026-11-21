@@ -16,7 +16,6 @@ import { RouterLink } from 'vue-router'
       </div>
 
       <div class="nf-body">
-        <p class="nf-kicker">Erreur 404</p>
         <h1>La balle est <b>sortie</b> du court.</h1>
         <p class="nf-lead">
           Cette page n'existe pas ou a été déplacée. Retrouve les matchs du moment ou repars de l'accueil.
@@ -129,7 +128,7 @@ import { RouterLink } from 'vue-router'
 
 /* ----- Texte ----- */
 .nf-body {
-  padding: 6px 24px 28px;
+  padding: 12px 24px 28px;
   text-align: center;
 }
 .nf-body > * {
