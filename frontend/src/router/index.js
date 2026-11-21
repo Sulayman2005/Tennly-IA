@@ -32,7 +32,7 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeView, meta: { title: 'Tennly — Pronostics et analyses des matchs de tennis ATP et WTA', description: 'Tennly analyse chaque match de tennis ATP et WTA avec des données réelles : probabilités de victoire, facteurs clés et fiabilité du modèle, pour anticiper les résultats.' } },
     { path: '/matchs', name: 'matches', component: MatchesView, meta: { title: 'Matchs en cours et à venir | Tennly', description: 'Tous les matchs ATP/WTA en cours et à venir, avec aperçu gratuit des analyses.' } },
-    { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true, meta: { title: 'Analyse de match | Tennly', description: 'Probabilités, facteurs clés et analyse détaillée de ce match.' } },
+    { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true, meta: { requiresAuth: true, title: 'Analyse de match | Tennly', description: 'Probabilités, facteurs clés et analyse détaillée de ce match.' } },
     // ?plan=classique|vip|vip-annuel : voir connexion.html et section 3.9.
     { path: '/connexion', name: 'connexion', component: ConnexionView, meta: { title: 'Connexion | Tennly', description: 'Connecte-toi à ton compte Tennly pour accéder à tes analyses.' } },
     { path: '/mot-de-passe-oublie', name: 'forgot-password', component: ForgotPasswordView, meta: { title: 'Mot de passe oublié | Tennly', description: 'Réinitialise ton mot de passe Tennly.' } },
@@ -140,15 +140,19 @@ router.beforeEach(async (to) => {
   const { useAuthStore } = await import('@/stores/auth.js')
   const auth = useAuthStore()
 
+  // Clic sur un match sans être connecté (21/11/2026) : page de connexion,
+  // puis retour sur le tableau des matchs (fromAnalysis, voir ConnexionView).
+  const loginQuery = to.name === 'match-detail' ? { redirect: to.fullPath, fromAnalysis: '1' } : { redirect: to.fullPath }
+
   if (!auth.isAuthenticated) {
-    return { name: 'connexion', query: { redirect: to.fullPath } }
+    return { name: 'connexion', query: loginQuery }
   }
 
   if (!auth.user) {
     try {
       await auth.fetchCurrentUser()
     } catch {
-      return { name: 'connexion', query: { redirect: to.fullPath } }
+      return { name: 'connexion', query: loginQuery }
     }
   }
 

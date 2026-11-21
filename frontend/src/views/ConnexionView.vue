@@ -61,8 +61,10 @@ function cleanPath(path) {
 }
 
 function postLoginTarget() {
+  // 21/11/2026 : après un clic sur un match, tout le monde revient sur le
+  // tableau des matchs ; en recliquant sur le match, on voit le versus puis
+  // la fenêtre « Débloque l'analyse complète » (paiement).
   if (fromAnalysis.value) {
-    if ((auth.hasActiveSubscription || auth.isAdmin) && explicitRedirect.value) return cleanPath(explicitRedirect.value)
     markWelcome()
     return '/matchs'
   }
