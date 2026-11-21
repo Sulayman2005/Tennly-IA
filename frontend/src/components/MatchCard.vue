@@ -112,7 +112,7 @@ function isWinner(player) {
       </span>
     </div>
     <div class="mc-body">
-      <div class="mc-player">
+      <div class="mc-player" :class="{ 'is-loser': match.winner && !isWinner(match.playerA) }">
         <div class="mc-avatar" :class="{ 'is-favorite': isFavorite(match.playerA) }" :style="!showPhoto(match.playerA) ? avatarGradient(match.playerA.fullName) : null">
           <img
             v-if="showPhoto(match.playerA)"
@@ -148,7 +148,7 @@ function isWinner(player) {
         </div>
       </div>
       <div class="mc-vs">VS</div>
-      <div class="mc-player mc-player-right">
+      <div class="mc-player mc-player-right" :class="{ 'is-loser': match.winner && !isWinner(match.playerB) }">
         <div class="mc-info">
           <div class="mc-name">
             <svg v-if="isWinner(match.playerB)" class="mc-winner-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-label="Vainqueur">

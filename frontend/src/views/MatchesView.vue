@@ -1717,6 +1717,91 @@ html.is-matches-night .ml-hero.ml-hero--slides {
   height: 30px;
   font-size: 10px;
 }
+/* Cartes identiques (21/11/2026) : en-tête toujours sur 2 lignes
+   (compétition + surface / date + statut), joueurs en grille 1fr · VS · 1fr
+   pour que le VS soit pile au centre sur toutes les cartes. */
+.ml-item :deep(.mc-top) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'tag surface' 'time extra';
+  align-items: center;
+  gap: 6px 10px;
+}
+.ml-item :deep(.mc-tag) {
+  grid-area: tag;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+}
+.ml-item :deep(.mc-tag > *) {
+  vertical-align: middle;
+}
+.ml-item :deep(.mc-tag > :first-child) {
+  margin-right: 6px;
+}
+.ml-item :deep(.mc-surface) {
+  grid-area: surface;
+  justify-self: end;
+}
+.ml-item :deep(.mc-time) {
+  grid-area: time;
+  white-space: nowrap;
+}
+.ml-item :deep(.mc-live),
+.ml-item :deep(.mc-free) {
+  grid-area: extra;
+  justify-self: end;
+}
+.ml-item :deep(.mc-body) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.ml-item :deep(.mc-player) {
+  min-width: 0;
+}
+.ml-item :deep(.mc-info) {
+  flex: 1;
+  min-width: 0;
+}
+.ml-item :deep(.mc-name) {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ml-item :deep(.mc-rank) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Vainqueur : plus de coche qui flotte, le perdant est simplement atténué. */
+.ml-item :deep(.mc-winner-icon) {
+  display: none;
+}
+.ml-item :deep(.mc-player.is-loser) {
+  opacity: 0.5;
+}
+.ml-item :deep(.mc-result) {
+  margin-top: 2px;
+}
+/* Agrandissement au centre plus discret : toutes les cartes gardent
+   quasiment la même largeur. */
+.ml-item:not(:first-child) :deep(.match-card) {
+  transform: scale(0.98);
+}
+.ml-item.is-focus:not(:first-child) :deep(.match-card) {
+  transform: scale(1.02);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-item:not(:first-child) :deep(.match-card),
+  .ml-item.is-focus:not(:first-child) :deep(.match-card) {
+    transform: none;
+  }
+}
 .ml-chip--icon.ml-chip--filter {
   display: inline-flex;
   align-items: center;
