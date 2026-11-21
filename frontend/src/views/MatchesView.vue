@@ -1667,10 +1667,62 @@ html.is-matches-night .ml-hero.ml-hero--slides {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 
-/* Cartes un peu moins grandes (20/11/2026). */
-.ml-item :deep(.match-card) {
-  min-height: 160px;
-  padding: 18px 20px;
+/* Cartes compactes et sobres (21/11/2026) : taille fixe, plus de
+   respiration, d'agrandissement au centre ni de trait bleu. */
+.ml-item :deep(.match-card),
+.ml-item:first-child :deep(.match-card),
+.ml-item.is-focus:not(:first-child) :deep(.match-card),
+.ml-item:not(:first-child) :deep(.match-card) {
+  min-height: 0;
+  padding: 14px 16px 15px;
+  border-radius: 22px;
+  gap: 12px;
+  animation: none !important;
+  transform: none !important;
+  box-shadow: 0 10px 24px -16px rgba(7, 21, 45, 0.55) !important;
+  will-change: auto;
+}
+.ml-item:first-child {
+  padding-top: 0;
+}
+.ml-item :deep(.mc-top) {
+  font-size: 10.5px;
+}
+.ml-item :deep(.mc-avatar) {
+  width: 42px;
+  height: 42px;
+}
+.ml-item :deep(.mc-name) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.ml-item :deep(.mc-player-right .mc-name) {
+  justify-content: flex-end;
+}
+.ml-item :deep(.mc-winner-icon) {
+  flex: none;
+}
+.ml-item :deep(.mc-top) {
+  gap: 6px 8px;
+}
+.ml-item :deep(.mc-rank) {
+  font-size: 11px;
+  margin-top: 2px;
+}
+.ml-item :deep(.mc-player) {
+  gap: 10px;
+}
+.ml-item :deep(.mc-flag) {
+  width: 15px;
+  height: 15px;
+}
+.ml-item :deep(.mc-vs) {
+  width: 30px;
+  height: 30px;
+  font-size: 10px;
 }
 .ml-chip--icon.ml-chip--filter {
   display: inline-flex;
