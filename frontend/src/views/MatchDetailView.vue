@@ -170,7 +170,7 @@ function goToPlans() {
 }
 // Part réellement visible sans abonnement : 1 bloc (le face-à-face) sur les
 // 7 de l'analyse complète (face-à-face + 6 sections débloquées).
-const visibleShare = Math.round(100 / 7)
+const visibleShare = Math.round(100 / 7 / 5) * 5 // ≈ 14 %, arrondi à 15 %
 
 // Carte "résultat" (11/09/2026) : visuel dédié affiché uniquement une fois
 // le match terminé (status 'finished'/'walkover' avec un winner connu — un
@@ -652,7 +652,12 @@ function afterVersusIntro() {
     // directement le popup de paiement (PaywallModal) au lieu de passer
     // d'abord par l'annonce "Débloque l'analyse complète" (showUnlockPopup,
     // gardée dans le template mais plus ouverte automatiquement).
-    openUnlock()
+    // 21/11/2026 (démo Visifoot) : d'abord l'écran « Tu n'as accès qu'à 15 %
+    // de notre analyse » (on y fait défiler la page), et c'est son bouton qui
+    // ouvre « Tu veux voir l'analyse complète ? » puis les formules.
+    setTimeout(() => {
+      document.querySelector('.lock-teaser')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 150)
   }
 }
 
@@ -1056,7 +1061,7 @@ onMounted(async () => {
           </div>
         </div>
         <div class="lock-panel">
-          <h3>Tu n’as accès qu’à <b>{{ visibleShare }} %</b> de l’analyse</h3>
+          <h3>Tu n’as accès qu’à <b>{{ visibleShare }} %</b> de notre analyse</h3>
           <div class="lock-progress" aria-hidden="true"><i :style="{ width: visibleShare + '%' }"></i></div>
           <p>L’analyse complète contient les probabilités de victoire, le comparatif sur 6 critères, la forme des joueurs et la fiabilité du modèle.</p>
           <button type="button" class="lock-cta" @click="openUnlock">
