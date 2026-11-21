@@ -169,8 +169,10 @@ async function submitSignup() {
        l'app ») : même langage que l'accueil et la fenêtre de paiement —
        photo Tennly, titre Montserrat fin/gras, boutons Apple / Google,
        pilules, palette bleu nuit / blanc / gris acier. -->
-  <div class="au">
-    <section class="au-hero">
+  <!-- 21/11/2026 : arrivée depuis un clic sur un match (fromAnalysis) ->
+       uniquement la carte de connexion, sans la grande photo ni la liste. -->
+  <div class="au" :class="{ 'au--compact': fromAnalysis }">
+    <section v-if="!fromAnalysis" class="au-hero">
       <img class="au-hero-img" src="/images/hero-tennly3.webp" alt="" fetchpriority="high" />
       <span class="au-hero-shade" aria-hidden="true"></span>
       <div class="au-hero-text">
@@ -255,7 +257,7 @@ async function submitSignup() {
       </form>
     </div>
 
-    <ul class="au-points">
+    <ul v-if="!fromAnalysis" class="au-points">
       <li><span><b>Données réelles</b> ATP et WTA, rien d’inventé</span></li>
       <li><span><b>Compte gratuit</b>, sans engagement</span></li>
       <li><span>Formules dès <b>10 €/mois</b>, résiliables à tout moment</span></li>
@@ -270,6 +272,9 @@ async function submitSignup() {
   margin: 0 auto;
   padding: 14px 0 40px;
   font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+}
+.au--compact {
+  padding-top: 24px;
 }
 .au-hero {
   position: relative;
