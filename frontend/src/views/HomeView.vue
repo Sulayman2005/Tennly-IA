@@ -675,11 +675,16 @@ onUnmounted(() => {
         <!-- 21/11/2026 (maquette) : tout centré, titre en 3 temps, sous-titre,
              START, puis la précision RÉELLE du modèle (GET /api/stats). -->
         <h1 class="hx-title" v-reveal="80">
-          Prédis chaque <span class="hx-accent">victoire de tennis,</span> grâce aux données réelles.
+          <span class="hx-line">Prédis chaque</span>
+          <span class="hx-line hx-accent">victoire de tennis,</span>
+          <span class="hx-line">grâce aux données</span>
+          <span class="hx-line">réelles.</span>
         </h1>
         <p class="hx-sub" v-reveal="140">
-          <b>Analyses IA</b>, <b>statistiques avancées</b> et <b>scénarios de match</b>
-          pour <b>anticiper les résultats</b> et <b>mieux comprendre le jeu</b>.
+          <span class="hx-line">Analyses IA, statistiques</span>
+          <span class="hx-line">avancées <span class="hx-dim">et</span> <b>scénarios de match</b></span>
+          <span class="hx-line">pour anticiper les résultats</span>
+          <span class="hx-line"><span class="hx-dim">et</span> <b>mieux comprendre le jeu.</b></span>
         </p>
 
         <div class="tv-hero-actions" v-reveal="200">
@@ -4147,17 +4152,21 @@ onUnmounted(() => {
   align-items: center;
 }
 .hx-title {
-  max-width: 13em;
+  max-width: 14em;
   margin: 0 auto 14px;
   font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
-  font-size: clamp(27px, 8.1vw, 60px);
+  font-size: clamp(23px, 6.8vw, 52px);
   font-weight: 800;
-  line-height: 1.06;
+  line-height: 1.12;
   letter-spacing: -0.01em;
   text-transform: uppercase;
   color: #fff;
   text-wrap: balance;
   text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+}
+.hx-line {
+  display: block;
+  white-space: nowrap;
 }
 .hx-accent {
   display: block;
@@ -4165,17 +4174,20 @@ onUnmounted(() => {
   color: #2bd47f;
 }
 .hx-sub {
-  max-width: 21em;
+  max-width: 15.5em;
   margin: 0 auto 22px;
   font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
-  font-size: clamp(15.5px, 4.3vw, 19px);
+  font-size: clamp(14px, 3.95vw, 18px);
   font-weight: 400;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.88);
 }
 .hx-sub b {
   font-weight: 600;
   color: #fff;
+}
+.hx-dim {
+  color: rgba(255, 255, 255, 0.55);
 }
 /* Bouton START : grande pilule blanche, texte centré, flèche à droite. */
 .vf .tv-hero.hx .tv-hero-actions {
@@ -4186,12 +4198,12 @@ onUnmounted(() => {
   position: relative;
   justify-content: center;
   height: 66px;
-  padding: 0 64px;
+  padding: 0 60px;
   border-radius: 999px;
   font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
-  font-size: 21px;
+  font-size: 19px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
 }
 .vf .tv-hero.hx .tv-hero-arrow {
   position: absolute;
@@ -4204,10 +4216,10 @@ onUnmounted(() => {
 }
 .hx-proof {
   animation: hxProofIn 0.8s ease 0.6s both;
-  margin: 18px auto 0;
+  margin: 14px auto 0;
   max-width: 22em;
   font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
-  font-size: 13.5px;
+  font-size: 11.5px;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.82);
 }
