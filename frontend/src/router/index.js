@@ -145,6 +145,9 @@ router.beforeEach(async (to) => {
   const loginQuery = to.name === 'match-detail' ? { redirect: to.fullPath, fromAnalysis: '1' } : { redirect: to.fullPath }
 
   if (!auth.isAuthenticated) {
+    // 21/11/2026 : un match ouvert sans être connecté -> tableau des matchs
+    // avec la popup de connexion (pas de page dédiée).
+    if (to.name === 'match-detail') return { name: 'matches', query: { login: '1' } }
     return { name: 'connexion', query: loginQuery }
   }
 

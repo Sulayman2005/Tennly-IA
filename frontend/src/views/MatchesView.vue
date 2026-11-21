@@ -1,6 +1,8 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { useRouter, RouterLink } from 'vue-router'
+import { useRouter, useRoute, RouterLink } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import PaywallModal from '@/components/PaywallModal.vue'
 import { api } from '@/api/client'
 import MatchCard from '@/components/MatchCard.vue'
 import MatchesEmptyState from '@/components/MatchesEmptyState.vue'
@@ -72,8 +74,34 @@ onMounted(() => {
 })
 onUnmounted(() => clearInterval(pollTimer))
 
+// 21/11/2026 : sans être connecté, un clic sur un match ouvre la popup de
+// connexion (Apple / Google / mail) par-dessus le tableau ; une fois connecté
+// on reste ici, et en recliquant sur le match on voit le versus puis la
+// fenêtre « Débloque l'analyse complète ».
+const auth = useAuthStore()
+const route = useRoute()
+const loginOpen = ref(false)
 function openMatch(match) {
+  if (!auth.isAuthenticated) {
+    loginOpen.value = true
+    return
+  }
   router.push({ name: 'match-detail', params: { id: match.id } })
+}
+// Arrivée redirigée par le routeur (lien direct vers un match sans être
+// connecté, ou clic depuis l'accueil / une compétition) : ?login=1.
+watch(
+  () => route.query.login,
+  (v) => {
+    if (v === '1' && !auth.isAuthenticated) loginOpen.value = true
+    if (v) router.replace({ query: { ...route.query, login: undefined } })
+  },
+  { immediate: true },
+)
+function onLoggedIn() {
+  showWelcome.value = true
+  clearTimeout(welcomeTimer)
+  welcomeTimer = setTimeout(() => (showWelcome.value = false), 5000)
 }
 
 // Filtres (10/09/2026, passe "rendu premium") : purement client — tout est
@@ -556,7 +584,8 @@ function onHeroTouchEnd(e) {
         </div>
       </div>
     </div>
-  </section>
+    <PaywallModal :open="loginOpen" closable @close="loginOpen = false" @logged-in="onLoggedIn" />
+</section>
 </template>
 
 <style scoped>

@@ -6,7 +6,7 @@ import { api } from '@/api/client'
 import { googleEnabled, appleEnabled, renderGoogleButton, signInWithApple } from '@/composables/useSocialLogin'
 import { markWelcome } from '@/composables/useWelcome'
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'logged-in'])
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
@@ -68,7 +68,13 @@ const selectedPlan = computed(() => plans.value.find((p) => p.code === selectedC
 
 const props = defineProps({
   open: { type: Boolean, default: false },
+  // 21/11/2026 : popup de connexion ouverte depuis le tableau des matchs —
+  // fermable (croix, clic à côté) et on reste sur le tableau après connexion.
+  closable: { type: Boolean, default: false },
 })
+function onOverlayClick(e) {
+  if (props.closable && e.target === e.currentTarget) emit('close')
+}
 
 const startingCheckout = ref(null)
 const errorMessage = ref('')
@@ -143,6 +149,11 @@ async function afterLogin() {
   loginPassword.value = ''
   if (auth.hasActiveSubscription || auth.isAdmin) {
     window.location.reload()
+    return
+  }
+  if (props.closable) {
+    emit('logged-in')
+    emit('close')
     return
   }
   markWelcome()
@@ -222,8 +233,11 @@ watch(
        (cadenas, « Débloque l'analyse complète », VIP / VIP Premium) ; les
        visiteurs non connectés voient d'abord la connexion Apple / Google /
        mail. Toujours impossible à fermer sans choisir. -->
-  <div v-if="open" class="overlay">
+  <div v-if="open" class="overlay" @click="onOverlayClick">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+      <button v-if="closable" type="button" class="pw-close" aria-label="Fermer" @click="emit('close')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
       <!-- ===== 1. Connexion (visiteur non connecté) =====
            19/11/2026 (sur demande) : plus de titre ni de formulaire affiché
            d'office. Apple et Google en premier, puis "Se connecter par mail"
@@ -352,6 +366,34 @@ watch(
 </template>
 
 <style scoped>
+.pw-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(7, 21, 45, 0.06);
+  color: #07152d;
+  cursor: pointer;
+}
+:global(html.theme-night) .pw-close {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.pw-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
 .overlay {
   position: fixed;
   inset: 0;
