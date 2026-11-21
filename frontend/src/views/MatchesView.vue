@@ -1344,57 +1344,6 @@ function onHeroTouchEnd(e) {
   transform: translateY(100%);
 }
 
-/* Cartes de match (18/11/2026) : toutes à la même taille, plus grandes, et
-   un léger mouvement de "respiration" (grossit / rétrécit) pour montrer
-   qu'on peut cliquer dessus. Décalé d'une carte à l'autre pour que ce soit
-   vivant sans être fatigant ; coupé si l'utilisateur limite les animations. */
-.ml-item :deep(.match-card) {
-  box-sizing: border-box;
-  min-height: 200px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 26px 26px;
-  border-radius: 24px;
-  animation: mlBreathe 2.8s ease-in-out infinite;
-  animation-delay: calc(var(--i, 0) * 0.35s);
-}
-.ml-item :deep(.match-card:hover),
-.ml-item :deep(.match-card:focus-visible) {
-  animation-play-state: paused;
-}
-@keyframes mlBreathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ml-item :deep(.match-card) {
-    animation: none;
-  }
-}
-
-/* Animation plus marquée + trait bleu autour de la première carte de la
-   liste, qui pulse avec elle (18/11/2026). */
-.ml-item :deep(.match-card) {
-  animation-duration: 2.2s;
-}
-.ml-item:first-child :deep(.match-card) {
-  animation: mlBreathe 2.2s ease-in-out infinite, mlRing 2.2s ease-in-out infinite;
-  box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7);
-}
-@keyframes mlRing {
-  0%, 100% { box-shadow: 0 0 0 3px #4f8ef7, 0 14px 30px -18px rgba(79, 142, 247, 0.55); }
-  50% { box-shadow: 0 0 0 4px #4f8ef7, 0 22px 50px -16px rgba(79, 142, 247, 0.85); }
-}
-.ml-item:first-child {
-  padding-top: 8px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ml-item:first-child :deep(.match-card) {
-    animation: none;
-  }
-}
-
 /* Logos des compétitions en bleu marine plein (18/11/2026) : les fichiers
    sont déjà en #07152D, seule l'opacité les rendait gris. */
 /* Ajusté : entre gris et bleu marine, sans être trop foncé. */
@@ -1445,56 +1394,6 @@ function onHeroTouchEnd(e) {
 .ml-reveal-leave-to {
   opacity: 1;
   transform: none;
-}
-/* Effet au défilement (19/11/2026) : la première carte garde sa respiration et
-   son trait bleu ; les autres ne "respirent" plus en continu, elles grossissent
-   légèrement quand elles passent au centre de l'écran (classe is-focus posée
-   par l'IntersectionObserver du script). transform uniquement : fluide sur iPhone. */
-/* Accentué (19/11/2026) : hors du centre les cartes sont un peu réduites
-   (0.94), au centre elles passent à 1.06 -> écart bien visible sans que la
-   carte touche les bords de l'écran sur iPhone. */
-.ml-item:not(:first-child) :deep(.match-card) {
-  animation: none;
-  transform: scale(0.94);
-  transition:
-    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.ml-item.is-focus:not(:first-child) :deep(.match-card) {
-  transform: scale(1.06);
-  box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.45);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ml-item:not(:first-child) :deep(.match-card),
-  .ml-item.is-focus:not(:first-child) :deep(.match-card) {
-    transform: none;
-  }
-}
-
-/* ===== Fluidité du défilement (19/11/2026) =====
-   - Trait bleu de la première carte : fixe. Il "pulsait" en animant une
-     ombre, ce qui redessinait la carte en continu ; la carte garde sa
-     respiration (transform, géré par la carte graphique).
-   - Agrandissement au centre : seule la taille (transform) est animée,
-     plus l'ombre floue.
-   - Chaque carte a sa propre couche graphique (will-change). */
-.ml-item:first-child :deep(.match-card) {
-  animation: mlBreathe 2.2s ease-in-out infinite;
-  box-shadow: 0 0 0 3px #4f8ef7, 0 18px 40px -18px rgba(79, 142, 247, 0.7);
-}
-.ml-item:not(:first-child) :deep(.match-card) {
-  will-change: transform;
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.ml-item.is-focus:not(:first-child) :deep(.match-card) {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
-}
-/* (19/11/2026) content-visibility retiré : il coupait la carte agrandie au
-   centre de l'écran (coins carrés en haut). */
-@media (prefers-reduced-motion: reduce) {
-  .ml-item:first-child :deep(.match-card) {
-    animation: none;
-  }
 }
 </style>
 
@@ -1622,8 +1521,8 @@ html.is-matches-night .ml-skeleton {
 html.is-matches-night .ml-item .match-card {
   box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.22);
 }
-html.is-matches-night .ml-item.is-focus:not(:first-child) .match-card {
-  box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.35);
+html.is-matches-night .ml-item:first-child .match-card {
+  box-shadow: 0 0 0 2px #4f8ef7, 0 16px 34px -18px rgba(79, 142, 247, 0.7);
 }
 </style>
 
@@ -1668,15 +1567,12 @@ html.is-matches-night .ml-hero.ml-hero--slides {
 }
 
 /* Cartes compactes (21/11/2026) : seule la taille change, les animations
-   (respiration, agrandissement au centre, trait bleu) restent. */
+   (voir le bloc « Animation des cartes de matchs » plus bas). */
 .ml-item :deep(.match-card) {
   min-height: 0;
   padding: 14px 16px 15px;
   border-radius: 22px;
   gap: 12px;
-}
-.ml-item:first-child {
-  padding-top: 8px;
 }
 .ml-item :deep(.mc-top) {
   font-size: 10.5px;
@@ -1788,52 +1684,62 @@ html.is-matches-night .ml-hero.ml-hero--slides {
 .ml-item :deep(.mc-result) {
   margin-top: 2px;
 }
-/* Effet au défilement (21/11/2026, v2) : toutes les cartes — y compris la
-   première — suivent le même effet, lié au défilement : légèrement plus
-   petites en haut et en bas de l'écran, un peu plus grandes au centre.
-   Pas d'atténuation (plus de cartes grisées) et écart limité pour garder
-   des cartes de même largeur. La première garde son trait bleu, sans
-   respiration. */
-.ml-item :deep(.match-card),
-.ml-item:first-child :deep(.match-card),
-.ml-item:not(:first-child) :deep(.match-card),
-.ml-item.is-focus:not(:first-child) :deep(.match-card) {
+/* ===== Animation des cartes de matchs (21/11/2026) — bloc unique =====
+   1. Première carte : respire en continu (1 -> 1.04 -> 1) avec un contour
+      bleu fixe (le box-shadow n'est jamais animé).
+   2. Autres cartes : grossissent en approchant du centre de l'écran puis
+      rétrécissent (0.93 -> 1.04 -> 0.93), liées directement au défilement
+      (animation-timeline: view()). Repli : classe .is-focus posée par
+      focusObserver (script).
+   Seul transform est animé, pour rester fluide sur iPhone. */
+.ml-item :deep(.match-card) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   opacity: 1;
-  animation: none;
-  transform: scale(0.97);
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+  transform-origin: 50% 50%;
 }
-.ml-item.is-focus:not(:first-child) :deep(.match-card),
-.ml-item.ml-item:first-child :deep(.match-card) {
-  transform: scale(1.02);
+.ml-item:first-child {
+  padding-top: 8px;
 }
 .ml-item:first-child :deep(.match-card) {
+  animation: mlCardBreathe 2.2s ease-in-out infinite;
   box-shadow: 0 0 0 2px #4f8ef7, 0 16px 34px -18px rgba(79, 142, 247, 0.7);
 }
+@keyframes mlCardBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
 @supports (animation-timeline: view()) {
-  .ml-item :deep(.match-card),
-  .ml-item:first-child :deep(.match-card),
-  .ml-item:not(:first-child) :deep(.match-card),
-  .ml-item.is-focus:not(:first-child) :deep(.match-card) {
-    transition: none;
-    animation: mlScrollFocus linear both;
+  .ml-item:not(:first-child) :deep(.match-card) {
+    animation: mlCardScroll linear both;
     animation-timeline: view();
     animation-range: cover 0% cover 100%;
   }
 }
-@keyframes mlScrollFocus {
-  0% { transform: scale(0.94); }
-  50% { transform: scale(1.03); }
-  100% { transform: scale(0.94); }
+@keyframes mlCardScroll {
+  0% { transform: scale(0.93); }
+  50% { transform: scale(1.04); }
+  100% { transform: scale(0.93); }
+}
+@supports not (animation-timeline: view()) {
+  .ml-item:not(:first-child) :deep(.match-card) {
+    transform: scale(0.95);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ml-item.is-focus:not(:first-child) :deep(.match-card) {
+    transform: scale(1.04);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ml-item :deep(.match-card),
   .ml-item:first-child :deep(.match-card),
-  .ml-item:not(:first-child) :deep(.match-card),
   .ml-item.is-focus:not(:first-child) :deep(.match-card) {
     animation: none;
     transform: none;
+    transition: none;
   }
 }
 .ml-chip--icon.ml-chip--filter {
