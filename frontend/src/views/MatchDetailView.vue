@@ -1042,24 +1042,6 @@ onMounted(async () => {
            (purement décoratif, aucune donnée), part visible réelle et bouton
            qui ouvre « Tu veux voir l'analyse complète ? ». -->
       <div v-else-if="forbidden" class="lock-teaser">
-        <div class="lock-ghost" aria-hidden="true">
-          <div class="lock-ghost-card">
-            <span class="g-title"></span>
-            <span class="g-bar g-bar--a"></span>
-            <span class="g-bar g-bar--b"></span>
-            <span class="g-bar g-bar--c"></span>
-          </div>
-          <div class="lock-ghost-card">
-            <span class="g-title"></span>
-            <span class="g-ring"></span>
-            <span class="g-bar g-bar--b"></span>
-          </div>
-          <div class="lock-ghost-card">
-            <span class="g-title"></span>
-            <span class="g-bar g-bar--c"></span>
-            <span class="g-bar g-bar--a"></span>
-          </div>
-        </div>
         <div class="lock-panel">
           <h3>Tu n’as accès qu’à <b>{{ visibleShare }} %</b> de notre analyse</h3>
           <div class="lock-progress" aria-hidden="true"><i :style="{ width: visibleShare + '%' }"></i></div>
@@ -2437,15 +2419,13 @@ onMounted(async () => {
   border-right-color: rgba(255, 255, 255, 0.15);
 }
 .lock-panel {
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px 22px;
+  padding: 28px 22px 26px;
   text-align: center;
-  background: linear-gradient(180deg, rgba(14, 34, 71, 0.35) 0%, rgba(14, 34, 71, 0.88) 45%, rgba(14, 34, 71, 0.95) 100%);
 }
 .lock-panel h3 {
   margin: 0;
