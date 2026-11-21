@@ -1688,7 +1688,8 @@ html.is-matches-night .ml-hero.ml-hero--slides {
    1. Première carte : respire en continu (1 -> 1.04 -> 1) avec un contour
       bleu fixe (le box-shadow n'est jamais animé). Seule à avoir le contour.
    2. Autres cartes : grossissent en approchant du centre de l'écran puis
-      rétrécissent (0.93 -> 1.04 -> 0.93), liées directement au défilement
+      reprennent leur taille normale (1 -> 1.04 -> 1) : jamais plus petites
+      que la première carte au repos, liées directement au défilement
       (animation-timeline: view()). Repli : classe .is-focus posée par
       focusObserver (script).
    Seul transform est animé, pour rester fluide sur iPhone. */
@@ -1720,13 +1721,13 @@ html.is-matches-night .ml-hero.ml-hero--slides {
   }
 }
 @keyframes mlCardScroll {
-  0% { transform: scale(0.93); }
+  0% { transform: scale(1); }
   50% { transform: scale(1.04); }
-  100% { transform: scale(0.93); }
+  100% { transform: scale(1); }
 }
 @supports not (animation-timeline: view()) {
   .ml-item:not(:first-child) :deep(.match-card) {
-    transform: scale(0.95);
+    transform: scale(1);
     transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .ml-item.is-focus:not(:first-child) :deep(.match-card) {
