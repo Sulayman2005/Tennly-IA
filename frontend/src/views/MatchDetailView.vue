@@ -5,6 +5,7 @@ import { api, ApiError } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import { useFreeSampleStore } from '@/stores/freeSample'
 import PaywallModal from '@/components/PaywallModal.vue'
+import UnlockSheet from '@/components/UnlockSheet.vue'
 import TourBadge from '@/components/TourBadge.vue'
 import ProbabilityGauge from '@/components/ProbabilityGauge.vue'
 import { initials, avatarGradient, flagUrl, surfaceCardVars, hasPhoto, surfaceLabel, eloForSurface, handLabel } from '@/utils/playerVisuals'
@@ -156,10 +157,20 @@ async function useDailyAnalysis() {
     starterBusy.value = false
   }
 }
+// 21/11/2026 (démo Visifoot) : avant les formules, la fenêtre « Tu veux voir
+// l'analyse complète ? » (UnlockSheet) ; son bouton ouvre ensuite PaywallModal.
+const unlockSheet = ref(false)
 function openUnlock() {
   if (auth.isStarter) starterSheet.value = true
-  else paywallOpen.value = true
+  else unlockSheet.value = true
 }
+function goToPlans() {
+  unlockSheet.value = false
+  paywallOpen.value = true
+}
+// Part réellement visible sans abonnement : 1 bloc (le face-à-face) sur les
+// 7 de l'analyse complète (face-à-face + 6 sections débloquées).
+const visibleShare = Math.round(100 / 7)
 
 // Carte "résultat" (11/09/2026) : visuel dédié affiché uniquement une fois
 // le match terminé (status 'finished'/'walkover' avec un winner connu — un
@@ -1022,11 +1033,37 @@ onMounted(async () => {
            popup ne s'ouvre d'elle-même (le résultat au-dessus est déjà
            public), cette carte repliée est donc l'affichage normal et
            principal, pas un simple repli. -->
-      <div v-else-if="forbidden" class="unlock-inline">
-        <button type="button" class="unlock-inline-btn" @click="openUnlock">
-          <span class="unlock-inline-icon">🔒</span>
-          {{ auth.isStarter && !dailyUsed ? 'Utiliser mon analyse du jour' : "Débloquer l'analyse complète" }}
-        </button>
+      <!-- Aperçu verrouillé (21/11/2026, démo Visifoot) : faux contenu flouté
+           (purement décoratif, aucune donnée), part visible réelle et bouton
+           qui ouvre « Tu veux voir l'analyse complète ? ». -->
+      <div v-else-if="forbidden" class="lock-teaser">
+        <div class="lock-ghost" aria-hidden="true">
+          <div class="lock-ghost-card">
+            <span class="g-title"></span>
+            <span class="g-bar g-bar--a"></span>
+            <span class="g-bar g-bar--b"></span>
+            <span class="g-bar g-bar--c"></span>
+          </div>
+          <div class="lock-ghost-card">
+            <span class="g-title"></span>
+            <span class="g-ring"></span>
+            <span class="g-bar g-bar--b"></span>
+          </div>
+          <div class="lock-ghost-card">
+            <span class="g-title"></span>
+            <span class="g-bar g-bar--c"></span>
+            <span class="g-bar g-bar--a"></span>
+          </div>
+        </div>
+        <div class="lock-panel">
+          <h3>Tu n’as accès qu’à <b>{{ visibleShare }} %</b> de l’analyse</h3>
+          <div class="lock-progress" aria-hidden="true"><i :style="{ width: visibleShare + '%' }"></i></div>
+          <p>L’analyse complète contient les probabilités de victoire, le comparatif sur 6 critères, la forme des joueurs et la fiabilité du modèle.</p>
+          <button type="button" class="lock-cta" @click="openUnlock">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+            {{ auth.isStarter && !dailyUsed ? 'Utiliser mon analyse du jour' : "Débloquer l'analyse complète" }}
+          </button>
+        </div>
       </div>
 
       <template v-else-if="prediction">
@@ -1145,6 +1182,7 @@ onMounted(async () => {
     </template>
   </div>
 
+  <UnlockSheet :open="unlockSheet" :match="match" @close="unlockSheet = false" @unlock="goToPlans" />
   <PaywallModal :open="paywallOpen" @close="paywallOpen = false" />
 
   <!-- Formule Starter (21/11/2026) : analyse du jour. -->
@@ -2347,6 +2385,130 @@ onMounted(async () => {
 
 /* Repli minimal (16/09/2026) : un simple lien-bouton, plus une carte pleine
    — la vraie invitation vit dans la popup "affiche" juste en dessous. */
+/* ===== Aperçu verrouillé (21/11/2026, démo Visifoot) ===== */
+.lock-teaser {
+  position: relative;
+  margin-top: 14px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #0e2247;
+  color: #fff;
+  isolation: isolate;
+}
+.lock-ghost {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  filter: blur(7px);
+  opacity: 0.55;
+}
+.lock-ghost-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.g-title {
+  width: 45%;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.g-bar {
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #4f8ef7, #2bd47f);
+}
+.g-bar--a { width: 82%; }
+.g-bar--b { width: 58%; }
+.g-bar--c { width: 70%; }
+.g-ring {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 9px solid #4f8ef7;
+  border-right-color: rgba(255, 255, 255, 0.15);
+}
+.lock-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 22px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(14, 34, 71, 0.35) 0%, rgba(14, 34, 71, 0.88) 45%, rgba(14, 34, 71, 0.95) 100%);
+}
+.lock-panel h3 {
+  margin: 0;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: clamp(19px, 5.6vw, 23px);
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.lock-panel h3 b {
+  font-weight: 800;
+}
+.lock-progress {
+  width: 100%;
+  max-width: 300px;
+  height: 7px;
+  margin: 14px 0 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.lock-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #2bd47f;
+  animation: lockFill 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+@keyframes lockFill {
+  from { width: 0 !important; }
+}
+.lock-panel p {
+  max-width: 26em;
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+.lock-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 320px;
+  height: 54px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #07152d;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.6);
+}
+.lock-cta svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lock-progress i { animation: none; }
+}
 .unlock-inline {
   text-align: center;
   padding: 10px 0 18px;
