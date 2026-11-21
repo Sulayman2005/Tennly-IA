@@ -1788,22 +1788,32 @@ html.is-matches-night .ml-hero.ml-hero--slides {
 .ml-item :deep(.mc-result) {
   margin-top: 2px;
 }
-/* Agrandissement au centre (21/11/2026) : plus marqué et lié directement au
-   défilement (la carte grossit au fur et à mesure qu'elle approche du centre,
-   puis rétrécit), donc parfaitement fluide. Repli sur l'ancien système par
-   classe pour les navigateurs sans animation-timeline. */
-.ml-item:not(:first-child) :deep(.match-card) {
-  transform: scale(0.92);
-  opacity: 0.85;
-  transition:
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.6s ease;
-}
+/* Effet au défilement (21/11/2026, v2) : toutes les cartes — y compris la
+   première — suivent le même effet, lié au défilement : légèrement plus
+   petites en haut et en bas de l'écran, un peu plus grandes au centre.
+   Pas d'atténuation (plus de cartes grisées) et écart limité pour garder
+   des cartes de même largeur. La première garde son trait bleu, sans
+   respiration. */
+.ml-item :deep(.match-card),
+.ml-item:first-child :deep(.match-card),
+.ml-item:not(:first-child) :deep(.match-card),
 .ml-item.is-focus:not(:first-child) :deep(.match-card) {
-  transform: scale(1.04);
   opacity: 1;
+  animation: none;
+  transform: scale(0.97);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.ml-item.is-focus:not(:first-child) :deep(.match-card),
+.ml-item.ml-item:first-child :deep(.match-card) {
+  transform: scale(1.02);
+}
+.ml-item:first-child :deep(.match-card) {
+  box-shadow: 0 0 0 2px #4f8ef7, 0 16px 34px -18px rgba(79, 142, 247, 0.7);
 }
 @supports (animation-timeline: view()) {
+  .ml-item :deep(.match-card),
+  .ml-item:first-child :deep(.match-card),
   .ml-item:not(:first-child) :deep(.match-card),
   .ml-item.is-focus:not(:first-child) :deep(.match-card) {
     transition: none;
@@ -1813,18 +1823,17 @@ html.is-matches-night .ml-hero.ml-hero--slides {
   }
 }
 @keyframes mlScrollFocus {
-  0% { transform: scale(0.88); opacity: 0.6; }
-  35% { transform: scale(0.97); opacity: 0.95; }
-  50% { transform: scale(1.04); opacity: 1; }
-  65% { transform: scale(0.97); opacity: 0.95; }
-  100% { transform: scale(0.88); opacity: 0.6; }
+  0% { transform: scale(0.94); }
+  50% { transform: scale(1.03); }
+  100% { transform: scale(0.94); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .ml-item :deep(.match-card),
+  .ml-item:first-child :deep(.match-card),
   .ml-item:not(:first-child) :deep(.match-card),
   .ml-item.is-focus:not(:first-child) :deep(.match-card) {
     animation: none;
     transform: none;
-    opacity: 1;
   }
 }
 .ml-chip--icon.ml-chip--filter {
