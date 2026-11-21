@@ -667,12 +667,20 @@ onUnmounted(() => {
          Grande photo en mouvement sur fond bleu nuit, titre en bas à gauche,
          puis un rond (balle) + une pilule blanche pour lancer l'analyse.
          L'ancien hero est sauvegardé hors du dépôt (HomeView.before_tenvibe.vue). -->
-    <section class="tv-hero">
+    <section class="tv-hero hx">
       <img class="tv-hero-photo" src="/images/hero-tennly3.webp" alt="" fetchpriority="high" :style="pullPhotoStyle" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
       <div class="tv-hero-content" :style="pullStyle">
-        <h1 class="tv-hero-title" v-reveal="80">Chaque <b>victoire</b> de <b>tennis</b> prédite grâce aux <b>données</b> réelles</h1>
+        <!-- 21/11/2026 (maquette) : tout centré, titre en 3 temps, sous-titre,
+             START, puis la précision RÉELLE du modèle (GET /api/stats). -->
+        <h1 class="hx-title" v-reveal="80">
+          Prédis chaque <span class="hx-accent">victoire de tennis,</span> grâce aux données réelles.
+        </h1>
+        <p class="hx-sub" v-reveal="140">
+          <b>Analyses IA</b>, <b>statistiques avancées</b> et <b>scénarios de match</b>
+          pour <b>anticiper les résultats</b> et <b>mieux comprendre le jeu</b>.
+        </p>
 
         <div class="tv-hero-actions" v-reveal="200">
           <button type="button" class="vf-cta tv-hero-cta" :class="{ launching }" @click="goToMatches">
@@ -696,6 +704,11 @@ onUnmounted(() => {
             </svg>
           </button>
         </div>
+
+        <p v-if="stats.successRate !== null && stats.analyzedMatches" class="hx-proof">
+          <b>{{ heroSuccessRate }}</b> de précision sur les <b>{{ heroAnalyzedMatches }}</b> matchs analysés
+          {{ stats.week ? 'ces 7 derniers jours' : 'ces 90 derniers jours' }}
+        </p>
 
         <!-- Vibration au moment où le glissement déclenche (iPhone : astuce de
              l'interrupteur iOS 18, invisible ; Android : navigator.vibrate). -->
@@ -4115,6 +4128,108 @@ onUnmounted(() => {
 @media (max-width: 899px) {
   .tv-hero-title {
     margin-left: -5px;
+  }
+}
+</style>
+
+<style scoped>
+/* ===== Hero « maquette » (21/11/2026) : contenu centré =====
+   Photo en haut, titre majuscule en 3 temps (ligne du milieu en vert),
+   sous-titre clair/gras, grande pilule blanche START, preuve chiffrée. */
+.vf .tv-hero.hx {
+  align-items: flex-end;
+  padding-bottom: 22px;
+  text-align: center;
+}
+.vf .tv-hero.hx .tv-hero-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hx-title {
+  max-width: 13em;
+  margin: 0 auto 14px;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: clamp(27px, 8.1vw, 60px);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+}
+.hx-accent {
+  display: block;
+  white-space: nowrap;
+  color: #2bd47f;
+}
+.hx-sub {
+  max-width: 21em;
+  margin: 0 auto 22px;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: clamp(15.5px, 4.3vw, 19px);
+  font-weight: 400;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.72);
+}
+.hx-sub b {
+  font-weight: 600;
+  color: #fff;
+}
+/* Bouton START : grande pilule blanche, texte centré, flèche à droite. */
+.vf .tv-hero.hx .tv-hero-actions {
+  width: 100%;
+  max-width: 560px;
+}
+.vf .tv-hero.hx .vf-cta.tv-hero-cta {
+  position: relative;
+  justify-content: center;
+  height: 66px;
+  padding: 0 64px;
+  border-radius: 999px;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+.vf .tv-hero.hx .tv-hero-arrow {
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  margin-top: -11px;
+}
+.vf .tv-hero.hx .vf-ball {
+  display: none;
+}
+.hx-proof {
+  animation: hxProofIn 0.8s ease 0.6s both;
+  margin: 18px auto 0;
+  max-width: 22em;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.82);
+}
+@keyframes hxProofIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-proof { animation: none; }
+}
+.hx-proof b {
+  font-weight: 600;
+  color: #2bd47f;
+}
+@media (min-width: 900px) {
+  .vf .tv-hero.hx .tv-hero-photo {
+    left: 50%;
+    right: auto;
+    width: 100%;
+    max-width: 680px;
+    height: 100%;
+    transform: translateX(-50%);
   }
 }
 </style>
