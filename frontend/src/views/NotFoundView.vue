@@ -1,278 +1,226 @@
 <script setup>
+// Page 404 (21/11/2026) : même style que la carte « à la une » du tableau des
+// matchs — photo premium en haut (zoom lent), texte sur fond bleu nuit en
+// dessous, Montserrat avec contraste fin / gras, bouton blanc.
 import { RouterLink } from 'vue-router'
 </script>
 
 <template>
-  <div class="notfound-wrap">
-    <div class="notfound-card">
-      <!-- Scène "balle sortie du court" : illustration purement décorative
-           (aria-hidden), reprend la palette terre battue déjà utilisée pour
-           le hero de l'accueil (--clay/--clay2/--chalk, voir tokens.css et
-           HomeView.vue .clay-hero) plutôt que d'introduire une nouvelle
-           palette pour une seule page. -->
-      <div class="court" aria-hidden="true">
-        <svg class="court-lines" viewBox="0 0 400 200" preserveAspectRatio="none">
-          <line x1="0" y1="178" x2="400" y2="178" />
-          <line x1="300" y1="0" x2="300" y2="200" />
-          <line x1="258" y1="0" x2="258" y2="178" />
-          <line x1="258" y1="118" x2="300" y2="118" />
-        </svg>
-
-        <div class="out-badge">OUT</div>
-
-        <div class="ball-shadow"></div>
-        <div class="ball">
-          <svg viewBox="0 0 32 32">
-            <circle cx="16" cy="16" r="15" />
-            <path d="M3 9c6 3 10 9 10 16" />
-            <path d="M29 9c-6 3-10 9-10 16" />
-          </svg>
-        </div>
+  <div class="nf">
+    <article class="nf-card">
+      <div class="nf-media" aria-hidden="true">
+        <img class="nf-photo" src="/images/courts-aerial.jpg" alt="" />
+        <div class="nf-shade"></div>
+        <span class="nf-404">404</span>
+        <span class="nf-out"><i></i>Out</span>
       </div>
 
-      <div class="content">
-        <p class="eyebrow">Erreur 404</p>
-        <h1>La balle est sortie du court</h1>
-        <p class="lead">
-          Cette page n'existe pas, ou a été déplacée. Le lien est peut-être incorrect — retrouve
-          les matchs du moment ou repars de l'accueil.
+      <div class="nf-body">
+        <p class="nf-kicker">Erreur 404</p>
+        <h1>La balle est <b>sortie</b> du court.</h1>
+        <p class="nf-lead">
+          Cette page n'existe pas ou a été déplacée. Retrouve les matchs du moment ou repars de l'accueil.
         </p>
-        <div class="actions">
-          <RouterLink class="btn-primary" :to="{ name: 'matches' }">Voir les matchs</RouterLink>
-          <RouterLink class="back-link" :to="{ name: 'home' }">← Retour à l'accueil</RouterLink>
-        </div>
+        <RouterLink class="nf-cta" :to="{ name: 'matches' }">
+          <span>Voir les matchs</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>
+        </RouterLink>
+        <RouterLink class="nf-back" :to="{ name: 'home' }">Retour à l'accueil</RouterLink>
       </div>
-    </div>
+    </article>
   </div>
 </template>
 
 <style scoped>
-.notfound-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 64px 16px 80px;
+.nf {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 160px);
+  padding: 20px 14px 56px;
 }
-
-.notfound-card {
+.nf-card {
   width: 100%;
-  max-width: 460px;
-  background: var(--bg);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-soft);
+  max-width: 520px;
   overflow: hidden;
-  animation: fadeUp 0.5s var(--ease-premium) both;
+  isolation: isolate;
+  border-radius: 28px;
+  background: #0e2247;
+  color: #fff;
+  box-shadow: 0 24px 50px -28px rgba(7, 21, 45, 0.6);
+  animation: nfIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nfIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
-/* -- Scène du court -- */
-.court {
+/* ----- Photo ----- */
+.nf-media {
   position: relative;
-  height: 180px;
-  background: linear-gradient(160deg, var(--clay), var(--clay2));
+  height: 240px;
   overflow: hidden;
 }
-
-.court-lines {
+.nf-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  animation: nfKenBurns 16s ease-in-out infinite alternate;
 }
-
-.court-lines line {
-  stroke: var(--chalk);
-  stroke-width: 2.5;
-  opacity: 0.85;
+@keyframes nfKenBurns {
+  from { transform: scale(1.04); }
+  to { transform: scale(1.16) translate(-2%, -2%); }
 }
-
-.out-badge {
+.nf-shade {
   position: absolute;
-  top: 72px;
-  right: 32px;
-  width: 54px;
-  height: 54px;
-  border: 2px dashed var(--chalk);
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 21, 45, 0.15) 0%, rgba(7, 21, 45, 0.35) 55%, #0e2247 100%);
+}
+.nf-404 {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: clamp(84px, 30vw, 132px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 14px 40px rgba(7, 21, 45, 0.55);
+  animation: nfFloat 4s ease-in-out infinite;
+}
+@keyframes nfFloat {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -6px); }
+}
+.nf-out {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(7, 21, 45, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.nf-out i {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
+  background: #ff453a;
+  box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.6);
+  animation: nfPulse 1.6s ease-out infinite;
+}
+@keyframes nfPulse {
+  to { box-shadow: 0 0 0 8px rgba(255, 69, 58, 0); }
+}
+
+/* ----- Texte ----- */
+.nf-body {
+  padding: 6px 24px 28px;
+  text-align: center;
+}
+.nf-body > * {
+  animation: nfUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.nf-body > :nth-child(2) { animation-delay: 0.06s; }
+.nf-body > :nth-child(3) { animation-delay: 0.12s; }
+.nf-body > :nth-child(4) { animation-delay: 0.18s; }
+.nf-body > :nth-child(5) { animation-delay: 0.24s; }
+@keyframes nfUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.nf-kicker {
+  margin: 0 0 10px;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8290a8;
+}
+.nf-body h1 {
+  margin: 0;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: clamp(26px, 7.4vw, 34px);
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.nf-body h1 b {
+  font-weight: 800;
+}
+.nf-lead {
+  max-width: 24em;
+  margin: 14px auto 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.7);
+}
+.nf-cta {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--chalk);
-  font-size: 13px;
+  height: 58px;
+  margin: 24px 0 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #07152d;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 15px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  transform: rotate(-10deg);
-  animation: stampIn 0.5s var(--ease-premium) 0.35s both;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.2s ease;
 }
-
-.ball-shadow {
+.nf-cta:active {
+  transform: scale(0.98);
+}
+.nf-cta svg {
   position: absolute;
-  left: 232px;
-  bottom: 14px;
-  width: 30px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.22);
-  filter: blur(1px);
-  animation: ballShadow 1.8s ease-in-out infinite;
-}
-
-.ball {
-  position: absolute;
-  left: 220px;
-  bottom: 26px;
-  width: 30px;
-  height: 30px;
-  animation: ballBounce 1.8s ease-in-out infinite;
-}
-
-.ball svg {
-  width: 100%;
-  height: 100%;
-}
-
-.ball circle {
-  fill: var(--lime);
-  stroke: var(--clay2);
-  stroke-width: 1.2;
-}
-
-.ball path {
+  right: 24px;
+  width: 20px;
+  height: 20px;
   fill: none;
-  stroke: var(--clay2);
-  stroke-width: 1.4;
-  opacity: 0.8;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-
-@keyframes ballBounce {
-  0%,
-  100% {
-    transform: translateY(0) scale(1, 1);
-  }
-  38% {
-    transform: translateY(-64px) scale(1, 1);
-  }
-  68% {
-    transform: translateY(0) scale(1.22, 0.74);
-  }
-  82% {
-    transform: translateY(-18px) scale(1, 1);
-  }
-  92% {
-    transform: translateY(0) scale(1.1, 0.88);
-  }
+.nf-back {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
 }
-
-@keyframes ballShadow {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.22;
-  }
-  38% {
-    transform: scale(0.55);
-    opacity: 0.12;
-  }
-  68% {
-    transform: scale(1);
-    opacity: 0.24;
-  }
-  82% {
-    transform: scale(0.8);
-    opacity: 0.16;
-  }
-}
-
-@keyframes stampIn {
-  from {
-    opacity: 0;
-    transform: rotate(-10deg) scale(1.5);
-  }
-  to {
-    opacity: 1;
-    transform: rotate(-10deg) scale(1);
-  }
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.nf-back:hover {
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .notfound-card,
-  .out-badge,
-  .ball,
-  .ball-shadow {
-    animation: none !important;
+  .nf-card,
+  .nf-photo,
+  .nf-404,
+  .nf-out i,
+  .nf-body > * {
+    animation: none;
   }
-}
-
-/* -- Contenu -- */
-.content {
-  padding: 28px 32px 36px;
-  text-align: center;
-}
-
-.eyebrow {
-  margin: 0 0 10px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--grey);
-}
-
-.content h1 {
-  margin: 0 0 12px;
-  font-size: 23px;
-  line-height: 1.3;
-  color: var(--green);
-}
-
-.lead {
-  margin: 0 0 28px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--grey);
-}
-
-.actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-
-.actions .btn-primary {
-  display: inline-flex;
-}
-
-.back-link {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--green);
-}
-</style>
-
-<!-- THEME-NIGHT:AUTO -->
-<style scoped>
-/* Thème bleu nuit (généré le 19/11/2026 à partir des styles ci-dessus) :
-   actif quand <html> a la classe theme-night (voir composables/useTheme.js).
-   Fonds clairs -> bleu nuit, textes foncés -> blanc, traits clairs -> blanc
-   translucide. Ne pas modifier à la main : relancer le générateur,
-   ou ajouter les retouches dans le bloc "Retouches manuelles" plus bas. */
-html.theme-night .ball-shadow {
-  background: rgba(255, 255, 255, 0.29);
-}
-html.theme-night .content h1 {
-  color: #fff;
-}
-html.theme-night .back-link {
-  color: #fff;
 }
 </style>
