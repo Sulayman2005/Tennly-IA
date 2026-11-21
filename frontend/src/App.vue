@@ -153,19 +153,6 @@ onMounted(() => {
       <RouterLink v-else :to="loginTarget" class="cta-mini">Se connecter</RouterLink>
     </div>
 
-    <!-- Filtre "Crédit" de la page des matchs, remonté dans le header
-         (19/11/2026). État partagé avec MatchesView.vue. -->
-    <button
-      v-if="route.name === 'matches'"
-      type="button"
-      class="credit-btn"
-      :class="{ active: creditOnly }"
-      :aria-pressed="creditOnly"
-      @click="creditOnly = !creditOnly"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" /><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></svg>
-      Crédit
-    </button>
 
     <!-- Bouton hamburger : caché en desktop, seul visible sous 860px (voir
          média-requête). -->
