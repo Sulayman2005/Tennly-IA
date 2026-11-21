@@ -656,7 +656,7 @@ function afterVersusIntro() {
     // de notre analyse » (on y fait défiler la page), et c'est son bouton qui
     // ouvre « Tu veux voir l'analyse complète ? » puis les formules.
     setTimeout(() => {
-      document.querySelector('.lock-teaser')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     }, 150)
   }
 }
@@ -737,7 +737,8 @@ onMounted(async () => {
            au-dessus n'a pas cette contrainte. -->
       <!-- Repli (19/09/2026) : masque le round quand il est vide ou vaut
            "?" (voir même correctif sur MatchCard.vue). -->
-      <p class="match-meta">
+      <!-- 21/11/2026 : match verrouillé -> seule la carte « 15 % » reste. -->
+      <p v-if="!forbidden" class="match-meta">
         <RouterLink :to="{ name: 'tournament-detail', params: { name: match.tournamentName } }" class="tournament-link">{{ match.tournamentName }}</RouterLink>
         {{ match.round && match.round !== '?' ? ' · ' + match.round : '' }}
       </p>
@@ -760,7 +761,7 @@ onMounted(async () => {
            la confrontation des deux joueurs a du sens), remplacé par
            .result-showcase juste en dessous une fois 'finished'/'walkover'. -->
       <div
-        v-if="(match.status === 'scheduled' || match.status === 'live') && !forecastFavorite"
+        v-if="!forbidden && (match.status === 'scheduled' || match.status === 'live') && !forecastFavorite"
         class="card face-off"
         :style="surfaceCardVars(match.surface)"
       >
@@ -867,7 +868,7 @@ onMounted(async () => {
            forecastFavorite dans le script. Affichée aussi bien pour
            'scheduled' que 'live' : le pronostic d'avant-match reste le même
            pendant le match (pas de ré-analyse en direct). -->
-      <div v-if="(match.status === 'scheduled' || match.status === 'live') && forecastFavorite" class="result-showcase">
+      <div v-if="!forbidden && (match.status === 'scheduled' || match.status === 'live') && forecastFavorite" class="result-showcase">
         <div class="result-hairline"></div>
         <div class="result-bg">
           <img
@@ -951,7 +952,7 @@ onMounted(async () => {
            respirent, reflet qui balaie la carte une fois au chargement.
            Affichée UNIQUEMENT une fois le match réellement terminé — voir
            matchLoser/resultSets dans le script. -->
-      <div v-if="match.status !== 'scheduled' && match.winner" class="result-showcase">
+      <div v-if="!forbidden && match.status !== 'scheduled' && match.winner" class="result-showcase">
         <div class="result-hairline"></div>
         <div class="result-bg">
           <img
@@ -2375,7 +2376,7 @@ onMounted(async () => {
 /* ===== Aperçu verrouillé (21/11/2026, démo Visifoot) ===== */
 .lock-teaser {
   position: relative;
-  margin-top: 14px;
+  margin-top: 24px;
   border-radius: 24px;
   overflow: hidden;
   background: #0e2247;
