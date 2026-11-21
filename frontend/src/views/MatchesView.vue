@@ -1788,18 +1788,43 @@ html.is-matches-night .ml-hero.ml-hero--slides {
 .ml-item :deep(.mc-result) {
   margin-top: 2px;
 }
-/* Agrandissement au centre plus discret : toutes les cartes gardent
-   quasiment la même largeur. */
+/* Agrandissement au centre (21/11/2026) : plus marqué et lié directement au
+   défilement (la carte grossit au fur et à mesure qu'elle approche du centre,
+   puis rétrécit), donc parfaitement fluide. Repli sur l'ancien système par
+   classe pour les navigateurs sans animation-timeline. */
 .ml-item:not(:first-child) :deep(.match-card) {
-  transform: scale(0.98);
+  transform: scale(0.92);
+  opacity: 0.85;
+  transition:
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.6s ease;
 }
 .ml-item.is-focus:not(:first-child) :deep(.match-card) {
-  transform: scale(1.02);
+  transform: scale(1.04);
+  opacity: 1;
+}
+@supports (animation-timeline: view()) {
+  .ml-item:not(:first-child) :deep(.match-card),
+  .ml-item.is-focus:not(:first-child) :deep(.match-card) {
+    transition: none;
+    animation: mlScrollFocus linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+}
+@keyframes mlScrollFocus {
+  0% { transform: scale(0.88); opacity: 0.6; }
+  35% { transform: scale(0.97); opacity: 0.95; }
+  50% { transform: scale(1.04); opacity: 1; }
+  65% { transform: scale(0.97); opacity: 0.95; }
+  100% { transform: scale(0.88); opacity: 0.6; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ml-item:not(:first-child) :deep(.match-card),
   .ml-item.is-focus:not(:first-child) :deep(.match-card) {
+    animation: none;
     transform: none;
+    opacity: 1;
   }
 }
 .ml-chip--icon.ml-chip--filter {
