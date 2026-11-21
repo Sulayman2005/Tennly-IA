@@ -1667,23 +1667,16 @@ html.is-matches-night .ml-hero.ml-hero--slides {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 
-/* Cartes compactes et sobres (21/11/2026) : taille fixe, plus de
-   respiration, d'agrandissement au centre ni de trait bleu. */
-.ml-item :deep(.match-card),
-.ml-item:first-child :deep(.match-card),
-.ml-item.is-focus:not(:first-child) :deep(.match-card),
-.ml-item:not(:first-child) :deep(.match-card) {
+/* Cartes compactes (21/11/2026) : seule la taille change, les animations
+   (respiration, agrandissement au centre, trait bleu) restent. */
+.ml-item :deep(.match-card) {
   min-height: 0;
   padding: 14px 16px 15px;
   border-radius: 22px;
   gap: 12px;
-  animation: none !important;
-  transform: none !important;
-  box-shadow: 0 10px 24px -16px rgba(7, 21, 45, 0.55) !important;
-  will-change: auto;
 }
 .ml-item:first-child {
-  padding-top: 0;
+  padding-top: 8px;
 }
 .ml-item :deep(.mc-top) {
   font-size: 10.5px;
