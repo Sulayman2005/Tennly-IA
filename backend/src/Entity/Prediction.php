@@ -53,7 +53,9 @@ use Symfony\Component\Serializer\Annotation\Groups;
             // FreeTrialAssignment) — l'expression de sécurité doit donc savoir
             // QUEL visiteur demande, pas seulement QUEL match ; FreeTrialVoter
             // lit le cookie anonyme du visiteur courant pour trancher.
-            security: "is_granted('ROLE_ADMIN') or (is_granted('ROLE_USER') and user.hasActiveSubscription()) or is_granted('FREE_TRIAL_UNLOCK', object)",
+            // 21/11/2026 : ANALYSIS_ACCESS (AnalysisAccessVoter) gère admin,
+            // formules illimitées (Pro, Pro Annuel) et Starter (matchs débloqués).
+            security: "is_granted('ANALYSIS_ACCESS', object) or is_granted('FREE_TRIAL_UNLOCK', object)",
             securityMessage: "Analyse complète réservée aux abonnés — voir la popup paywall (section 3.2.1).",
             normalizationContext: ['groups' => ['match:read', 'match:read:prediction', 'prediction:read:detail']],
         ),

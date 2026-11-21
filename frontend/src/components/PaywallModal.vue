@@ -19,32 +19,52 @@ const auth = useAuthStore()
 // honnêtement comme "bientôt" tant qu'il n'existe pas.
 // 19/11/2026 : "Ultra VIP" renommée "VIP Premium" (nom affiché seulement,
 // code 'ultra-vip' inchangé — voir Version20261119170000).
-const plans = [
+// 21/11/2026 (sur demande) : 3 formules — Starter (1 analyse par jour),
+// Pro (illimité) et Pro Annuel (illimité, payé à l'année). Codes = Plan::$code
+// (voir backend/migrations/Version20261121180000.php). Le montant réellement
+// facturé est celui du tarif Whop relié à chaque formule.
+const ALL_PLANS = [
   {
-    code: 'vip',
-    name: 'VIP',
-    price: '19,99 €',
-    badge: 'Recommandé',
+    code: 'starter',
+    name: 'Starter',
+    price: '10 €',
+    period: '/mois',
     perks: [
-      { label: 'Le favori de chaque match' },
-      { label: 'Probabilités, radar et facteurs détaillés' },
-      { label: 'La sélection des grosses cotes', soon: true },
+      { label: '1 analyse complète par jour' },
+      { label: 'Probabilités et facteurs clés du match' },
+      { label: 'Stats des joueurs et face-à-face' },
     ],
   },
   {
-    code: 'ultra-vip',
-    name: 'VIP Premium',
-    price: '49,99 €',
+    code: 'pro',
+    name: 'Pro',
+    price: '19 €',
+    period: '/mois',
+    badge: 'Populaire',
     perks: [
-      { label: 'Tout VIP' },
-      { label: '1 mois de Tennly offert à un ami', soon: true },
+      { label: 'Analyses illimitées' },
+      { label: 'Analyse complète détaillée de chaque match' },
+      { label: 'Probabilités, radar et facteurs détaillés' },
+      { label: 'Stats avancées et actualités' },
+    ],
+  },
+  {
+    code: 'pro-annuel',
+    name: 'Pro Annuel',
+    price: '99 €',
+    period: '/an',
+    note: 'Économise 129 € par an',
+    perks: [
+      { label: 'Tout Pro, analyses illimitées' },
+      { label: 'Un seul paiement pour l’année' },
     ],
   },
 ]
-// Formule présélectionnée : VIP. (19/11/2026 : on ne garde plus la formule
-// choisie avant la connexion — après connexion, on passe par /matchs.)
-const selectedCode = ref('vip')
-const selectedPlan = computed(() => plans.find((p) => p.code === selectedCode.value))
+// Un abonné Starter qui ouvre cette fenêtre veut passer à l'illimité :
+// on ne lui repropose pas Starter.
+const plans = computed(() => (auth.isStarter ? ALL_PLANS.filter((p) => p.code !== 'starter') : ALL_PLANS))
+const selectedCode = ref('pro')
+const selectedPlan = computed(() => plans.value.find((p) => p.code === selectedCode.value))
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -292,8 +312,9 @@ watch(
                 <svg v-if="selectedCode === p.code" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
               <span class="plan-name">{{ p.name }}</span>
-              <span class="plan-price">{{ p.price }}<small>/mois</small></span>
+              <span class="plan-price">{{ p.price }}<small>{{ p.period }}</small></span>
             </span>
+            <span v-if="p.note" class="plan-note">{{ p.note }}</span>
             <ul class="plan-perks">
               <li v-for="perk in p.perks" :key="perk.label">
                 {{ perk.label }}<em v-if="perk.soon" class="soon">Bientôt</em>
@@ -316,7 +337,7 @@ watch(
             startingCheckout
               ? 'Redirection vers le paiement…'
               : auth.isAuthenticated
-                ? `Continuer · ${selectedPlan.name} ${selectedPlan.price}/mois`
+                ? `Continuer · ${selectedPlan.name} ${selectedPlan.price}${selectedPlan.period}`
                 : 'Se connecter pour continuer'
           }}
         </button>
@@ -426,6 +447,16 @@ watch(
 /* Corps */
 .modal-body {
   padding: 20px 22px 24px;
+}
+.plan-note {
+  display: block;
+  margin: 2px 0 4px 30px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3f66ad;
+}
+html.theme-night .plan-note {
+  color: #8fb0ff;
 }
 .plans {
   display: flex;

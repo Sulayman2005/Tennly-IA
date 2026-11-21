@@ -19,7 +19,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 /**
  * Accès gratuit à l'app (21/11/2026, sur demande) — pour les créateurs de
  * contenu : un compte NORMAL (ROLE_USER uniquement, jamais ROLE_ADMIN) avec
- * un abonnement actif offert, sans paiement Whop.
+ * un abonnement actif offert (formule Pro, analyses illimitées), sans paiement Whop.
  *
  * L'abonnement offert est un Subscription ACTIVE sans whopMembershipId : il
  * n'est donc jamais touché par les webhooks Whop et ne se termine que si on
@@ -49,7 +49,7 @@ final class GrantFreeAccessCommand extends Command
         $this
             ->addArgument('email', InputArgument::REQUIRED, 'Adresse mail du compte')
             ->addArgument('password', InputArgument::OPTIONAL, 'Mot de passe (généré si absent, seulement à la création)')
-            ->addOption('plan', null, InputOption::VALUE_REQUIRED, 'Formule offerte (code du plan)', 'ultra-vip')
+            ->addOption('plan', null, InputOption::VALUE_REQUIRED, 'Formule offerte (code du plan)', 'pro')
             ->addOption('name', null, InputOption::VALUE_REQUIRED, 'Prénom affiché', 'Créateur')
             ->addOption('until', null, InputOption::VALUE_REQUIRED, "Date de fin de l'accès (AAAA-MM-JJ), sinon illimité")
             ->addOption('revoke', null, InputOption::VALUE_NONE, "Retire l'accès gratuit de ce compte")

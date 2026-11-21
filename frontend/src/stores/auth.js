@@ -15,6 +15,12 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = ref(api.isAuthenticated())
 
   const hasActiveSubscription = computed(() => Boolean(user.value?.activeSubscription))
+  // Formules du 21/11/2026 : Starter = 1 analyse complète par jour,
+  // Pro / Pro Annuel = illimité (voir User::getActivePlanCode côté backend).
+  const activePlanCode = computed(() => user.value?.activePlanCode ?? null)
+  const isStarter = computed(() => activePlanCode.value === 'starter')
+  const hasUnlimitedAccess = computed(() => Boolean(user.value?.unlimitedAccess))
+  const todayUnlockMatchId = computed(() => user.value?.todayUnlockMatchId ?? null)
 
   /**
    * Reflète User::getRoles() côté backend (exposé sur GET /api/me depuis
@@ -84,5 +90,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, isAuthenticated, hasActiveSubscription, isAdmin, login, loginWithGoogle, loginWithApple, register, logout, fetchCurrentUser }
+  return { user, isAuthenticated, hasActiveSubscription, activePlanCode, isStarter, hasUnlimitedAccess, todayUnlockMatchId, isAdmin, login, loginWithGoogle, loginWithApple, register, logout, fetchCurrentUser }
 })

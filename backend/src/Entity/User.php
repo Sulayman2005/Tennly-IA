@@ -120,6 +120,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: Subscription::class, mappedBy: 'user', orphanRemoval: true)]
     private Collection $subscriptions;
 
+    /** Formule Starter : matchs débloqués (1 nouveau par jour), voir AnalysisUnlock. */
+    #[ORM\OneToMany(targetEntity: AnalysisUnlock::class, mappedBy: 'user')]
+    private Collection $analysisUnlocks;
+
     /**
      * Mot de passe oublié : jamais le token en clair n'est stocké, seulement
      * son empreinte SHA-256 (voir PasswordResetService) — comme le lien de
@@ -139,6 +143,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->id = Uuid::v7()->toRfc4122();
         $this->createdAt = new \DateTimeImmutable();
         $this->subscriptions = new ArrayCollection();
+        $this->analysisUnlocks = new ArrayCollection();
     }
 
     public function getId(): string
@@ -288,6 +293,87 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
 
         return false;
+    }
+
+    /** Formules 21/11/2026 : Starter = 1 analyse par jour, tout le reste = illimité. */
+    public const STARTER_PLAN = 'starter';
+
+    /** Code de la formule active (la plus large si plusieurs), ou null. */
+    #[Groups(['user:read'])]
+    public function getActivePlanCode(): ?string
+    {
+        $code = null;
+        foreach ($this->subscriptions as $subscription) {
+            if (!$subscription->isActive()) {
+                continue;
+            }
+            $c = $subscription->getPlan()->getCode();
+            if (self::STARTER_PLAN !== $c) {
+                return $c;
+            }
+            $code = $c;
+        }
+
+        return $code;
+    }
+
+    /** Analyses illimitées : abonnement actif autre que Starter. */
+    #[Groups(['user:read'])]
+    public function hasUnlimitedAccess(): bool
+    {
+        $code = $this->getActivePlanCode();
+
+        return null !== $code && self::STARTER_PLAN !== $code;
+    }
+
+    public function isStarter(): bool
+    {
+        return self::STARTER_PLAN === $this->getActivePlanCode();
+    }
+
+    public function addAnalysisUnlock(AnalysisUnlock $unlock): static
+    {
+        if (!$this->analysisUnlocks->contains($unlock)) {
+            $this->analysisUnlocks->add($unlock);
+        }
+
+        return $this;
+    }
+
+    public function hasUnlockedMatch(?int $matchId): bool
+    {
+        foreach ($this->analysisUnlocks as $unlock) {
+            if ($unlock->getMatch()->getId() === $matchId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Matchs débloqués avec la formule Starter (exposé sur /api/me). */
+    #[Groups(['user:read'])]
+    public function getUnlockedMatchIds(): array
+    {
+        return array_values(array_map(
+            static fn (AnalysisUnlock $u) => $u->getMatch()->getId(),
+            $this->analysisUnlocks->toArray(),
+        ));
+    }
+
+    /** Match débloqué AUJOURD'HUI (heure de Paris), ou null si l'analyse du jour est encore dispo. */
+    #[Groups(['user:read'])]
+    public function getTodayUnlockMatchId(): ?int
+    {
+        $tz = new \DateTimeZone('Europe/Paris');
+        $today = (new \DateTimeImmutable('now', $tz))->format('Y-m-d');
+        foreach ($this->analysisUnlocks as $unlock) {
+            if ($unlock->getUnlockedAt()->setTimezone($tz)->format('Y-m-d') === $today) {
+                return $unlock->getMatch()->getId();
+            }
+        }
+
+        return null;
     }
 
     public function hasVipAccess(): bool

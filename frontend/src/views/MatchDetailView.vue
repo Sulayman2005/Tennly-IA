@@ -133,6 +133,34 @@ onBeforeUnmount(() => { if (showVersusIntro.value) setThemeColor(pageThemeColor(
 // popup-ci ne collecte ni carte ni email, elle ne fait qu'annoncer.
 const showUnlockPopup = ref(false)
 
+/* ===== Formule Starter (21/11/2026) : 1 analyse complète par jour =====
+   Un abonné Starter sur un match verrouillé voit cette fenêtre au lieu des
+   formules : il peut utiliser son analyse du jour sur ce match (qui reste
+   ensuite débloqué), ou passer en Pro pour l'illimité. */
+const starterSheet = ref(false)
+const starterBusy = ref(false)
+const starterError = ref('')
+const dailyUsed = computed(() => auth.todayUnlockMatchId !== null && auth.todayUnlockMatchId !== Number(props.id))
+async function useDailyAnalysis() {
+  starterBusy.value = true
+  starterError.value = ''
+  try {
+    await api.post(`/api/matches/${props.id}/unlock-analysis`, {})
+    await auth.fetchCurrentUser()
+    starterSheet.value = false
+    await loadMatch()
+  } catch (e) {
+    await auth.fetchCurrentUser().catch(() => {})
+    starterError.value = e instanceof ApiError && e.message ? e.message : 'Impossible de débloquer ce match pour le moment.'
+  } finally {
+    starterBusy.value = false
+  }
+}
+function openUnlock() {
+  if (auth.isStarter) starterSheet.value = true
+  else paywallOpen.value = true
+}
+
 // Carte "résultat" (11/09/2026) : visuel dédié affiché uniquement une fois
 // le match terminé (status 'finished'/'walkover' avec un winner connu — un
 // match 'live', par ex., n'a pas encore de vainqueur et ne doit rien
@@ -613,7 +641,7 @@ function afterVersusIntro() {
     // directement le popup de paiement (PaywallModal) au lieu de passer
     // d'abord par l'annonce "Débloque l'analyse complète" (showUnlockPopup,
     // gardée dans le template mais plus ouverte automatiquement).
-    paywallOpen.value = true
+    openUnlock()
   }
 }
 
@@ -995,8 +1023,9 @@ onMounted(async () => {
            public), cette carte repliée est donc l'affichage normal et
            principal, pas un simple repli. -->
       <div v-else-if="forbidden" class="unlock-inline">
-        <button type="button" class="unlock-inline-btn" @click="paywallOpen = true">
-          <span class="unlock-inline-icon">🔒</span> Débloquer l'analyse complète
+        <button type="button" class="unlock-inline-btn" @click="openUnlock">
+          <span class="unlock-inline-icon">🔒</span>
+          {{ auth.isStarter && !dailyUsed ? 'Utiliser mon analyse du jour' : "Débloquer l'analyse complète" }}
         </button>
       </div>
 
@@ -1117,6 +1146,38 @@ onMounted(async () => {
   </div>
 
   <PaywallModal :open="paywallOpen" @close="paywallOpen = false" />
+
+  <!-- Formule Starter (21/11/2026) : analyse du jour. -->
+  <div v-if="starterSheet" class="unlock-overlay" @click.self="starterSheet = false">
+    <div class="unlock-modal starter-modal" role="dialog" aria-modal="true" aria-labelledby="starter-title">
+      <button type="button" class="starter-close" aria-label="Fermer" @click="starterSheet = false">✕</button>
+      <img src="/logo-mark.png" alt="" class="starter-ball" />
+      <template v-if="!dailyUsed">
+        <h3 id="starter-title" class="starter-title">Ton analyse <b>du jour</b></h3>
+        <p class="starter-text">
+          Avec Starter, tu as <b>1 analyse complète par jour</b>. Utilise-la sur
+          <b>{{ match ? `${lastName(match.playerA)} – ${lastName(match.playerB)}` : 'ce match' }}</b> ?
+          Il restera débloqué ensuite.
+        </p>
+        <p v-if="starterError" class="starter-error" role="alert">{{ starterError }}</p>
+        <button type="button" class="unlock-modal-cta" :disabled="starterBusy" @click="useDailyAnalysis">
+          {{ starterBusy ? 'Déblocage…' : 'Débloquer ce match' }}
+        </button>
+      </template>
+      <template v-else>
+        <h3 id="starter-title" class="starter-title">Analyse du jour <b>déjà utilisée</b></h3>
+        <p class="starter-text">
+          Tu as déjà débloqué un match aujourd’hui. La prochaine analyse se débloque <b>demain</b>.
+          <RouterLink v-if="auth.todayUnlockMatchId" class="starter-link" :to="{ name: 'match-detail', params: { id: auth.todayUnlockMatchId } }" @click="starterSheet = false">
+            Revoir le match débloqué →
+          </RouterLink>
+        </p>
+      </template>
+      <button type="button" class="unlock-modal-already starter-upgrade" @click="starterSheet = false; paywallOpen = true">
+        Passer en Pro · analyses illimitées
+      </button>
+    </div>
+  </div>
 
   <!-- Popup "affiche" (16/09/2026) : une seule affiche (icône + message en
        gros), pas un formulaire — voir showUnlockPopup dans le script pour
@@ -3326,5 +3387,73 @@ html.theme-night .duel-verdict {
 }
 html.theme-night .duel-verdict.a {
   background: #1f3a6e;
+}
+</style>
+
+<style scoped>
+/* Fenêtre « analyse du jour » (formule Starter, 21/11/2026). */
+.starter-modal {
+  padding-top: 26px;
+}
+.starter-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: 0;
+  background: none;
+  color: var(--grey);
+  font-size: 16px;
+  cursor: pointer;
+}
+.starter-ball {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 12px;
+  animation: unlockBallBounce 1.8s ease-in-out infinite;
+}
+.starter-title {
+  margin: 0 0 8px;
+  font-family: 'Montserrat', 'Inter', system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.starter-title b {
+  font-weight: 800;
+}
+.starter-text {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--grey);
+}
+.starter-text b {
+  color: var(--ink);
+}
+.starter-link {
+  display: block;
+  margin-top: 10px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.starter-error {
+  margin: -6px 0 12px;
+  font-size: 13px;
+  color: #d9534f;
+}
+.starter-upgrade {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .starter-ball {
+    animation: none;
+  }
 }
 </style>
