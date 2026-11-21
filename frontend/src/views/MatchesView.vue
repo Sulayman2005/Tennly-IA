@@ -1521,6 +1521,7 @@ html.is-matches-night .ml-skeleton {
 html.is-matches-night .ml-item .match-card {
   box-shadow: 0 0 0 1px rgba(130, 144, 168, 0.22);
 }
+html.is-matches-night .ml-item .match-card,
 html.is-matches-night .ml-item:first-child .match-card {
   box-shadow: 0 0 0 2px #4f8ef7, 0 16px 34px -18px rgba(79, 142, 247, 0.7);
 }
@@ -1685,13 +1686,10 @@ html.is-matches-night .ml-hero.ml-hero--slides {
   margin-top: 2px;
 }
 /* ===== Animation des cartes de matchs (21/11/2026) — bloc unique =====
-   1. Première carte : respire en continu (1 -> 1.04 -> 1) avec un contour
-      bleu fixe (le box-shadow n'est jamais animé).
-   2. Autres cartes : grossissent en approchant du centre de l'écran puis
-      rétrécissent (0.93 -> 1.04 -> 0.93), liées directement au défilement
-      (animation-timeline: view()). Repli : classe .is-focus posée par
-      focusObserver (script).
-   Seul transform est animé, pour rester fluide sur iPhone. */
+   Toutes les cartes font comme la première : elles respirent en continu
+   (1 -> 1.04 -> 1, 2.2 s) avec un contour bleu fixe (le box-shadow n'est
+   jamais animé). Léger décalage d'une carte à l'autre (--i) pour un rendu
+   vivant. Seul transform est animé, pour rester fluide sur iPhone. */
 .ml-item :deep(.match-card) {
   box-sizing: border-box;
   display: flex;
@@ -1700,46 +1698,24 @@ html.is-matches-night .ml-hero.ml-hero--slides {
   opacity: 1;
   will-change: transform;
   transform-origin: 50% 50%;
+  animation: mlCardBreathe 2.2s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.35s);
+  box-shadow: 0 0 0 2px #4f8ef7, 0 16px 34px -18px rgba(79, 142, 247, 0.7);
 }
 .ml-item:first-child {
   padding-top: 8px;
 }
 .ml-item:first-child :deep(.match-card) {
-  animation: mlCardBreathe 2.2s ease-in-out infinite;
-  box-shadow: 0 0 0 2px #4f8ef7, 0 16px 34px -18px rgba(79, 142, 247, 0.7);
+  animation-delay: 0s;
 }
 @keyframes mlCardBreathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.04); }
 }
-@supports (animation-timeline: view()) {
-  .ml-item:not(:first-child) :deep(.match-card) {
-    animation: mlCardScroll linear both;
-    animation-timeline: view();
-    animation-range: cover 0% cover 100%;
-  }
-}
-@keyframes mlCardScroll {
-  0% { transform: scale(0.93); }
-  50% { transform: scale(1.04); }
-  100% { transform: scale(0.93); }
-}
-@supports not (animation-timeline: view()) {
-  .ml-item:not(:first-child) :deep(.match-card) {
-    transform: scale(0.95);
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .ml-item.is-focus:not(:first-child) :deep(.match-card) {
-    transform: scale(1.04);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .ml-item :deep(.match-card),
-  .ml-item:first-child :deep(.match-card),
-  .ml-item.is-focus:not(:first-child) :deep(.match-card) {
+  .ml-item :deep(.match-card) {
     animation: none;
     transform: none;
-    transition: none;
   }
 }
 .ml-chip--icon.ml-chip--filter {
