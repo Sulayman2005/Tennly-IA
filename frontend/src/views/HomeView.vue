@@ -4211,8 +4211,8 @@ onUnmounted(() => {
   top: 50%;
   margin-top: -11px;
 }
-.vf .tv-hero.hx .vf-ball {
-  display: none;
+.vf .tv-hero.hx .vf-cta.tv-hero-cta {
+  overflow: visible;
 }
 .hx-proof {
   animation: hxProofIn 0.8s ease 0.6s both;
