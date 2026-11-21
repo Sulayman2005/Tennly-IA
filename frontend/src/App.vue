@@ -216,6 +216,7 @@ onMounted(() => {
     <RouterLink :to="{ name: 'privacy' }">Confidentialité</RouterLink>
     <RouterLink :to="{ name: 'cgu' }">CGU</RouterLink>
     <RouterLink :to="{ name: 'cgv' }">CGV</RouterLink>
+    <RouterLink :to="{ name: 'photo-credits' }">Crédits photos</RouterLink>
     <span>© 2026 Tennly</span>
   </footer>
 </template>

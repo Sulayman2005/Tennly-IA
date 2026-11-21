@@ -172,6 +172,16 @@ class Subscription
         return in_array($this->status, [SubscriptionStatus::ACTIVE, SubscriptionStatus::TRIALING], true);
     }
 
+    /**
+     * Accès offert (créateurs, app:grant-free-access) : pas de membership
+     * Whop, donc rien à prélever ni à résilier côté Whop.
+     */
+    #[Groups(['subscription:read'])]
+    public function isComplimentary(): bool
+    {
+        return null === $this->whopMembershipId;
+    }
+
     public function isCancelAtPeriodEnd(): bool
     {
         return $this->cancelAtPeriodEnd;

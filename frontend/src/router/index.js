@@ -20,6 +20,7 @@ import TournamentDetailView from '@/views/TournamentDetailView.vue'
 import CompetitionView from '@/views/CompetitionView.vue'
 import CguView from '@/views/legal/CguView.vue'
 import CgvView from '@/views/legal/CgvView.vue'
+import PhotoCreditsView from '@/views/legal/PhotoCreditsView.vue'
 import LegalNoticeView from '@/views/legal/LegalNoticeView.vue'
 import PrivacyView from '@/views/legal/PrivacyView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
@@ -29,7 +30,7 @@ import NotFoundView from '@/views/NotFoundView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'home', component: HomeView, meta: { title: 'Tennly — L\'analyse tennis', description: 'Probabilités détaillées, comparatif des facteurs et analyse complète pour chaque match ATP/WTA.' } },
+    { path: '/', name: 'home', component: HomeView, meta: { title: 'Tennly — Pronostics et analyses des matchs de tennis ATP et WTA', description: 'Tennly analyse chaque match de tennis ATP et WTA avec des données réelles : probabilités de victoire, facteurs clés et fiabilité du modèle, pour anticiper les résultats.' } },
     { path: '/matchs', name: 'matches', component: MatchesView, meta: { title: 'Matchs en cours et à venir | Tennly', description: 'Tous les matchs ATP/WTA en cours et à venir, avec aperçu gratuit des analyses.' } },
     { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true, meta: { title: 'Analyse de match | Tennly', description: 'Probabilités, facteurs clés et analyse détaillée de ce match.' } },
     // ?plan=classique|vip|vip-annuel : voir connexion.html et section 3.9.
@@ -74,6 +75,8 @@ const router = createRouter({
     // enregistrés sur aucune route — /cgv, /cgu, etc. renvoyaient une page
     // totalement blanche (aucune route ne matchait), et le lien "voir les
     // CGV" de PaywallModal.vue pointait donc dans le vide. Corrigé ici.
+    // Crédits photos (21/11/2026) : obligatoire pour les photos Creative Commons des joueurs.
+    { path: '/credits-photos', name: 'photo-credits', component: PhotoCreditsView, meta: { title: 'Crédits photos | Tennly', description: 'Auteurs et licences des photos de joueurs utilisées sur Tennly.' } },
     { path: '/cgv', name: 'cgv', component: CgvView, meta: { title: 'Conditions générales de vente | Tennly', description: 'Conditions générales de vente de Tennly.' } },
     { path: '/cgu', name: 'cgu', component: CguView, meta: { title: 'Conditions générales d\'utilisation | Tennly', description: 'Conditions générales d\'utilisation de Tennly.' } },
     { path: '/mentions-legales', name: 'legal-notice', component: LegalNoticeView, meta: { title: 'Mentions légales | Tennly', description: 'Mentions légales de Tennly.' } },

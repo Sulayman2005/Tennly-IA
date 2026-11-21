@@ -20,7 +20,7 @@
         if (location.pathname === '/matchs') document.documentElement.classList.add('is-matches-night')
       }
     </script>
-    <title>Tennly — L'analyse tennis</title>
+    <title>Tennly — Pronostics et analyses des matchs de tennis ATP et WTA</title>
     <!-- SEO (13/10/2026, avant lancement) : description + Open Graph/Twitter
          Card par défaut, repris dans chaque page via useHead() (voir
          frontend/src/composables/useSeo.js et le hook dans router/index.js)
@@ -31,23 +31,56 @@
          à jour par page, mais un aperçu de lien qui ne charge pas de JS
          (certains réseaux sociaux, messageries) ne verra que CE contenu
          statique-ci, jamais le contenu dynamique d'une page précise. -->
-    <meta name="description" content="Tennly analyse chaque match ATP/WTA avec des données réelles : probabilités, facteurs clés et fiabilité du modèle, pour comprendre un match plutôt que le subir." />
+    <meta name="description" content="Tennly analyse chaque match de tennis ATP et WTA avec des données réelles : probabilités de victoire, facteurs clés et fiabilité du modèle, pour anticiper les résultats." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tennly" />
-    <meta property="og:title" content="Tennly — L'analyse tennis" />
-    <meta property="og:description" content="Probabilités détaillées, comparatif des facteurs et analyse complète pour chaque match ATP/WTA." />
-    <meta property="og:image" content="https://tennly.fr/logo-mark.png" />
+    <meta property="og:title" content="Tennly — Pronostics et analyses des matchs de tennis ATP et WTA" />
+    <meta property="og:description" content="Tennly analyse chaque match de tennis ATP et WTA avec des données réelles : probabilités de victoire, facteurs clés et fiabilité du modèle, pour anticiper les résultats." />
+    <meta property="og:image" content="https://tennly.fr/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tennly — Prédis chaque victoire de tennis grâce aux données réelles" />
+    <meta property="og:locale" content="fr_FR" />
     <meta property="og:url" content="https://tennly.fr/" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Tennly — L'analyse tennis" />
-    <meta name="twitter:description" content="Probabilités détaillées, comparatif des facteurs et analyse complète pour chaque match ATP/WTA." />
-    <meta name="twitter:image" content="https://tennly.fr/logo-mark.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Tennly — Pronostics et analyses des matchs de tennis ATP et WTA" />
+    <meta name="twitter:description" content="Tennly analyse chaque match de tennis ATP et WTA avec des données réelles : probabilités de victoire, facteurs clés et fiabilité du modèle, pour anticiper les résultats." />
+    <meta name="twitter:image" content="https://tennly.fr/og-image.jpg" />
     <link rel="canonical" href="https://tennly.fr/" />
     <!-- Logo (17/09/2026) : icône balle de tennis fournie par le CEO,
          remplace l'ancien mark "trajectoire" partout (en-tête public,
          back-office, et ici comme favicon / icône d'accueil iOS). -->
-    <link rel="icon" type="image/png" href="/logo-mark.png" />
-    <link rel="apple-touch-icon" href="/logo-mark.png" />
+    <!-- Icônes (21/11/2026) : Google affiche la favicon dans ses résultats
+         et exige une taille multiple de 48 px. -->
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <!-- Fiche Tennly pour Google (21/11/2026) : nom officiel du site et logo
+         dans les résultats de recherche. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://tennly.fr/#organization",
+            "name": "Tennly",
+            "url": "https://tennly.fr/",
+            "logo": "https://tennly.fr/icon-512.png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://tennly.fr/#website",
+            "name": "Tennly",
+            "alternateName": "Tennly.fr",
+            "url": "https://tennly.fr/",
+            "inLanguage": "fr-FR",
+            "publisher": { "@id": "https://tennly.fr/#organization" }
+          }
+        ]
+      }
+    </script>
     <!-- Police d'affichage "Anton" (11/09/2026) : réservée à la carte
          résultat d'un match terminé (MatchDetailView.vue, .result-winner/
          .result-eyebrow) pour un vrai effet "titre d'affiche" — jamais

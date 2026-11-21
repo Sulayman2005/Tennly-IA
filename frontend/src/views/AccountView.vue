@@ -41,7 +41,9 @@ const planPriceLabel = computed(() => {
   const amount = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: plan.currency || 'EUR' }).format(
     plan.priceCents / 100,
   )
-  const per = { monthly: 'mois', quarterly: '3 mois', yearly: 'an' }[plan.billingPeriod] || plan.billingPeriod
+  const per =
+    { month: 'mois', monthly: 'mois', quarter: '3 mois', quarterly: '3 mois', year: 'an', yearly: 'an' }[plan.billingPeriod] ||
+    plan.billingPeriod
   return `${amount} / ${per}`
 })
 
@@ -172,9 +174,15 @@ function logout() {
             <span class="plan-name">{{ subscription.plan?.name }}</span>
             <span class="status-pill" :class="subscription.status">{{ STATUS_LABELS[subscription.status] || subscription.status }}</span>
           </div>
-          <p class="plan-price">{{ planPriceLabel }}</p>
+          <p v-if="subscription.complimentary" class="plan-price">Accès offert par Tennly</p>
+          <p v-else class="plan-price">{{ planPriceLabel }}</p>
 
-          <p v-if="subscription.cancelAtPeriodEnd" class="cancel-notice">
+          <p v-if="subscription.complimentary" class="renew-notice">
+            Aucun prélèvement : cet accès t'a été offert<template v-if="subscription.currentPeriodEnd">
+            jusqu'au {{ formatDate(subscription.currentPeriodEnd) }}</template>.
+          </p>
+
+          <p v-else-if="subscription.cancelAtPeriodEnd" class="cancel-notice">
             Ton abonnement se termine le <strong>{{ formatDate(subscription.currentPeriodEnd) }}</strong> — tu
             gardes l'accès complet jusque-là.
           </p>
@@ -182,12 +190,15 @@ function logout() {
             Résilié le {{ formatDate(subscription.canceledAt) }}.
           </p>
           <p v-else-if="subscription.currentPeriodEnd" class="renew-notice">
-            Prochain renouvellement le {{ formatDate(subscription.currentPeriodEnd) }}.
+            Prochain prélèvement le {{ formatDate(subscription.currentPeriodEnd) }}.
+          </p>
+          <p v-if="!subscription.complimentary && !subscription.cancelAtPeriodEnd && subscription.status !== 'canceled'" class="sub-terms">
+            Sans engagement · renouvellement automatique · résiliable à tout moment, tu gardes l'accès jusqu'à la fin de la période payée.
           </p>
 
           <p v-if="cancelError" class="error">{{ cancelError }}</p>
 
-          <template v-if="!subscription.cancelAtPeriodEnd && subscription.status !== 'canceled'">
+          <template v-if="!subscription.complimentary && !subscription.cancelAtPeriodEnd && subscription.status !== 'canceled'">
             <button v-if="!askingCancelConfirm" class="btn-text-danger" type="button" @click="askingCancelConfirm = true">
               Résilier mon abonnement
             </button>
@@ -362,6 +373,13 @@ label input:disabled {
   color: var(--grey);
   font-size: 14px;
 }
+.sub-terms {
+  margin: 4px 0 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  opacity: 0.7;
+}
+
 .cancel-notice {
   font-size: 13px;
   color: var(--amber);

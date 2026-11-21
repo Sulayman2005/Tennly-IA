@@ -341,6 +341,10 @@ watch(
                 : 'Se connecter pour continuer'
           }}
         </button>
+        <p class="plan-terms">
+          Sans engagement · renouvellement automatique{{ selectedPlan.period === '/an' ? ' chaque année' : ' chaque mois' }}.
+          Résiliable à tout moment depuis <RouterLink :to="{ name: 'profil' }">Mon compte</RouterLink>.
+        </p>
       </div>
       </template>
     </div>
@@ -603,6 +607,8 @@ html.theme-night .plan-note {
 .plan-cta:hover:not(:disabled) { transform: translateY(-1px); }
 .plan-cta:active:not(:disabled) { transform: scale(0.99); }
 .plan-cta:disabled { opacity: 0.6; cursor: not-allowed; }
+.plan-terms { margin: 10px 4px 0; font-size: 12px; line-height: 1.45; text-align: center; opacity: 0.7; }
+.plan-terms a { color: inherit; text-decoration: underline; }
 .login-hint {
   margin: 10px 0 0;
   text-align: center;
