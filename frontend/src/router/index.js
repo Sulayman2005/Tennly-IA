@@ -193,6 +193,32 @@ router.afterEach((to) => {
     document.head.appendChild(descriptionTag)
   }
   descriptionTag.setAttribute('content', to.meta.description || defaultDescription)
+
+  // SEO (23/11/2026) : l'index.html déclare https://tennly.fr/ comme URL
+  // canonique ; sans mise à jour, Google considérerait chaque page (/matchs,
+  // /actualites…) comme un doublon de l'accueil. On met donc l'URL canonique
+  // (et og:url) à jour sur chaque page, sans paramètres de requête.
+  const pageUrl = 'https://tennly.fr' + (to.path === '/' ? '/' : to.path.replace(/\/+$/, ''))
+  let canonical = document.querySelector('link[rel="canonical"]')
+  if (!canonical) {
+    canonical = document.createElement('link')
+    canonical.setAttribute('rel', 'canonical')
+    document.head.appendChild(canonical)
+  }
+  canonical.setAttribute('href', pageUrl)
+  document.querySelector('meta[property="og:url"]')?.setAttribute('content', pageUrl)
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title)
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content', descriptionTag.getAttribute('content'))
+
+  // Pages privées (compte, admin, connexion) : pas d'indexation.
+  const privatePage = Boolean(to.meta.requiresAuth || to.meta.requiresAdmin || to.meta.noindex) || to.name === 'not-found'
+  let robots = document.querySelector('meta[name="robots"]')
+  if (!robots) {
+    robots = document.createElement('meta')
+    robots.setAttribute('name', 'robots')
+    document.head.appendChild(robots)
+  }
+  robots.setAttribute('content', privatePage ? 'noindex, follow' : 'index, follow')
 })
 
 export default router
