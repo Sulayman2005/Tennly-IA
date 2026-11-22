@@ -411,7 +411,7 @@ const NEWS_FEATURED = /djokovic/i
 const featuredNews = computed(() => newsArticles.value.find((a) => NEWS_FEATURED.test(a.title)) ?? newsArticles.value[0] ?? null)
 const otherNews = computed(() => newsArticles.value.filter((a) => a !== featuredNews.value))
 // Photo de l'article, sinon une photo de court Tennly (jamais un bloc vide).
-const NEWS_FALLBACKS = ['/images/hero-dur-coucher-soleil.jpg', '/images/hero-terre-montecarlo.jpg']
+const NEWS_FALLBACKS = ['https://images.pexels.com/photos/171568/pexels-photo-171568.jpeg?auto=compress&cs=tinysrgb&w=1920', 'https://images.pexels.com/photos/5739115/pexels-photo-5739115.jpeg?auto=compress&cs=tinysrgb&w=1920']
 function newsImage(a, i) {
   if (a.imageUrl && !newsFailed.value[a.id]) return a.imageUrl
   return NEWS_FALLBACKS[i % NEWS_FALLBACKS.length]
@@ -2900,7 +2900,7 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: url('/images/hero-dur-coucher-soleil.jpg') 50% 88% / cover no-repeat;
+  background: url('https://images.pexels.com/photos/171568/pexels-photo-171568.jpeg?auto=compress&cs=tinysrgb&w=1920') 50% 60% / cover no-repeat;
   filter: saturate(0.8) brightness(0.62);
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);

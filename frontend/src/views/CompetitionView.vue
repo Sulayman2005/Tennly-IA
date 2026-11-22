@@ -47,8 +47,8 @@ const COMPETITIONS = {
     bg: 'linear-gradient(140deg, #04213f 0%, #0b4f9c 60%, #2a8de0 100%)',
   },
   rg: {
-    image: '/images/hero-terre-montecarlo.jpg',
-    imagePos: 'center 85%',
+    image: 'https://images.pexels.com/photos/5739115/pexels-photo-5739115.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    imagePos: 'center 45%',
     name: 'Roland-Garros',
     kicker: 'Grand Chelem',
     logo: '/logos/mono/rg.png',
@@ -70,8 +70,8 @@ const COMPETITIONS = {
     bg: 'linear-gradient(140deg, #1f0f38 0%, #3b2466 50%, #0c2148 100%)',
   },
   us: {
-    image: '/images/hero-dur-coucher-soleil.jpg',
-    imagePos: 'center 70%',
+    image: 'https://images.pexels.com/photos/171568/pexels-photo-171568.jpeg?auto=compress&cs=tinysrgb&w=1920',
+    imagePos: 'center 60%',
     name: 'US Open',
     kicker: 'Grand Chelem',
     logo: '/logos/mono/us.png',

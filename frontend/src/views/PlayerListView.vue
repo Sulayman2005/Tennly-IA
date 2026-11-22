@@ -20,8 +20,8 @@ import { initials, avatarGradient, flagUrl, hasPhoto, surfaceLabel, GRAND_SLAMS 
 
 /* ---------------- Images ---------------- */
 const SURFACE_IMAGES = {
-  dur: '/images/hero-dur-coucher-soleil.jpg',
-  terre_battue: '/images/hero-terre-montecarlo.jpg',
+  dur: 'https://images.pexels.com/photos/171568/pexels-photo-171568.jpeg?auto=compress&cs=tinysrgb&w=1920',
+  terre_battue: 'https://images.pexels.com/photos/5739115/pexels-photo-5739115.jpeg?auto=compress&cs=tinysrgb&w=1920',
   gazon: GRAND_SLAMS.wimbledon.img,
   indoor: '/images/courts-aerial.jpg',
 }
