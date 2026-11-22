@@ -1768,4 +1768,16 @@ html.is-matches-night .ml-hero.ml-hero--slides {
   padding: 0 16px 0 13px;
   font-weight: 700;
 }
+
+/* Bandeau des compétitions un peu plus petit (23/11/2026). */
+.ml-comps {
+  margin-top: 12px;
+}
+.ml-comp {
+  height: 38px;
+}
+.ml-comp img {
+  height: 24px;
+  max-width: 56px;
+}
 </style>

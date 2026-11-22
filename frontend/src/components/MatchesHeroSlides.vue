@@ -681,4 +681,50 @@ function releaseUi() {
     font-size: 22px;
   }
 }
+
+/* Carte plus compacte (23/11/2026, sur demande « un peu plus petit »). */
+.hs-media {
+  height: 150px;
+}
+.hs-body {
+  height: 120px;
+  padding: 12px 16px 0;
+}
+.hs-cat {
+  font-size: 10px;
+}
+.hs-title {
+  margin-top: 4px;
+  font-size: 16px;
+}
+.hs-title--one {
+  font-size: 20px;
+}
+.hs-title--page {
+  font-size: 21px;
+}
+.hs-foot {
+  padding: 9px 0 11px;
+}
+.hs-read {
+  font-size: 12.5px;
+}
+.hs-related {
+  padding: 6px 11px;
+  font-size: 11.5px;
+}
+.hs-meta {
+  font-size: 11.5px;
+}
+@media (min-width: 900px) {
+  .hs-media {
+    height: 220px;
+  }
+  .hs-body {
+    height: 130px;
+  }
+  .hs-title {
+    font-size: 19px;
+  }
+}
 </style>
