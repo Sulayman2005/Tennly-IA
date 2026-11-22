@@ -211,7 +211,7 @@ function premiumImage(r) {
   const img = competitionImage(r.name, r.surface, r.slug)
   // Jamais la même photo que la diapositive terrain, ni l'ancienne photo
   // du trophée : à défaut, le stade au coucher de soleil.
-  return img === COURT.img ? 'https://images.pexels.com/photos/171568/pexels-photo-171568.jpeg?auto=compress&cs=tinysrgb&w=1920' : img
+  return img === COURT.img ? 'https://images.unsplash.com/photo-1622163642998-1ea32b0bbc67?w=1920&fm=jpg&q=80&auto=format&fit=crop' : img
 }
 const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 function range(start, end) {
