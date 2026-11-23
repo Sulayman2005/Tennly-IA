@@ -676,7 +676,7 @@ onUnmounted(() => {
              START, puis la précision RÉELLE du modèle (GET /api/stats). -->
         <h1 class="hx-title" v-reveal="80">
           <span class="hx-line">Prédis chaque</span>
-          <span class="hx-line hx-accent">victoire de tennis,</span>
+          <span class="hx-line"><span class="hx-accent">victoire</span> de tennis,</span>
           <span class="hx-line">grâce aux données</span>
           <span class="hx-line">réelles.</span>
         </h1>
@@ -4169,8 +4169,6 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 .hx-accent {
-  display: block;
-  white-space: nowrap;
   color: #006039; /* vert Rolex (23/11/2026, sur demande) */
 }
 .hx-sub {
@@ -4188,14 +4186,6 @@ onUnmounted(() => {
 }
 .hx-dim {
   color: rgba(255, 255, 255, 0.55);
-}
-/* 23/11/2026 (sur demande) : sur mobile, le titre remonte au niveau du torse
-   du joueur (le sous-titre reste à sa place) ; le bouton START et la preuve restent en bas. */
-@media (max-width: 899px) {
-  .hx-title {
-    position: relative;
-    top: -12vh;
-  }
 }
 /* Bouton START : grande pilule blanche, texte centré, flèche à droite. */
 .vf .tv-hero.hx .tv-hero-actions {
