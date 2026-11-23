@@ -676,9 +676,8 @@ onUnmounted(() => {
              START, puis la précision RÉELLE du modèle (GET /api/stats). -->
         <h1 class="hx-title" v-reveal="80">
           <span class="hx-line">Prédis chaque</span>
-          <span class="hx-line">victoire de tennis,</span>
-          <span class="hx-line">grâce aux données</span>
-          <span class="hx-line">réelles.</span>
+          <span class="hx-line"><span class="hx-accent">victoire</span> de tennis</span>
+          <span class="hx-line">grâce à <span class="hx-accent">l’IA</span></span>
         </h1>
         <p class="hx-sub" v-reveal="140">
           <span class="hx-line">Analyses IA, statistiques</span>
@@ -4168,8 +4167,31 @@ onUnmounted(() => {
   display: block;
   white-space: nowrap;
 }
+/* 23/11/2026 (maquette) : titre en capitales étroites, tout en blanc,
+   bloc remonté au milieu du joueur. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2');
+}
+.vf .tv-hero.hx .hx-title {
+  max-width: none;
+  font-family: 'Barlow Condensed', 'Oswald', 'Arial Narrow', sans-serif;
+  font-size: clamp(38px, 11.2vw, 84px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: 0.005em;
+}
 .hx-accent {
   color: #fff;
+}
+@media (max-width: 899px) {
+  .vf .tv-hero.hx .hx-title {
+    position: relative;
+    top: -12vh;
+  }
 }
 .hx-sub {
   max-width: 15.5em;
