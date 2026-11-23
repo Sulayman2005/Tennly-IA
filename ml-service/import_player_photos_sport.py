@@ -393,6 +393,10 @@ def main():
             name, pid = p["full_name"], p["id"]
             print(f"[{i}/{len(players)}] {name} ", end="", flush=True)
             try:
+                if (credits.get(str(pid)) or {}).get("manual"):
+                    print("— photo fournie à la main, gardée (import_manual_photos.py)")
+                    stats["garde"] += 1
+                    continue
                 if name in overrides and overrides[name] is None:
                     print("— ignoré (override null)")
                     stats["garde"] += 1
