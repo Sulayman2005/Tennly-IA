@@ -4194,7 +4194,7 @@ onUnmounted(() => {
 @media (max-width: 899px) {
   .hx-title {
     position: relative;
-    top: -19vh;
+    top: -12vh;
   }
 }
 /* Bouton START : grande pilule blanche, texte centré, flèche à droite. */
