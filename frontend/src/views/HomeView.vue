@@ -4171,7 +4171,7 @@ onUnmounted(() => {
 .hx-accent {
   display: block;
   white-space: nowrap;
-  color: #2bd47f;
+  color: #006039; /* vert Rolex (23/11/2026, sur demande) */
 }
 .hx-sub {
   max-width: 15.5em;
@@ -4231,8 +4231,8 @@ onUnmounted(() => {
   .hx-proof { animation: none; }
 }
 .hx-proof b {
-  font-weight: 600;
-  color: #2bd47f;
+  font-weight: 800;
+  color: #006039; /* vert Rolex */
 }
 @media (min-width: 900px) {
   .vf .tv-hero.hx .tv-hero-photo {
