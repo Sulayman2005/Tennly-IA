@@ -10,7 +10,7 @@ const NAVY_CARD = {
 }
 import { reactive } from 'vue'
 import TourBadge from '@/components/TourBadge.vue'
-import { initials, avatarGradient, flagUrl, surfaceCardVars, hasPhoto, surfaceLabel } from '@/utils/playerVisuals'
+import { initials, avatarGradient, flagUrl, surfaceCardVars, hasPhoto, studioUrl, onStudioError, surfaceLabel } from '@/utils/playerVisuals'
 import { useFreeSampleStore } from '@/stores/freeSample'
 
 const props = defineProps({
@@ -116,11 +116,11 @@ function isWinner(player) {
         <div class="mc-avatar" :class="{ 'is-favorite': isFavorite(match.playerA) }" :style="!showPhoto(match.playerA) ? avatarGradient(match.playerA.fullName) : null">
           <img
             v-if="showPhoto(match.playerA)"
-            :src="match.playerA.photoUrl"
-            class="mc-photo"
+            :src="studioUrl(match.playerA)"
+            class="mc-photo is-studio"
             alt=""
             loading="lazy"
-            @error="onPhotoError(match.playerA.id)"
+            @error="onStudioError($event, match.playerA, () => onPhotoError(match.playerA.id))"
           />
           <span v-else class="mc-initials">{{ initials(match.playerA.fullName) }}</span>
           <img
@@ -162,11 +162,11 @@ function isWinner(player) {
         <div class="mc-avatar" :class="{ 'is-favorite': isFavorite(match.playerB) }" :style="!showPhoto(match.playerB) ? avatarGradient(match.playerB.fullName) : null">
           <img
             v-if="showPhoto(match.playerB)"
-            :src="match.playerB.photoUrl"
-            class="mc-photo"
+            :src="studioUrl(match.playerB)"
+            class="mc-photo is-studio"
             alt=""
             loading="lazy"
-            @error="onPhotoError(match.playerB.id)"
+            @error="onStudioError($event, match.playerB, () => onPhotoError(match.playerB.id))"
           />
           <span v-else class="mc-initials">{{ initials(match.playerB.fullName) }}</span>
           <img

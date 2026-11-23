@@ -202,3 +202,12 @@ html.theme-night.is-versus,
 html.theme-night.is-versus body {
   background: #07152d !important;
 }
+
+/* Rendu « studio » des photos joueurs (23/11/2026) : détourage posé sur un
+   fond bleu nuit uni avec un léger halo, comme un portrait officiel de
+   tournoi. Voir studioUrl()/onStudioError() dans utils/playerVisuals.js. */
+img.is-studio {
+  background:
+    radial-gradient(70% 55% at 50% 32%, rgba(79, 142, 247, 0.28), transparent 70%),
+    linear-gradient(180deg, #13284f 0%, #07152d 100%);
+}

@@ -2,7 +2,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { api, ApiError } from '@/api/client'
 import TourBadge from '@/components/TourBadge.vue'
-import { initials, avatarGradient, flagUrl, hasPhoto, handLabel } from '@/utils/playerVisuals'
+import { initials, avatarGradient, flagUrl, hasPhoto, studioUrl, onStudioError, handLabel } from '@/utils/playerVisuals'
 
 // Fiche joueur (demande CEO du 05/10/2026, relayée par Meshach : "point
 // fort point faible, carrière, cup tournois, fiche/carte joueur, clicable").
@@ -218,7 +218,7 @@ function formatDate(iso) {
            voir script) : repli sur le dégradé de marque --green/--green2 +
            avatar à initiales, jamais un fond blanc plat. -->
       <div class="player-hero" :class="{ 'has-photo': showPhoto }">
-        <img v-if="showPhoto" :src="player.photoUrl" class="ph-photo" alt="" loading="lazy" @error="onPhotoError" />
+        <img v-if="showPhoto" :src="studioUrl(player)" class="ph-photo is-studio" alt="" loading="lazy" @error="onStudioError($event, player, onPhotoError)" />
         <div class="ph-content">
           <div class="ph-top">
             <div v-if="!showPhoto" class="avatar-fallback" :style="avatarGradient(player.fullName)">

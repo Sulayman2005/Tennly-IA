@@ -55,6 +55,26 @@ export function hasPhoto(player) {
   return typeof player?.photoUrl === 'string' && player.photoUrl.length > 0
 }
 
+// Rendu « studio » (23/11/2026) : la photo détourée du joueur (fond enlevé,
+// voir ml-service/make_player_cutouts.py) posée sur un fond bleu nuit uni
+// (classe CSS is-studio), comme les portraits officiels de tournoi. Si le
+// détourage n'existe pas encore, onStudioError bascule sur la photo
+// d'origine, puis sur l'avatar initiales (callback fail) si elle échoue aussi.
+export function studioUrl(player) {
+  const v = String(player?.photoUrl ?? '').split('?')[1]
+  return `/uploads/players/cutout/${player.id}.webp${v ? '?' + v : ''}`
+}
+export function onStudioError(event, player, fail) {
+  const img = event.target
+  if (img.dataset.fallback === '1') {
+    fail?.()
+    return
+  }
+  img.dataset.fallback = '1'
+  img.classList.remove('is-studio')
+  img.src = player.photoUrl
+}
+
 // Drapeau à partir du code pays (voir Player.php, countryCode) — codes à 3
 // lettres façon IOC/ITF, casse non fiable ("USA" vs "usa" selon les
 // joueurs), d'où le .toUpperCase(). Volontairement pas de repli par défaut

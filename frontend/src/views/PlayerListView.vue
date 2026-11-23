@@ -2,7 +2,7 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '@/api/client'
-import { initials, avatarGradient, flagUrl, hasPhoto, surfaceLabel, GRAND_SLAMS } from '@/utils/playerVisuals'
+import { initials, avatarGradient, flagUrl, hasPhoto, studioUrl, onStudioError, surfaceLabel, GRAND_SLAMS } from '@/utils/playerVisuals'
 
 /**
  * Page "Joueurs et compétitions" — refonte premium (19/11/2026, sur demande).
@@ -358,7 +358,7 @@ const statusLabel = { live: 'En direct', ongoing: 'En cours', next: 'Prochain to
         :to="{ name: 'player-profile', params: { id: p.id } }"
         v-reveal="i * 60"
       >
-        <img v-if="showPhoto(p)" class="pl-img is-portrait" :src="p.photoUrl" alt="" loading="lazy" @load="$event.target.classList.add('is-loaded')" @error="onPhotoError(p.id)" />
+        <img v-if="showPhoto(p)" class="pl-img is-portrait is-studio" :src="studioUrl(p)" alt="" loading="lazy" @load="$event.target.classList.add('is-loaded')" @error="onStudioError($event, p, () => onPhotoError(p.id))" />
         <span v-else class="pl-initials" :style="avatarGradient(p.fullName)">{{ initials(p.fullName) }}</span>
         <span class="pl-shade pl-shade--card" aria-hidden="true"></span>
         <span class="pl-rank">{{ p.atpWtaRank ? `N°${p.atpWtaRank}` : '—' }}</span>
@@ -475,7 +475,7 @@ const statusLabel = { live: 'En direct', ongoing: 'En cours', next: 'Prochain to
       >
         <span class="pl-row-pos">{{ sortedPlayers.indexOf(p) + 1 }}</span>
         <span class="pl-avatar" :style="!showPhoto(p) ? avatarGradient(p.fullName) : null">
-          <img v-if="showPhoto(p)" :src="p.photoUrl" alt="" loading="lazy" @error="onPhotoError(p.id)" />
+          <img v-if="showPhoto(p)" class="is-studio" :src="studioUrl(p)" alt="" loading="lazy" @error="onStudioError($event, p, () => onPhotoError(p.id))" />
           <span v-else>{{ initials(p.fullName) }}</span>
           <img v-if="flagUrl(p.countryCode)" class="pl-avatar-flag" :src="flagUrl(p.countryCode)" alt="" loading="lazy" @error="$event.target.style.display = 'none'" />
         </span>
