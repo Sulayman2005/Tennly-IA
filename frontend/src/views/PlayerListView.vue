@@ -88,10 +88,22 @@ function normalizeSearch(str) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 }
+// Liste complète dans l'ordre du classement mondial (23/11/2026) : N°1 ATP et
+// N°1 WTA, puis N°2… (ATP avant WTA à rang égal) ; les non classés à la fin,
+// par Elo.
+const TOUR_ORDER = { atp: 0, wta: 1 }
+const sortedPlayers = computed(() =>
+  [...players.value].sort(
+    (a, b) =>
+      (a.atpWtaRank ?? 9999) - (b.atpWtaRank ?? 9999) ||
+      (TOUR_ORDER[a.tour || 'atp'] ?? 2) - (TOUR_ORDER[b.tour || 'atp'] ?? 2) ||
+      b.eloOverall - a.eloOverall,
+  ),
+)
 const filteredPlayers = computed(() => {
   const q = normalizeSearch(searchQuery.value.trim())
-  if (!q) return players.value
-  return players.value.filter((p) => normalizeSearch(p.fullName).includes(q))
+  if (!q) return sortedPlayers.value
+  return sortedPlayers.value.filter((p) => normalizeSearch(p.fullName).includes(q))
 })
 const PAGE = 24
 const shown = ref(PAGE)
@@ -461,7 +473,7 @@ const statusLabel = { live: 'En direct', ongoing: 'En cours', next: 'Prochain to
         :to="{ name: 'player-profile', params: { id: p.id } }"
         v-reveal="(i % 6) * 40"
       >
-        <span class="pl-row-pos">{{ players.indexOf(p) + 1 }}</span>
+        <span class="pl-row-pos">{{ sortedPlayers.indexOf(p) + 1 }}</span>
         <span class="pl-avatar" :style="!showPhoto(p) ? avatarGradient(p.fullName) : null">
           <img v-if="showPhoto(p)" :src="p.photoUrl" alt="" loading="lazy" @error="onPhotoError(p.id)" />
           <span v-else>{{ initials(p.fullName) }}</span>
