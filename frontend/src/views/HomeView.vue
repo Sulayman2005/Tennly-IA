@@ -4189,13 +4189,12 @@ onUnmounted(() => {
 .hx-dim {
   color: rgba(255, 255, 255, 0.55);
 }
-/* 23/11/2026 (sur demande) : sur mobile, le titre et le sous-titre remontent
-   au niveau du torse du joueur ; le bouton START et la preuve restent en bas. */
+/* 23/11/2026 (sur demande) : sur mobile, le titre remonte au niveau du torse
+   du joueur (le sous-titre reste à sa place) ; le bouton START et la preuve restent en bas. */
 @media (max-width: 899px) {
-  .hx-title,
-  .hx-sub {
+  .hx-title {
     position: relative;
-    top: -26vh;
+    top: -19vh;
   }
 }
 /* Bouton START : grande pilule blanche, texte centré, flèche à droite. */
