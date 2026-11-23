@@ -4169,7 +4169,7 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 .hx-accent {
-  color: #006039; /* vert Rolex (23/11/2026, sur demande) */
+  color: #fff; /* 23/11/2026 : tout le titre en blanc (sur demande) */
 }
 .hx-sub {
   max-width: 15.5em;
