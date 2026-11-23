@@ -34,6 +34,10 @@ final class StripeWebhookController
     #[Route('/api/stripe/webhook', name: 'stripe_webhook', methods: ['POST'])]
     public function __invoke(Request $request): Response
     {
+        // Audit sécurité (23/11/2026) : ancien circuit de paiement Stripe,
+        // remplacé par Whop. Désactivé pour réduire la surface d'attaque.
+        return new \Symfony\Component\HttpFoundation\JsonResponse(['detail' => 'Paiement Stripe désactivé.'], 410);
+
         try {
             $event = Webhook::constructEvent(
                 $request->getContent(),

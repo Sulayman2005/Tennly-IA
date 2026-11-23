@@ -45,6 +45,10 @@ final class CheckoutSessionLinkController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function __invoke(string $sessionId): JsonResponse
     {
+        // Audit sécurité (23/11/2026) : ancien circuit de paiement Stripe,
+        // remplacé par Whop. Désactivé pour réduire la surface d'attaque.
+        return new \Symfony\Component\HttpFoundation\JsonResponse(['detail' => 'Paiement Stripe désactivé.'], 410);
+
         try {
             $session = $this->stripeCheckoutService->retrieveSession($sessionId);
         } catch (\Exception) {

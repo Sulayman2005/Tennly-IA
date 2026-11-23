@@ -124,11 +124,24 @@ final class WhopWebhookController
         $subscription = new Subscription();
         $subscription->setUser($user);
 
-        $planCode = $metadata['plan_code'] ?? 'classique';
-        $plan = is_string($planCode) ? $this->planRepository->findOneByCode($planCode) : null;
-        if (null !== $plan) {
-            $subscription->setPlan($plan);
+        // Audit sécurité (23/11/2026) : la formule vient d'abord du plan
+        // Whop réellement payé (plan_id du membership), comparé à
+        // plan.whop_plan_id en base ; la metadata ne sert que de repli et
+        // seulement vers une formule active. Formule introuvable = on ne
+        // crée rien (plus de repli sur l'ancienne formule « classique »).
+        $plan = null;
+        $whopPlanId = $membership['plan']['id'] ?? $membership['plan_id'] ?? null;
+        if (is_string($whopPlanId) && '' !== $whopPlanId) {
+            $plan = $this->planRepository->findOneBy(['whopPlanId' => $whopPlanId, 'active' => true]);
         }
+        $planCode = $metadata['plan_code'] ?? null;
+        if (null === $plan && is_string($planCode) && null === $whopPlanId) {
+            $plan = $this->planRepository->findOneByCode($planCode);
+        }
+        if (null === $plan) {
+            return;
+        }
+        $subscription->setPlan($plan);
 
         $subscription->setStatus(SubscriptionStatus::ACTIVE);
         if (is_string($membershipId)) {
@@ -216,9 +229,12 @@ final class WhopWebhookController
             return false;
         }
 
-        $secretWithoutPrefix = preg_replace('/^(whsec_|ws_)/', '', $this->whopWebhookSecret) ?? $this->whopWebhookSecret;
-        $key = base64_decode($secretWithoutPrefix, true);
-        if (false === $key) {
+        // Audit sécurité (23/11/2026) : Whop signe avec le secret « ws_… »
+        // utilisé TEL QUEL comme clé HMAC (doc Whop : ne pas retirer le
+        // préfixe, ne pas décoder en base64). Secret absent = refus, sinon
+        // n'importe qui pourrait signer avec une clé vide.
+        $key = trim($this->whopWebhookSecret);
+        if ('' === $key) {
             return false;
         }
 
