@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
 import { googleEnabled, appleEnabled, renderGoogleButton, signInWithApple } from '@/composables/useSocialLogin'
 import { markWelcome } from '@/composables/useWelcome'
+import { googleAds } from '@/utils/googleAds'
 
 const emit = defineEmits(['close', 'logged-in'])
 const route = useRoute()
@@ -112,6 +113,8 @@ async function choosePlan() {
   startingCheckout.value = selectedCode.value
   try {
     const { checkoutUrl } = await api.createCheckoutSession(selectedCode.value, route.fullPath, withdrawalWaiverAccepted.value)
+    // Relu au retour de Whop (?paiement=reussi) pour la conversion « Achat ».
+    googleAds.rememberPendingPurchase(selectedCode.value)
     window.location.href = checkoutUrl
   } catch (e) {
     // 409 = formule pas encore reliée à Whop (message clair renvoyé par le backend).

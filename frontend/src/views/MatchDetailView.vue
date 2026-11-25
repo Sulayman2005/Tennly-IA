@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, ApiError } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import { useFreeSampleStore } from '@/stores/freeSample'
+import { googleAds } from '@/utils/googleAds'
 import PaywallModal from '@/components/PaywallModal.vue'
 import UnlockSheet from '@/components/UnlockSheet.vue'
 import TourBadge from '@/components/TourBadge.vue'
@@ -573,6 +574,9 @@ const tierRows = computed(() => {
 })
 
 const justPaid = ref(route.query.paiement === 'reussi')
+// Conversion « Achat » Google Ads : la formule a été notée par PaywallModal
+// juste avant la redirection Whop ; comptée une seule fois.
+if (justPaid.value) googleAds.trackPendingPurchase()
 const activating = ref(false)
 
 async function loadMatch() {
