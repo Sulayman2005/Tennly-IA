@@ -2,9 +2,23 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useCookieConsentStore } from '@/stores/cookieConsent'
+import { googleAds } from '@/utils/googleAds'
 import TIcon from '@/components/ui/TIcon.vue'
 
 const auth = useAuthStore()
+
+// Tag Google Ads : chargé seulement après « Accepter » dans la bannière
+// cookies, jamais avant (voir utils/googleAds.js). Un refus ultérieur prend
+// effet au prochain chargement de page.
+const cookieConsent = useCookieConsentStore()
+watch(
+  () => cookieConsent.adsAllowed,
+  (allowed) => {
+    if (allowed) googleAds.load()
+  },
+  { immediate: true },
+)
 const route = useRoute()
 const router = useRouter()
 
@@ -109,6 +123,9 @@ const NAV = [
       </p>
       <nav class="footer-links" aria-label="Informations légales">
         <RouterLink :to="{ name: 'model-reliability' }">Bilan du modèle</RouterLink>
+        <!-- Pages de l'agent IA de référencement, servies par le backend
+             (HTML côté serveur), d'où un <a> et non un RouterLink. -->
+        <a href="/analyses">Analyses</a>
         <RouterLink :to="{ name: 'legal-notice' }">Mentions légales</RouterLink>
         <RouterLink :to="{ name: 'privacy' }">Confidentialité</RouterLink>
         <RouterLink :to="{ name: 'cgu' }">CGU</RouterLink>

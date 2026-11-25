@@ -18,13 +18,15 @@ export const useCookieConsentStore = defineStore('cookieConsent', {
   getters: {
     hasDecided: (state) => state.choice !== null,
     analyticsAllowed: (state) => state.choice?.analytics === true,
+    // Mesure des conversions Google Ads (voir utils/googleAds.js).
+    adsAllowed: (state) => state.choice?.ads === true,
   },
   actions: {
     acceptAll() {
-      this.setChoice({ analytics: true })
+      this.setChoice({ analytics: true, ads: true })
     },
     refuseNonEssential() {
-      this.setChoice({ analytics: false })
+      this.setChoice({ analytics: false, ads: false })
     },
     setChoice(choice) {
       this.choice = { ...choice, decidedAt: new Date().toISOString() }
@@ -40,7 +42,11 @@ export const useCookieConsentStore = defineStore('cookieConsent', {
 function loadChoice() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? JSON.parse(raw) : null
+    if (!raw) return null
+    const choice = JSON.parse(raw)
+    // Choix fait avant l'ajout de Google Ads (pas de clé `ads`) : il ne
+    // couvrait pas la mesure publicitaire, on redemande via la bannière.
+    return choice && 'ads' in choice ? choice : null
   } catch {
     return null
   }

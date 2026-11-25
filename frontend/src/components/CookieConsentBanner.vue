@@ -16,7 +16,7 @@ const detailsOpen = ref(false)
     <div class="cookie-body">
       <p>
         On utilise des cookies strictement nécessaires au fonctionnement du site (connexion, préférences), et —
-        seulement avec ton accord — des cookies de mesure d'audience pour comprendre l'usage du site.
+        seulement avec ton accord — des cookies de mesure d'audience et de mesure publicitaire (Google Ads).
         <button type="button" class="link-btn" @click="detailsOpen = !detailsOpen">
           {{ detailsOpen ? 'Masquer les détails' : 'En savoir plus' }}
         </button>
@@ -27,6 +27,9 @@ const detailsOpen = ref(false)
         ils sont indispensables au fonctionnement du site.</p>
         <p><b>Cookies de mesure d'audience</b> — désactivés par défaut : nous aident à comprendre quelles pages sont
         consultées, de façon agrégée. Uniquement activés si tu cliques sur "Accepter".</p>
+        <p><b>Cookies de mesure publicitaire (Google Ads)</b> — désactivés par défaut : indiquent si une inscription
+        ou un abonnement fait suite à un clic sur une de nos annonces Google. Pas de publicité ciblée. Uniquement
+        activés si tu cliques sur "Accepter".</p>
       </div>
     </div>
     <div class="cookie-actions">
