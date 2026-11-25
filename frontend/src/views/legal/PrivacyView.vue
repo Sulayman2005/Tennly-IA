@@ -134,7 +134,8 @@ import { RouterLink } from 'vue-router'
       <p>
         Si tu acceptes la mesure publicitaire, le pixel ChatGPT Ads dépose deux cookies sur tennly.fr :
         <code>__oppref</code> (identifiant du clic sur l'annonce, 30 jours) et <code>__obref</code> (identifiant
-        aléatoire du navigateur, 365 jours). Ils sont supprimés si tu retires ton consentement.
+        aléatoire du navigateur, 365 jours). Ils ne sont déposés qu'après ton accord. Tu peux le retirer à tout
+        moment avec le lien « Gérer les cookies » en bas de page : ces cookies sont alors supprimés.
       </p>
     </section>
   </div>

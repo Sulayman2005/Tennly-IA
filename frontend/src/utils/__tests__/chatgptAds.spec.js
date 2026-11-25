@@ -104,4 +104,16 @@ describe('chatgptAds', () => {
     expect(calls(win)).toContainEqual(['consent', false])
     expect(ads.trackSignUp()).toBe(false)
   })
+
+  it('réaccepter après un retrait réactive le pixel sans recharger le SDK', () => {
+    const ads = createChatgptAds(CONFIG, win)
+    ads.load()
+    ads.revoke()
+
+    expect(ads.load()).toBe(true)
+
+    expect(document.querySelectorAll('script[src*="bzrcdn.openai.com"]')).toHaveLength(1)
+    expect(calls(win).at(-1)).toEqual(['consent', true])
+    expect(ads.trackSignUp()).toBe(true)
+  })
 })

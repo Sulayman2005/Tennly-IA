@@ -23,7 +23,10 @@ const SDK_SRC = 'https://bzrcdn.openai.com/sdk/oaiq.min.js'
  */
 export function createChatgptAds(config, win = window) {
   const pixelId = config?.pixelId ?? ''
+  // loaded : consentement en cours ; sdkInjected : SDK déjà ajouté à la page
+  // (un nouvel accord après un retrait ne doit pas l'injecter une 2e fois).
   let loaded = false
+  let sdkInjected = false
 
   // File d'attente officielle : les appels sont mémorisés jusqu'à ce que le
   // SDK soit téléchargé, qui les rejoue ensuite.
@@ -43,14 +46,15 @@ export function createChatgptAds(config, win = window) {
 
     installQueue()
     win.oaiq('consent', true)
-    win.oaiq('init', { pixelId })
+    loaded = true
+    if (sdkInjected) return true
 
+    win.oaiq('init', { pixelId })
     const script = win.document.createElement('script')
     script.async = true
     script.src = SDK_SRC
     win.document.head.appendChild(script)
-
-    loaded = true
+    sdkInjected = true
     return true
   }
 
