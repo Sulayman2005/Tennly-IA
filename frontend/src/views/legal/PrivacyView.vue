@@ -54,6 +54,11 @@ import { RouterLink } from 'vue-router'
               <td>Comprendre l'usage du site pour l'améliorer</td>
               <td>Consentement</td>
             </tr>
+            <tr>
+              <td>Mesure publicitaire (si tu acceptes les cookies)</td>
+              <td>Savoir si une inscription ou un abonnement fait suite à un clic sur une annonce Google Ads</td>
+              <td>Consentement</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -75,6 +80,12 @@ import { RouterLink } from 'vue-router'
       <p>
         Si un outil de mesure d'audience est activé (voir bannière cookies), celui-ci recevra des données de
         navigation anonymisées ou pseudonymisées, uniquement si tu y as consenti.
+      </p>
+      <p>
+        <b>Google Ads</b> (Google Ireland Ltd) : si tu acceptes les cookies, le tag Google Ads est chargé pour
+        mesurer les inscriptions et abonnements issus de nos annonces (identifiant de clic, page visitée, type et
+        montant de la conversion). Aucune publicité personnalisée n'est activée. Voir
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>.
       </p>
     </section>
 

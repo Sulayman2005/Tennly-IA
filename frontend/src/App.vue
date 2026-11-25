@@ -4,8 +4,22 @@ import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTheme } from '@/composables/useTheme'
 import { useCreditFilter } from '@/composables/useCreditFilter'
+import { useCookieConsentStore } from '@/stores/cookieConsent'
+import { googleAds } from '@/utils/googleAds'
 
 const auth = useAuthStore()
+
+// Tag Google Ads : chargé seulement après « Accepter » dans la bannière
+// cookies, jamais avant (voir utils/googleAds.js). Un refus ultérieur prend
+// effet au prochain chargement de page.
+const cookieConsent = useCookieConsentStore()
+watch(
+  () => cookieConsent.adsAllowed,
+  (allowed) => {
+    if (allowed) googleAds.load()
+  },
+  { immediate: true },
+)
 const route = useRoute()
 const router = useRouter()
 
