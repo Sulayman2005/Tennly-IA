@@ -85,6 +85,17 @@ Voir `ml-service/README.md` pour le détail de ce que fait le script.
 - **Calendrier des matchs à venir** : `ml-service/import_upcoming_matches.py` récupère le vrai calendrier ATP et WTA via LiveTennisAPI (compte gratuit avec clé API) et l'écrit directement en base, sans jamais effacer l'existant. Automatisable en tâche planifiée Windows quotidienne — voir `ml-service/AUTOMATISATION.md` (et sa note importante sur le mot de passe MySQL à mettre à jour depuis le passage à Docker).
 - **Comparateur ATP/WTA** : le badge de circuit (ATP/WTA) et le libellé de classement s'affichent désormais correctement pour les deux circuits (`Player::tour`, `PlayerComparisonService`).
 
+## Agent IA de référencement (25/11/2026)
+
+`php bin/console app:generate-seo-pages` rédige et publie chaque jour 3 pages (démarrage prudent ; `--limit=N` pour plus, 50 au maximum) sous `https://tennly.fr/analyses` (avant-matchs, fiches joueurs, guides de tournois), pour Google et pour les assistants IA (ChatGPT, Perplexity, Claude).
+
+- **Sujets** (`App\Seo\SeoTopicPlanner`) : choisis dans les vraies données (matchs des 4 prochains jours, tournois en cours, joueurs classés). Un sujet déjà traité n'est jamais repris. Seules des données publiques sont utilisées : jamais le favori ni la probabilité, réservés aux abonnés (la page renvoie vers la fiche match).
+- **Rédaction** (`App\Seo\SeoPageWriter`) : Claude (`claude-opus-5-5` par défaut, modifiable avec `SEO_AGENT_MODEL`) reçoit uniquement ces faits et renvoie un JSON structuré, en texte brut (pas de HTML).
+- **Contrôle** (`App\Seo\SeoPageValidator`) : une page n'est publiée que si chaque nombre cité figure dans les faits, si elle ne contient aucune incitation au pari et si sa structure est complète. Sinon, une seconde tentative est faite, puis le sujet est marqué « rejeté » (table `seo_page`, colonne `rejection_reason`).
+- **Diffusion** (`App\Controller\SeoPageController`) : HTML rendu côté serveur (les robots IA n'exécutent pas le JS de la SPA), JSON-LD Article + FAQ + fil d'Ariane, `/sitemap-analyses.xml`, `/llms.txt`. `robots.txt` autorise explicitement GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot…
+- **Relecture** (`SEO_AGENT_REQUIRE_APPROVAL`, activée par défaut) : une nouvelle page est accessible par son URL mais servie en `noindex` (balise et en-tête `X-Robots-Tag`), et absente de `/analyses`, du sitemap et de `/llms.txt` tant qu'elle n'est pas validée. `app:seo-pages:review` liste les pages en attente ; `--approve <slug>…` (ou `--approve --all`) les valide, `--withdraw <slug>…` les retire. `SEO_AGENT_REQUIRE_APPROVAL=0` pour publier directement en indexable.
+- **Mise en route** : `ANTHROPIC_API_KEY` dans `.env.prod`, `doctrine:migrations:migrate`, puis une ligne crontab pour `scripts/generate_seo_pages_cron.sh` (voir l'en-tête du script). Tester d'abord avec `--dry-run`, puis `--limit=1`.
+
 ## Ce qui reste à faire
 
 - **Stats de la page d'accueil** : les chiffres mis en avant (67,8 % de réussite, 12 480 matchs analysés, +4,1 % de value, 0,19 de score de Brier) sont pour l'instant des valeurs fixes codées dans `HomeView.vue` (`TODO` explicite dans le fichier), en attendant un vrai endpoint `/api/stats` qui les calculerait depuis les vraies données — ce qui contredit pour l'instant le principe "aucune donnée inventée" appliqué partout ailleurs sur le site. À trancher : construire l'endpoint réel, ou remplacer temporairement ces chiffres par un état "à venir" plutôt que des valeurs inventées.

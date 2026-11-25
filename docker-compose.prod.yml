@@ -28,6 +28,10 @@ services:
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET}"
       WHOP_API_KEY: "${WHOP_API_KEY}"
       WHOP_WEBHOOK_SECRET: "${WHOP_WEBHOOK_SECRET}"
+      # Agent IA de référencement (25/11/2026). Facultatif : vide, la
+      # commande app:generate-seo-pages s'arrête sans rien générer.
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      SEO_AGENT_REQUIRE_APPROVAL: "${SEO_AGENT_REQUIRE_APPROVAL:-1}"
       # Secrets propres à la prod (17/11/2026) : sans eux, Symfony retombait sur
       # les valeurs d'exemple de backend/.env, publiées sur GitHub. ":?" bloque
       # le démarrage s'ils manquent dans .env.prod, plutôt que de tourner

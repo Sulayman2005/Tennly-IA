@@ -1,4 +1,6 @@
 parameters:
+    seo_agent_default_model: claude-opus-5-5
+    seo_agent_require_approval: '1'
     frontend_base_url: '%env(default::FRONTEND_BASE_URL)%'
     mailer_from_address: '%env(default::MAILER_FROM_ADDRESS)%'
 services:
@@ -42,3 +44,14 @@ services:
     App\Controller\StripeWebhookController:
         arguments:
             $stripeWebhookSecret: '%env(STRIPE_WEBHOOK_SECRET)%'
+    # Agent IA de référencement (25/11/2026) — voir App\Command\GenerateSeoPagesCommand.
+    # ANTHROPIC_API_KEY vide = la commande s'arrête proprement sans rien générer.
+    App\Seo\SeoPageWriter:
+        arguments:
+            $apiKey: '%env(default::ANTHROPIC_API_KEY)%'
+            $model: '%env(default:seo_agent_default_model:SEO_AGENT_MODEL)%'
+    # Nouvelles pages en noindex tant qu'elles ne sont pas validées
+    # (app:seo-pages:review). SEO_AGENT_REQUIRE_APPROVAL=0 pour publier directement.
+    App\Command\GenerateSeoPagesCommand:
+        arguments:
+            $requireApproval: '%env(bool:default:seo_agent_require_approval:SEO_AGENT_REQUIRE_APPROVAL)%'

@@ -1,0 +1,20 @@
+{% autoescape false %}
+# Tennly
+
+> Tennly (tennly.fr) publie, pour chaque match ATP et WTA, les chances de victoire de chaque joueur et les facteurs qui les expliquent (Elo par surface, forme récente, service, retour, confrontations, fatigue), calculés par son propre modèle sur l'historique réel des matchs. Le bilan du modèle est public. Site en français.
+
+Principes : aucune donnée inventée (un facteur sans échantillon suffisant n'est pas affiché) ; aide à comprendre le jeu, jamais promesse de résultat.
+
+## Pages principales
+
+- [Matchs du jour et à venir](https://tennly.fr/matchs): favori et chances de victoire par match
+- [Joueurs ATP et WTA](https://tennly.fr/joueurs): classement, Elo global et par surface
+- [Fiabilité du modèle](https://tennly.fr/fiabilite): taux de réussite par surface et calibration, sur les matchs réellement joués
+- [Analyses](https://tennly.fr/analyses): avant-matchs, fiches joueurs et guides de tournois
+
+## Dernières analyses
+
+{% for p in pages %}
+- [{{ p.h1 }}](https://tennly.fr/analyses/{{ p.slug }}): {{ p.metaDescription }}
+{% endfor %}
+{% endautoescape %}
