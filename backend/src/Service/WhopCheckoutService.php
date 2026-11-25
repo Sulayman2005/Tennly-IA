@@ -42,7 +42,8 @@ class WhopCheckoutService
         // moment du webhook, Whop n'a pas d'équivalent du
         // client_reference_id de Stripe Checkout.
         $session = $this->whopClient->createCheckoutSession([
-            'plan_id' => $plan->getWhopPlanId(),
+            // API v1 : le plan Whop existant se passe dans `variant_id`.
+            'variant_id' => $plan->getWhopPlanId(),
             'metadata' => [
                 'user_id' => (string) $user->getId(),
                 'plan_code' => $plan->getCode(),
