@@ -213,6 +213,9 @@ onMounted(() => {
   <!-- Liens légaux (17/11/2026) : l'accueil n'a plus de pied de page, ils
        restent donc accessibles depuis toutes les autres pages. -->
   <footer v-if="route.name !== 'home'" class="site-footer">
+    <!-- Pages de l'agent IA de référencement, servies par le backend
+         (HTML côté serveur), d'où un <a> et non un RouterLink. -->
+    <a href="/analyses">Analyses</a>
     <RouterLink :to="{ name: 'legal-notice' }">Mentions légales</RouterLink>
     <RouterLink :to="{ name: 'privacy' }">Confidentialité</RouterLink>
     <RouterLink :to="{ name: 'cgu' }">CGU</RouterLink>

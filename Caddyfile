@@ -18,6 +18,14 @@ handle /api/* {
 reverse_proxy app:80
 }
 
+# Agent IA de référencement (25/11/2026) : pages rendues côté serveur par
+# Symfony (App\Controller\SeoPageController), lisibles par Google et par les
+# robots IA qui n'exécutent pas le JS de la SPA.
+@seo path /analyses /analyses/* /sitemap-analyses.xml /llms.txt
+handle @seo {
+reverse_proxy app:80
+}
+
 # Photos de joueurs téléchargées une fois depuis Wikipedia, servies ensuite
 # depuis notre propre domaine (voir ml-service/import_player_photos_wikipedia.py)
 # plutôt qu'en lien direct vers Wikipedia — sert statiquement, sans passer

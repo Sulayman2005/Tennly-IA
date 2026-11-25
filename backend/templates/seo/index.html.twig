@@ -1,0 +1,28 @@
+{% extends 'seo/layout.html.twig' %}
+
+{% block title %}Analyses tennis ATP et WTA{% if page > 1 %} – page {{ page }}{% endif %} | Tennly{% endblock %}
+{% block canonical %}https://tennly.fr/analyses{% if page > 1 %}?page={{ page }}{% endif %}{% endblock %}
+
+{% block body %}
+    <h1>Analyses tennis</h1>
+    <p class="lead">Avant-matchs, fiches joueurs et guides de tournois ATP et WTA, rédigés chaque jour à partir des données réelles de Tennly.</p>
+
+    {% if pages is empty %}
+        <p>Les premières analyses arrivent bientôt.</p>
+    {% else %}
+        <ul class="list">
+            {% for p in pages %}
+                <li>
+                    <a href="/analyses/{{ p.slug }}">{{ p.h1 }}</a>
+                    <p>{{ p.metaDescription }}</p>
+                    <span class="meta">{{ p.lastModified|date('d/m/Y') }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <nav class="pager" aria-label="Pagination">
+        <span>{% if page > 1 %}<a href="/analyses{% if page > 2 %}?page={{ page - 1 }}{% endif %}" rel="prev">← Plus récentes</a>{% endif %}</span>
+        <span>{% if page < lastPage %}<a href="/analyses?page={{ page + 1 }}" rel="next">Plus anciennes →</a>{% endif %}</span>
+    </nav>
+{% endblock %}

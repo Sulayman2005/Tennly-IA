@@ -4,4 +4,19 @@ Disallow: /admin/
 Disallow: /profil
 Disallow: /api/
 
+# Robots des assistants IA (ChatGPT, Claude, Perplexity) : autorisés
+# explicitement, pour que les pages /analyses puissent être lues et citées.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin/
+Disallow: /profil
+Disallow: /api/
+
 Sitemap: https://tennly.fr/sitemap.xml
+Sitemap: https://tennly.fr/sitemap-analyses.xml

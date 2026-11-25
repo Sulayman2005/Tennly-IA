@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://tennly.fr/analyses</loc>
+    <changefreq>daily</changefreq>
+  </url>
+{% for p in pages %}
+  <url>
+    <loc>https://tennly.fr/analyses/{{ p.slug }}</loc>
+    <lastmod>{{ p.lastModified|date('Y-m-d') }}</lastmod>
+  </url>
+{% endfor %}
+</urlset>

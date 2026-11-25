@@ -1,0 +1,79 @@
+{% extends 'seo/layout.html.twig' %}
+
+{% set url = 'https://tennly.fr/analyses/' ~ p.slug %}
+{% set typeLabel = {match: 'Avant-match', player: 'Joueur', tournament: 'Tournoi'}[p.pageType] ?? 'Analyse' %}
+
+{% block title %}{{ p.title }} | Tennly{% endblock %}
+{% block description %}{{ p.metaDescription }}{% endblock %}
+{% block canonical %}{{ url }}{% endblock %}
+{# Page pas encore validée (app:seo-pages:review) : lisible, mais pas indexée. #}
+{% block robots %}{% if p.indexable %}{{ parent() }}{% else %}noindex, nofollow{% endif %}{% endblock %}
+
+{% block meta %}
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="{{ p.title }}">
+    <meta property="og:description" content="{{ p.metaDescription }}">
+    <meta property="og:url" content="{{ url }}">
+    <meta property="article:published_time" content="{{ p.lastModified|date('c') }}">
+    <meta name="twitter:card" content="summary">
+{% endblock %}
+
+{% block jsonld %}
+    {% set article = {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        'headline': p.h1,
+        'description': p.metaDescription,
+        'inLanguage': 'fr-FR',
+        'datePublished': p.lastModified|date('c'),
+        'dateModified': p.lastModified|date('c'),
+        'mainEntityOfPage': url,
+        'author': {'@type': 'Organization', 'name': 'Tennly', 'url': 'https://tennly.fr/'},
+        'publisher': {'@type': 'Organization', 'name': 'Tennly', 'logo': {'@type': 'ImageObject', 'url': 'https://tennly.fr/logo-mark.png'}},
+    } %}
+    {% set faqItems = [] %}
+    {% for item in p.faq %}
+        {% set faqItems = faqItems|merge([{'@type': 'Question', 'name': item.question, 'acceptedAnswer': {'@type': 'Answer', 'text': item.answer}}]) %}
+    {% endfor %}
+    {% set breadcrumb = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': 'Tennly', 'item': 'https://tennly.fr/'},
+            {'@type': 'ListItem', 'position': 2, 'name': 'Analyses', 'item': 'https://tennly.fr/analyses'},
+            {'@type': 'ListItem', 'position': 3, 'name': p.h1, 'item': url},
+        ],
+    } %}
+    <script type="application/ld+json">{{ article|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG'))|raw }}</script>
+    <script type="application/ld+json">{{ {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': faqItems}|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG'))|raw }}</script>
+    <script type="application/ld+json">{{ breadcrumb|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG'))|raw }}</script>
+{% endblock %}
+
+{% block body %}
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="https://tennly.fr/">Tennly</a> › <a href="/analyses">Analyses</a> › {{ typeLabel }}</nav>
+    <article>
+        <h1>{{ p.h1 }}</h1>
+        <p class="meta">{{ typeLabel }} · données arrêtées le <time datetime="{{ p.lastModified|date('Y-m-d') }}">{{ p.lastModified|date('d/m/Y') }}</time></p>
+        <p class="lead">{{ p.intro }}</p>
+
+        {% for section in p.sections %}
+            <h2>{{ section.heading }}</h2>
+            {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+            {% if loop.index == 1 and p.links is not empty %}
+                <aside class="cta">
+                    {% if p.pageType == 'match' %}Les chances de victoire calculées par le modèle de Tennly et les facteurs qui les expliquent sont sur la fiche du match.{% else %}Retrouve les données à jour sur Tennly :{% endif %}
+                    <ul>{% for link in p.links %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}</ul>
+                </aside>
+            {% endif %}
+        {% endfor %}
+
+        {% if p.faq is not empty %}
+            <h2>Questions fréquentes</h2>
+            {% for item in p.faq %}
+                <details{% if loop.first %} open{% endif %}><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details>
+            {% endfor %}
+        {% endif %}
+
+        <p class="note">Page rédigée automatiquement par l'IA de Tennly à partir des seules données de sa base (classements, Elo par surface calculé sur l'historique réel des matchs, résultats). Aucun chiffre n'y est ajouté à la main. Le bilan public du modèle est sur <a href="https://tennly.fr/fiabilite">la page Fiabilité</a>.</p>
+    </article>
+{% endblock %}

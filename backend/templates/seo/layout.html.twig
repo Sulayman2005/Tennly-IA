@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Analyses tennis | Tennly{% endblock %}</title>
+    <meta name="description" content="{% block description %}Analyses des matchs, joueurs et tournois ATP et WTA, rédigées à partir des données réelles de Tennly.{% endblock %}">
+    <link rel="canonical" href="{% block canonical %}https://tennly.fr/analyses{% endblock %}">
+    <meta name="robots" content="{% block robots %}index, follow, max-snippet:-1, max-image-preview:large{% endblock %}">
+    <meta property="og:site_name" content="Tennly">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:image" content="https://tennly.fr/logo-mark.png">
+    {% block meta %}{% endblock %}
+    <link rel="icon" type="image/png" href="/logo-mark.png">
+    <style>
+        :root { --navy: #07152D; --lime: #B6FF27; --steel: #8290A8; --ink: #0e1a2e; --paper: #f7f7f4; --line: #dfe2e8; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--paper); line-height: 1.65; font-size: 1.0625rem; }
+        a { color: var(--navy); text-underline-offset: 3px; }
+        header.site { background: var(--navy); color: #fff; }
+        header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .9rem; }
+        header.site a { color: #fff; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: .5rem; }
+        header.site nav a { font-weight: 500; opacity: .9; margin-left: 1.25rem; }
+        .wrap { max-width: 46rem; margin: 0 auto; padding-inline: 1.25rem; }
+        main { padding-block: 2rem 3rem; }
+        .crumbs { font-size: .875rem; color: var(--steel); margin-bottom: 1rem; }
+        .crumbs a { color: var(--steel); }
+        h1 { font-size: clamp(1.75rem, 4vw, 2.4rem); line-height: 1.15; margin: 0 0 .75rem; color: var(--navy); }
+        h2 { font-size: 1.35rem; margin: 2.25rem 0 .5rem; color: var(--navy); }
+        .lead { font-size: 1.15rem; color: #2b3a52; }
+        .meta { font-size: .875rem; color: var(--steel); }
+        .cta { margin: 2rem 0; padding: 1.25rem 1.4rem; background: var(--navy); color: #fff; border-radius: 14px; }
+        .cta a { color: var(--lime); font-weight: 700; }
+        .cta ul { margin: .5rem 0 0; padding-left: 1.1rem; }
+        details { border-top: 1px solid var(--line); padding: .85rem 0; }
+        details summary { cursor: pointer; font-weight: 600; }
+        .list { list-style: none; padding: 0; margin: 0; }
+        .list li { border-bottom: 1px solid var(--line); padding: 1rem 0; }
+        .list a { font-weight: 700; text-decoration: none; }
+        .list p { margin: .25rem 0 0; color: #3b4a62; }
+        .pager { display: flex; justify-content: space-between; margin-top: 1.5rem; }
+        .note { font-size: .875rem; color: var(--steel); border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1rem; }
+        footer.site { background: var(--navy); color: var(--steel); font-size: .875rem; padding-block: 1.5rem; }
+        footer.site a { color: #fff; margin-right: 1rem; }
+    </style>
+    {% block jsonld %}{% endblock %}
+</head>
+<body>
+<header class="site">
+    <div class="wrap">
+        <a href="https://tennly.fr/"><img src="/logo-mark.png" alt="" width="28" height="28">Tennly</a>
+        <nav><a href="https://tennly.fr/matchs">Matchs</a><a href="/analyses">Analyses</a><a href="https://tennly.fr/fiabilite">Fiabilité</a></nav>
+    </div>
+</header>
+<main class="wrap">
+    {% block body %}{% endblock %}
+</main>
+<footer class="site">
+    <div class="wrap">
+        <p><a href="https://tennly.fr/">Accueil</a><a href="https://tennly.fr/mentions-legales">Mentions légales</a><a href="https://tennly.fr/confidentialite">Confidentialité</a></p>
+        <p>Jeu responsable : les analyses Tennly aident à comprendre un match. Elles ne garantissent aucun gain.</p>
+    </div>
+</footer>
+</body>
+</html>

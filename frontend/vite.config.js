@@ -30,6 +30,12 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
+      // Pages de l'agent IA de référencement, rendues par Symfony (même
+      // routage que le Caddyfile en prod).
+      '^/(analyses(/.*)?|llms\\.txt|sitemap-analyses\\.xml)$': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
     },
   },
   test: {
