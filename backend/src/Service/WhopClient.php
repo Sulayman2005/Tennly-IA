@@ -27,7 +27,6 @@ class WhopClient
     // (v2 pour les sessions de paiement, v1 pour les abonnements) — confirmé
     // dans leur documentation, pas une erreur de copier-coller.
     private const BASE_V1 = 'https://api.whop.com/api/v1';
-    private const BASE_V2 = 'https://api.whop.com/api/v2';
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -43,7 +42,8 @@ class WhopClient
      */
     public function createCheckoutSession(array $payload): array
     {
-        return $this->request('POST', self::BASE_V2.'/checkout_sessions', $payload);
+        // API v2 retirée par Whop le 13/11/2026 : création via v1 /checkout_configurations.
+        return $this->request('POST', self::BASE_V1.'/checkout_configurations', $payload);
     }
 
     /**
