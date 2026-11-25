@@ -52,6 +52,20 @@ final class FrenchFormat
         };
     }
 
+    /**
+     * « de » + nom, élidé devant une voyelle : « d'Elena Rybakina »,
+     * « de Carlos Alcaraz ». Pas d'élision devant Y (« de Yannick ») ni
+     * devant H : aspiré ou muet, ça dépend du nom, et « de Holger » reste
+     * correct là où « d'Holger » serait une faute.
+     */
+    public static function of(string $name): string
+    {
+        $name = trim($name);
+        $initial = mb_strtolower(mb_substr($name, 0, 1));
+
+        return (1 === preg_match('/^[aeiouàâäéèêëîïôöùûü]$/u', $initial) ? "d'" : 'de ').$name;
+    }
+
     public static function slug(string ...$parts): string
     {
         $slug = (new AsciiSlugger('fr'))->slug(implode(' ', $parts))->lower()->toString();

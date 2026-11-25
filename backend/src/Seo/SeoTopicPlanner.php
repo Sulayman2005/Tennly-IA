@@ -246,10 +246,10 @@ final class SeoTopicPlanner
                 SeoPage::TYPE_PLAYER,
                 $key,
                 FrenchFormat::slug($player->getFullName(), 'elo', 'surface', 'forme'),
-                sprintf('Fiche de %s : niveau par surface (Elo), classement et derniers résultats.', $player->getFullName()),
+                sprintf('Fiche %s : niveau par surface (Elo), classement et derniers résultats.', FrenchFormat::of($player->getFullName())),
                 ['joueur' => $facts],
                 [
-                    ['label' => 'Profil complet de '.$player->getFullName(), 'url' => $this->siteUrl.'/joueurs/'.$player->getId()],
+                    ['label' => 'Profil complet '.FrenchFormat::of($player->getFullName()), 'url' => $this->siteUrl.'/joueurs/'.$player->getId()],
                     ['label' => 'Ses prochains matchs analysés', 'url' => $this->siteUrl.'/matchs'],
                 ],
             );
