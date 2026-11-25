@@ -1,6 +1,10 @@
 import { defineStore } from 'pinia'
 
 const STORAGE_KEY = 'tennly.cookieConsent'
+// À incrémenter quand la bannière ajoute un outil : un accord donné pour
+// l'ancienne liste ne couvre pas le nouvel outil, on redemande.
+// 2 = ajout de ChatGPT Ads.
+const CONSENT_VERSION = 2
 
 /**
  * Consentement cookies (RGPD) — un seul choix stocké en local, jamais envoyé
@@ -18,7 +22,7 @@ export const useCookieConsentStore = defineStore('cookieConsent', {
   getters: {
     hasDecided: (state) => state.choice !== null,
     analyticsAllowed: (state) => state.choice?.analytics === true,
-    // Mesure des conversions Google Ads (voir utils/googleAds.js).
+    // Mesure des conversions Google Ads et ChatGPT Ads (voir utils/adConversions.js).
     adsAllowed: (state) => state.choice?.ads === true,
   },
   actions: {
@@ -29,7 +33,7 @@ export const useCookieConsentStore = defineStore('cookieConsent', {
       this.setChoice({ analytics: false, ads: false })
     },
     setChoice(choice) {
-      this.choice = { ...choice, decidedAt: new Date().toISOString() }
+      this.choice = { ...choice, version: CONSENT_VERSION, decidedAt: new Date().toISOString() }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.choice))
     },
     reset() {
@@ -44,9 +48,9 @@ function loadChoice() {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     const choice = JSON.parse(raw)
-    // Choix fait avant l'ajout de Google Ads (pas de clé `ads`) : il ne
+    // Choix fait avec une bannière plus ancienne (outil publicitaire manquant) : il ne
     // couvrait pas la mesure publicitaire, on redemande via la bannière.
-    return choice && 'ads' in choice ? choice : null
+    return choice?.version === CONSENT_VERSION ? choice : null
   } catch {
     return null
   }

@@ -13,17 +13,10 @@
  *   VITE_GOOGLE_ADS_SIGNUP_LABEL    libellé de la conversion « Inscription »
  *   VITE_GOOGLE_ADS_PURCHASE_LABEL  libellé de la conversion « Achat »
  * Sans VITE_GOOGLE_ADS_ID, tout est inactif (développement local).
+ * Les pages passent par utils/adConversions.js, qui relaie aussi à ChatGPT Ads.
  */
+import { PLAN_VALUES_EUR } from './planValues'
 
-// Prix affichés dans PaywallModal.vue (le montant réellement facturé est fixé
-// par le plan Whop) : à garder alignés si les tarifs changent.
-export const PLAN_VALUES_EUR = Object.freeze({
-  starter: 10,
-  pro: 19,
-  'pro-annuel': 99,
-})
-
-const PENDING_PURCHASE_KEY = 'tennly.pendingPurchasePlan'
 const GTAG_SRC = 'https://www.googletagmanager.com/gtag/js'
 
 /**
@@ -74,37 +67,14 @@ export function createGoogleAds(config, win = window) {
     return sendConversion(config?.signupLabel)
   }
 
-  // Le paiement se fait chez Whop, qui renvoie sur la fiche du match avec
-  // ?paiement=reussi sans dire quelle formule a été payée : on la note juste
-  // avant la redirection (PaywallModal.vue) et on la relit au retour.
-  function rememberPendingPurchase(planCode) {
-    try {
-      win.sessionStorage.setItem(PENDING_PURCHASE_KEY, planCode)
-    } catch {
-      // Stockage indisponible (navigation privée stricte) : l'achat ne sera
-      // simplement pas compté, le paiement lui-même n'est pas affecté.
-    }
-  }
-
-  function consumePendingPurchase() {
-    try {
-      const planCode = win.sessionStorage.getItem(PENDING_PURCHASE_KEY)
-      win.sessionStorage.removeItem(PENDING_PURCHASE_KEY)
-      return planCode
-    } catch {
-      return null
-    }
-  }
-
-  // Lu une seule fois : un rechargement de la page de retour ne recompte pas.
-  function trackPendingPurchase() {
-    const planCode = consumePendingPurchase()
-    const value = planCode ? PLAN_VALUES_EUR[planCode] : undefined
+  // La formule payée est retrouvée au retour de Whop par utils/adConversions.js.
+  function trackPurchase(planCode) {
+    const value = PLAN_VALUES_EUR[planCode]
     if (value === undefined) return false
     return sendConversion(config?.purchaseLabel, { value, currency: 'EUR' })
   }
 
-  return { load, trackSignUp, rememberPendingPurchase, trackPendingPurchase }
+  return { load, trackSignUp, trackPurchase }
 }
 
 export const googleAds = createGoogleAds({

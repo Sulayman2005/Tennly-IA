@@ -5,18 +5,21 @@ import { useAuthStore } from '@/stores/auth'
 import { useTheme } from '@/composables/useTheme'
 import { useCreditFilter } from '@/composables/useCreditFilter'
 import { useCookieConsentStore } from '@/stores/cookieConsent'
-import { googleAds } from '@/utils/googleAds'
+import { adConversions } from '@/utils/adConversions'
 
 const auth = useAuthStore()
 
-// Tag Google Ads : chargé seulement après « Accepter » dans la bannière
-// cookies, jamais avant (voir utils/googleAds.js). Un refus ultérieur prend
-// effet au prochain chargement de page.
+// Mesure publicitaire (Google Ads, ChatGPT Ads) : chargée seulement après
+// « Accepter » dans la bannière cookies, jamais avant (voir
+// utils/adConversions.js). Un retrait du consentement coupe tout de suite le
+// pixel ChatGPT Ads (et efface ses cookies) ; le tag Google Ads, lui, n'est
+// plus chargé à partir du prochain chargement de page.
 const cookieConsent = useCookieConsentStore()
 watch(
   () => cookieConsent.adsAllowed,
   (allowed) => {
-    if (allowed) googleAds.load()
+    if (allowed) adConversions.load()
+    else adConversions.revoke()
   },
   { immediate: true },
 )
