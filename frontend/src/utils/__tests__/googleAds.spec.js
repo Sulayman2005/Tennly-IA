@@ -5,7 +5,6 @@ const CONFIG = { id: 'AW-123', signupLabel: 'signupLbl', purchaseLabel: 'purchas
 
 function freshWindow() {
   document.head.innerHTML = ''
-  sessionStorage.clear()
   delete window.dataLayer
   delete window.gtag
   return window
@@ -80,9 +79,8 @@ describe('googleAds', () => {
   it("envoie la conversion d'achat avec le prix de la formule payée", () => {
     const ads = createGoogleAds(CONFIG, win)
     ads.load()
-    ads.rememberPendingPurchase('pro')
 
-    expect(ads.trackPendingPurchase()).toBe(true)
+    expect(ads.trackPurchase('pro')).toBe(true)
     expect(calls(win)).toContainEqual([
       'event',
       'conversion',
@@ -90,28 +88,17 @@ describe('googleAds', () => {
     ])
   })
 
-  it("ne compte l'achat qu'une fois (rechargement de la page de retour)", () => {
-    const ads = createGoogleAds(CONFIG, win)
-    ads.load()
-    ads.rememberPendingPurchase('starter')
-
-    expect(ads.trackPendingPurchase()).toBe(true)
-    expect(ads.trackPendingPurchase()).toBe(false)
-  })
-
   it('ignore une formule inconnue', () => {
     const ads = createGoogleAds(CONFIG, win)
     ads.load()
-    ads.rememberPendingPurchase('inconnue')
 
-    expect(ads.trackPendingPurchase()).toBe(false)
+    expect(ads.trackPurchase('inconnue')).toBe(false)
   })
 
   it("n'envoie pas l'achat sans libellé de conversion d'achat", () => {
     const ads = createGoogleAds({ id: 'AW-123', signupLabel: 'signupLbl' }, win)
     ads.load()
-    ads.rememberPendingPurchase('pro')
 
-    expect(ads.trackPendingPurchase()).toBe(false)
+    expect(ads.trackPurchase('pro')).toBe(false)
   })
 })

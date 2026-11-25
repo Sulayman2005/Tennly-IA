@@ -56,7 +56,7 @@ import { RouterLink } from 'vue-router'
             </tr>
             <tr>
               <td>Mesure publicitaire (si tu acceptes les cookies)</td>
-              <td>Savoir si une inscription ou un abonnement fait suite à un clic sur une annonce Google Ads</td>
+              <td>Savoir si une inscription ou un abonnement fait suite à un clic sur une annonce Google Ads ou ChatGPT Ads</td>
               <td>Consentement</td>
             </tr>
           </tbody>
@@ -86,6 +86,13 @@ import { RouterLink } from 'vue-router'
         mesurer les inscriptions et abonnements issus de nos annonces (identifiant de clic, page visitée, type et
         montant de la conversion). Aucune publicité personnalisée n'est activée. Voir
         <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>.
+      </p>
+      <p>
+        <b>ChatGPT Ads</b> (OpenAI) : si tu acceptes les cookies, le pixel de mesure ChatGPT Ads est chargé pour
+        mesurer les inscriptions et abonnements issus de nos annonces dans ChatGPT (identifiant de clic, page
+        visitée, type de conversion, formule et montant de l'abonnement). Aucune publicité personnalisée n'est
+        activée. Voir
+        <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener">openai.com/policies/privacy-policy</a>.
       </p>
     </section>
 
@@ -123,6 +130,12 @@ import { RouterLink } from 'vue-router'
       <p>
         Voir le détail des cookies utilisés et la gestion de ton consentement via la bannière affichée en bas de
         page, ou en réinitialisant ton choix depuis les paramètres de ton navigateur.
+      </p>
+      <p>
+        Si tu acceptes la mesure publicitaire, le pixel ChatGPT Ads dépose deux cookies sur tennly.fr :
+        <code>__oppref</code> (identifiant du clic sur l'annonce, 30 jours) et <code>__obref</code> (identifiant
+        aléatoire du navigateur, 365 jours). Ils ne sont déposés qu'après ton accord. Tu peux le retirer à tout
+        moment avec le lien « Gérer les cookies » en bas de page : ces cookies sont alors supprimés.
       </p>
     </section>
   </div>

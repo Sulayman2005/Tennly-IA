@@ -4,7 +4,7 @@ import { ref, computed, reactive, watch, nextTick, onMounted } from 'vue'
 import { googleEnabled, appleEnabled, renderGoogleButton, signInWithApple } from '@/composables/useSocialLogin'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { googleAds } from '@/utils/googleAds'
+import { adConversions } from '@/utils/adConversions'
 
 const route = useRoute()
 const router = useRouter()
@@ -156,8 +156,8 @@ async function submitSignup() {
       firstName: signupForm.firstName,
       lastName: signupForm.lastName,
     })
-    // Conversion « Inscription » (sans effet si le tag n'est pas chargé).
-    googleAds.trackSignUp()
+    // Conversion « Inscription » (Google Ads, ChatGPT Ads ; sans effet sans consentement).
+    adConversions.trackSignUp()
     router.push(postLoginTarget())
   } catch {
     errorMessage.value = "Impossible de créer le compte pour le moment."

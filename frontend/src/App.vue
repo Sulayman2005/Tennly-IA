@@ -5,18 +5,22 @@ import { useAuthStore } from '@/stores/auth'
 import { useTheme } from '@/composables/useTheme'
 import { useCreditFilter } from '@/composables/useCreditFilter'
 import { useCookieConsentStore } from '@/stores/cookieConsent'
-import { googleAds } from '@/utils/googleAds'
+import { adConversions } from '@/utils/adConversions'
+import CookieConsentBanner from '@/components/CookieConsentBanner.vue'
 
 const auth = useAuthStore()
 
-// Tag Google Ads : chargé seulement après « Accepter » dans la bannière
-// cookies, jamais avant (voir utils/googleAds.js). Un refus ultérieur prend
-// effet au prochain chargement de page.
+// Mesure publicitaire (Google Ads, ChatGPT Ads) : chargée seulement après
+// « Accepter » dans la bannière cookies, jamais avant (voir
+// utils/adConversions.js). Un retrait du consentement coupe tout de suite le
+// pixel ChatGPT Ads (et efface ses cookies) ; le tag Google Ads, lui, n'est
+// plus chargé à partir du prochain chargement de page.
 const cookieConsent = useCookieConsentStore()
 watch(
   () => cookieConsent.adsAllowed,
   (allowed) => {
-    if (allowed) googleAds.load()
+    if (allowed) adConversions.load()
+    else adConversions.revoke()
   },
   { immediate: true },
 )
@@ -221,8 +225,15 @@ onMounted(() => {
     <RouterLink :to="{ name: 'cgu' }">CGU</RouterLink>
     <RouterLink :to="{ name: 'cgv' }">CGV</RouterLink>
     <RouterLink :to="{ name: 'photo-credits' }">Crédits photos</RouterLink>
+    <!-- Rouvre la bannière : retirer son accord doit être aussi simple que le
+         donner (CNIL). Un refus coupe alors la mesure publicitaire (voir le
+         watch sur adsAllowed plus haut). -->
+    <button type="button" class="footer-link-btn" @click="cookieConsent.reset()">Gérer les cookies</button>
     <span>© 2026 Tennly</span>
   </footer>
+  <!-- Bannière de consentement : sans elle, personne ne peut accepter et la
+       mesure publicitaire (Google Ads, ChatGPT Ads) ne se charge jamais. -->
+  <CookieConsentBanner />
 </template>
 
 <style scoped>
@@ -558,8 +569,18 @@ main {
   font-size: 12.5px;
   color: var(--grey);
 }
-.site-footer a:hover {
+.site-footer a:hover,
+.footer-link-btn:hover {
   color: var(--ink);
+}
+/* Bouton qui ressemble aux liens voisins du pied de page. */
+.footer-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 /* Accueil (18/11/2026) : en-tête réduit au seul mot "Tennly", centré —

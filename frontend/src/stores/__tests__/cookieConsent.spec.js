@@ -38,4 +38,23 @@ describe('cookieConsent', () => {
     expect(consent.adsAllowed).toBe(false)
     expect(consent.hasDecided).toBe(false)
   })
+
+  it('un accord donné quand la bannière ne citait que Google Ads ne couvre pas ChatGPT Ads : on redemande', () => {
+    localStorage.setItem(
+      'tennly.cookieConsent',
+      JSON.stringify({ analytics: true, ads: true, decidedAt: '2026-11-20' }),
+    )
+    setActivePinia(createPinia())
+    const consent = useCookieConsentStore()
+
+    expect(consent.adsAllowed).toBe(false)
+    expect(consent.hasDecided).toBe(false)
+  })
+
+  it('un choix fait avec la bannière actuelle est conservé au rechargement', () => {
+    useCookieConsentStore().acceptAll()
+    setActivePinia(createPinia())
+
+    expect(useCookieConsentStore().adsAllowed).toBe(true)
+  })
 })
