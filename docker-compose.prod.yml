@@ -32,6 +32,9 @@ services:
       # commande app:generate-seo-pages s'arrête sans rien générer.
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
       SEO_AGENT_REQUIRE_APPROVAL: "${SEO_AGENT_REQUIRE_APPROVAL:-1}"
+      # Connexion Google / Apple (26/11/2026). Vide = bouton « Bientôt ».
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      APPLE_CLIENT_ID: "${APPLE_CLIENT_ID:-}"
       # Secrets propres à la prod (17/11/2026) : sans eux, Symfony retombait sur
       # les valeurs d'exemple de backend/.env, publiées sur GitHub. ":?" bloque
       # le démarrage s'ils manquent dans .env.prod, plutôt que de tourner
