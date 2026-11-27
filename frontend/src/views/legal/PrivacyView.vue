@@ -47,7 +47,7 @@ import { RouterLink } from 'vue-router'
             <tr>
               <td>Données de paiement (carte, etc.)</td>
               <td>Traitement du paiement de l'abonnement</td>
-              <td>Exécution du contrat — voir "Whop" ci-dessous : nous ne stockons jamais ces données nous-mêmes</td>
+              <td>Exécution du contrat — voir "Qui reçoit ces données" ci-dessous : nous ne stockons jamais ces données nous-mêmes</td>
             </tr>
             <tr>
               <td>Mesure d'audience (si tu acceptes les cookies analytiques)</td>
@@ -67,10 +67,9 @@ import { RouterLink } from 'vue-router'
     <section>
       <h2>Qui reçoit ces données</h2>
       <p>
-        <b>Whop</b> (prestataire de paiement) traite directement les données de carte bancaire lors du paiement
-        d'un abonnement — notre serveur ne les voit ni ne les stocke jamais. Whop agit comme sous-traitant au sens
-        du RGPD ; ses propres engagements de conformité sont disponibles sur
-        <a href="https://whop.com/privacy/" target="_blank" rel="noopener">whop.com/privacy</a>.
+        Le prestataire de paiement traite directement les données de carte bancaire lors du paiement
+        d'un abonnement — notre serveur ne les voit ni ne les stocke jamais. Il agit comme sous-traitant au sens
+        du RGPD.
       </p>
       <p>
         OVH héberge la base de données et l'application (coordonnées complètes de l'hébergeur dans les

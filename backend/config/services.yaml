@@ -13,16 +13,6 @@ services:
             - '../src/DependencyInjection/'
             - '../src/Entity/'
             - '../src/Kernel.php'
-    App\Service\WhopClient:
-        arguments:
-            $apiKey: '%env(WHOP_API_KEY)%'
-    App\Service\WhopCheckoutService:
-        arguments:
-            $frontendBaseUrl: '%frontend_base_url%'
-    App\Controller\WhopWebhookController:
-        public: true
-        arguments:
-            $whopWebhookSecret: '%env(WHOP_WEBHOOK_SECRET)%'
     App\Service\PasswordResetService:
         arguments:
             $frontendBaseUrl: '%frontend_base_url%'
