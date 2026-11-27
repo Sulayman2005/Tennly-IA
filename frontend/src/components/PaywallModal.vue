@@ -257,12 +257,17 @@ watch(
               <em v-if="!appleEnabled" class="soon">Bientôt</em>
             </button>
 
-            <div v-show="googleEnabled && googleReady" ref="googleSlot" class="google-slot"></div>
-            <button v-if="!googleEnabled || !googleReady" type="button" class="social-btn social-btn--google" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>
-              {{ googleEnabled ? 'Chargement…' : 'Continuer avec Google' }}
-              <em v-if="!googleEnabled" class="soon">Bientôt</em>
-            </button>
+            <!-- 26/11/2026 : bouton Google au design Tennly (pilule sombre comme
+                 Apple). Le bouton officiel Google est posé dessus, invisible,
+                 et reçoit le clic : c'est lui qui ouvre la fenêtre Google. -->
+            <div class="google-wrap" :class="{ 'is-busy': Boolean(loginBusy) }">
+              <button type="button" class="social-btn social-btn--google" :disabled="!googleEnabled || !googleReady || Boolean(loginBusy)" tabindex="-1">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>
+                {{ loginBusy === 'google' ? 'Connexion…' : 'Continuer avec Google' }}
+                <em v-if="!googleEnabled" class="soon">Bientôt</em>
+              </button>
+              <div v-show="googleEnabled" ref="googleSlot" class="google-slot"></div>
+            </div>
 
             <button type="button" class="social-btn social-btn--mail" :disabled="Boolean(loginBusy)" @click="openEmailForm">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 7l8 6 8-6" /></svg>
@@ -947,9 +952,10 @@ html.theme-night .error {
 }
 .social-btn--apple svg { fill: currentColor; }
 .social-btn--google {
-  border: 1px solid #dadce0;
-  background: #fff;
-  color: #1f1f1f;
+  border: 0;
+  background: linear-gradient(180deg, #1f1f22, #131314);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 .social-btn--mail {
   border: 1px solid rgba(7, 21, 45, 0.16);
@@ -975,11 +981,26 @@ html.theme-night .error {
   font-weight: 600;
   text-decoration: none;
 }
-.google-slot {
-  display: flex;
-  justify-content: center;
-  min-height: 44px;
+.google-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
 }
+.google-wrap .social-btn--google:disabled { opacity: 1; }
+.google-wrap:hover .social-btn--google:not(:disabled) { box-shadow: 0 10px 24px -12px rgba(7, 21, 45, 0.45); }
+.google-slot {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
+  opacity: 0.01;
+}
+.google-wrap.is-busy .google-slot { pointer-events: none; }
 .signup {
   margin: 18px 0 0;
   text-align: center;
@@ -1041,6 +1062,6 @@ html.theme-night .social-btn--apple { background: linear-gradient(180deg, #fff, 
 html.theme-night .social-btn--mail { border-color: rgba(255, 255, 255, 0.22); color: #fff; }
 html.theme-night .social-btn--mail:hover:not(:disabled) { border-color: #b6ff27; box-shadow: 0 0 0 3px rgba(182, 255, 39, 0.12); }
 html.theme-night .social-btn--submit { background: #b6ff27; color: #07152d; }
-html.theme-night .social-btn--google { border-color: transparent; background: #131314; color: #e3e3e3; }
+html.theme-night .social-btn--google { background: linear-gradient(180deg, #1f1f22, #131314); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1); }
 html.theme-night .signup { color: #9aa6bb; }
 </style>
