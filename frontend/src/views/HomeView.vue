@@ -671,10 +671,11 @@ onUnmounted(() => {
       <img class="tv-hero-photo" src="/images/hero-tennly3.webp" alt="" fetchpriority="high" :style="pullPhotoStyle" />
       <div class="tv-hero-fade" aria-hidden="true"></div>
 
-      <div class="tv-hero-content" :style="pullStyle">
+      <!-- 28/11/2026 : texte et bouton fixes (seule la photo suit le geste). -->
+      <div class="tv-hero-content">
         <!-- 21/11/2026 (maquette) : tout centré, titre en 3 temps, sous-titre,
              START, puis la précision RÉELLE du modèle (GET /api/stats). -->
-        <h1 class="hx-title" v-reveal="80">
+        <h1 class="hx-title">
           <span class="hx-line">Prédis chaque</span>
           <span class="hx-line"><span class="hx-accent">victoire</span> de tennis</span>
           <span class="hx-line">grâce à <span class="hx-accent">l’IA</span></span>
@@ -4173,7 +4174,8 @@ onUnmounted(() => {
   font-family: 'Barlow Condensed';
   font-style: normal;
   font-weight: 800;
-  font-display: swap;
+  /* block (et non swap) : pas de changement de police visible au chargement. */
+  font-display: block;
   src: url('/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2');
 }
 .vf .tv-hero.hx .hx-title {
@@ -4190,7 +4192,10 @@ onUnmounted(() => {
 @media (max-width: 899px) {
   .vf .tv-hero.hx .hx-title {
     position: relative;
+    /* svh : hauteur stable sur iPhone (vh change quand la barre de Safari
+       apparaît ou disparaît, ce qui faisait bouger le titre). */
     top: -12vh;
+    top: -12svh;
   }
 }
 .hx-sub {

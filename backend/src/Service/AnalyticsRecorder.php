@@ -69,6 +69,24 @@ final class AnalyticsRecorder
         ]));
     }
 
+    /**
+     * Activité d'un compte connecté (28/11/2026) : une ligne par jour, avec
+     * le nombre de pages vues et l'heure de la dernière. Sert au suivi des
+     * comptes créateurs dans la page Statistiques.
+     */
+    public function recordUserActivity(User $user, string $path): void
+    {
+        if (str_starts_with($path, '/admin')) {
+            return;
+        }
+        $now = new \DateTimeImmutable();
+        $this->safely(fn () => $this->connection->executeStatement(
+            'INSERT INTO user_activity (user_id, day, page_views, last_seen_at) VALUES (?, ?, 1, ?)
+             ON DUPLICATE KEY UPDATE page_views = page_views + 1, last_seen_at = VALUES(last_seen_at)',
+            [(string) $user->getId(), $now->format('Y-m-d'), $now->format('Y-m-d H:i:s')],
+        ));
+    }
+
     /** @param 'email'|'google'|'apple' $method */
     public function recordLogin(User $user, string $method): void
     {
