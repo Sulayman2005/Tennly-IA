@@ -26,6 +26,8 @@ services:
       ML_SERVICE_PYTHON_BIN: "python3"
       STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY}"
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET}"
+      WHOP_API_KEY: "${WHOP_API_KEY}"
+      WHOP_WEBHOOK_SECRET: "${WHOP_WEBHOOK_SECRET}"
       # Agent IA de référencement (25/11/2026). Facultatif : vide, la
       # commande app:generate-seo-pages s'arrête sans rien générer.
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"

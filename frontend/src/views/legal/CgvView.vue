@@ -32,7 +32,7 @@ import { RouterLink } from 'vue-router'
     <section>
       <h2>2. Paiement</h2>
       <p>
-        Le paiement est traité par un prestataire de paiement tiers. Tennly ne stocke jamais tes coordonnées
+        Le paiement est traité par Whop, prestataire de paiement tiers. Tennly ne stocke jamais tes coordonnées
         bancaires. L'abonnement est prélevé automatiquement chaque mois jusqu'à résiliation.
       </p>
     </section>
