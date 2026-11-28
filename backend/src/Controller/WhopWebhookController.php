@@ -7,6 +7,7 @@ use App\Entity\Subscription;
 use App\Repository\PlanRepository;
 use App\Repository\SubscriptionRepository;
 use App\Repository\UserRepository;
+use App\Service\AnalyticsRecorder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +38,7 @@ final class WhopWebhookController
         private readonly PlanRepository $planRepository,
         private readonly SubscriptionRepository $subscriptionRepository,
         private readonly string $whopWebhookSecret,
+        private readonly AnalyticsRecorder $analytics,
     ) {
     }
 
@@ -151,6 +153,9 @@ final class WhopWebhookController
 
         $this->entityManager->persist($subscription);
         $this->entityManager->flush();
+
+        // Statistiques admin (28/11/2026) : ce paiement n'est plus un panier abandonné.
+        $this->analytics->markCheckoutCompleted($user);
     }
 
     /**

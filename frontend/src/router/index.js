@@ -12,6 +12,8 @@ import AdminMatchesView from '@/views/admin/AdminMatchesView.vue'
 import AdminMatchAnalysisView from '@/views/admin/AdminMatchAnalysisView.vue'
 import AdminSubscribersView from '@/views/admin/AdminSubscribersView.vue'
 import AdminReviewsView from '@/views/admin/AdminReviewsView.vue'
+import AdminAnalyticsView from '@/views/admin/AdminAnalyticsView.vue'
+import { api } from '@/api/client'
 import ModelReliabilityView from '@/views/ModelReliabilityView.vue'
 import NewsView from '@/views/NewsView.vue'
 import PlayerListView from '@/views/PlayerListView.vue'
@@ -30,7 +32,7 @@ import NotFoundView from '@/views/NotFoundView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'home', component: HomeView, meta: { title: 'TENNLY | Analyse Tennis et probabilité des matchs ATP WTA', description: 'Tennly analyse chaque match de tennis ATP et WTA avec des données réelles : probabilités de victoire, facteurs clés et fiabilité du modèle, pour anticiper les résultats.' } },
+    { path: '/', name: 'home', component: HomeView, meta: { title: 'TENNLY — Analyse et probabilités tennis ATP WTA', description: 'Tennly analyse chaque match de tennis ATP et WTA avec des données réelles : probabilités de victoire, facteurs clés et fiabilité du modèle, pour anticiper les résultats.' } },
     { path: '/matchs', name: 'matches', component: MatchesView, meta: { title: 'Matchs en cours et à venir | Tennly', description: 'Tous les matchs ATP/WTA en cours et à venir, avec aperçu gratuit des analyses.' } },
     { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true, meta: { requiresAuth: true, title: 'Analyse de match | Tennly', description: 'Probabilités, facteurs clés et analyse détaillée de ce match.' } },
     // ?plan=classique|vip|vip-annuel : voir connexion.html et section 3.9.
@@ -113,6 +115,13 @@ const router = createRouter({
     },
     // Modération des avis clients (04/11/2026) — voir ApproveReviewController/
     // RejectReviewController/DeleteReviewController côté backend.
+    // Statistiques (28/11/2026) : visites, connexions, paniers, e-mails.
+    {
+      path: '/admin/statistiques',
+      name: 'admin-analytics',
+      component: AdminAnalyticsView,
+      meta: { requiresAdmin: true, title: 'Statistiques (admin) | Tennly' },
+    },
     {
       path: '/admin/avis',
       name: 'admin-reviews',
@@ -179,6 +188,7 @@ router.beforeEach(async (to) => {
 // attend que la navigation soit résolue, pour ne jamais laisser le titre
 // d'une page précédente sur une navigation annulée (ex. garde requiresAuth
 // qui redirige vers /connexion).
+let firstNavigation = true
 router.afterEach((to) => {
   const defaultTitle = 'Tennly'
   const defaultDescription =
@@ -219,6 +229,14 @@ router.afterEach((to) => {
     document.head.appendChild(robots)
   }
   robots.setAttribute('content', privatePage ? 'noindex, follow' : 'index, follow')
+
+  // Statistiques admin (28/11/2026) : une page vue par navigation, hors
+  // admin. La provenance (Google, Instagram…) n'est envoyée qu'à l'arrivée
+  // sur le site, pas à chaque page interne.
+  if (!to.meta.requiresAdmin) {
+    api.track(to.path, firstNavigation ? document.referrer : null)
+  }
+  firstNavigation = false
 })
 
 export default router

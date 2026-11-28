@@ -90,6 +90,25 @@ export class ApiError extends Error {
 
 export const api = {
   get: (path) => request(path),
+
+  /**
+   * POST /api/track — compte une page vue pour les statistiques admin
+   * (28/11/2026, voir TrackPageViewController). Sans cookie ni compte ;
+   * `keepalive` laisse partir l'envoi même si la page change aussitôt.
+   * Une erreur est ignorée : une statistique ne bloque jamais le site.
+   */
+  track(path, referrer) {
+    try {
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path, referrer: referrer || null }),
+        keepalive: true,
+      }).catch(() => {})
+    } catch {
+      /* rien */
+    }
+  },
   post: (path, body, opts = {}) => request(path, { method: 'POST', body, ...opts }),
   patch: (path, body) => request(path, { method: 'PATCH', body, headers: { 'Content-Type': 'application/merge-patch+json' } }),
 

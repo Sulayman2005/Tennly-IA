@@ -37,10 +37,15 @@ const ICONS = {
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20c0-3.6 2.5-6 5.5-6s5.5 2.4 5.5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="9" r="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M15.7 12.3c2.3.3 3.8 2.3 3.8 5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
 }
 
+ICONS['admin-analytics'] =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 15l3.5-4 3 2.5L20 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+
 const NAV = [
   { name: 'admin-dashboard', to: '/admin', label: 'Tableau de bord', match: ['admin-dashboard'] },
   { name: 'admin-matches', to: '/admin/matchs', label: 'Modèle', match: ['admin-matches', 'admin-match-analysis'] },
   { name: 'admin-subscribers', to: '/admin/abonnes', label: 'Abonnés', match: ['admin-subscribers'] },
+  // Visites, connexions, paniers, e-mails (28/11/2026) — voir AdminAnalyticsView.vue.
+  { name: 'admin-analytics', to: '/admin/statistiques', label: 'Statistiques', match: ['admin-analytics'] },
   // Modération des avis clients (04/11/2026) — voir AdminReviewsView.vue.
   { name: 'admin-reviews', to: '/admin/avis', label: 'Avis', match: ['admin-reviews'] },
 ]
