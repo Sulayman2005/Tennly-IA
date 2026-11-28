@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Repository\PlanRepository;
+use App\Service\AnalyticsRecorder;
 use App\Service\WhopCheckoutService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -31,6 +32,7 @@ final class CheckoutSessionController extends AbstractController
     public function __construct(
         private readonly PlanRepository $planRepository,
         private readonly WhopCheckoutService $whopCheckoutService,
+        private readonly AnalyticsRecorder $analytics,
     ) {
     }
 
@@ -84,6 +86,9 @@ final class CheckoutSessionController extends AbstractController
         } catch (\Throwable) {
             return $this->json(['detail' => 'Impossible de démarrer le paiement pour le moment.'], Response::HTTP_BAD_GATEWAY);
         }
+
+        // Statistiques admin (28/11/2026) : paiement démarré, clos par le webhook Whop.
+        $this->analytics->recordCheckoutStarted($user, $plan->getCode());
 
         return $this->json(['checkoutUrl' => $checkoutUrl]);
     }

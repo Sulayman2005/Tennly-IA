@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\AnalyticsRecorder;
 use App\Service\SocialLoginException;
 use App\Service\SocialLoginService;
 use Gesdinet\JWTRefreshTokenBundle\Generator\RefreshTokenGeneratorInterface;
@@ -33,6 +34,7 @@ final class SocialLoginController extends AbstractController
         private readonly JWTTokenManagerInterface $jwtManager,
         private readonly RefreshTokenGeneratorInterface $refreshTokenGenerator,
         private readonly RefreshTokenManagerInterface $refreshTokenManager,
+        private readonly AnalyticsRecorder $analytics,
         #[Autowire('%gesdinet_jwt_refresh_token.ttl%')]
         private readonly int $refreshTtl = 2592000,
     ) {
@@ -56,7 +58,7 @@ final class SocialLoginController extends AbstractController
             return $this->json(['detail' => $e->getMessage()], Response::HTTP_UNAUTHORIZED);
         }
 
-        return $this->issueTokens($identity);
+        return $this->issueTokens($identity, 'google');
     }
 
     #[Route('/api/auth/apple', name: 'auth_apple', methods: ['POST'])]
@@ -79,15 +81,17 @@ final class SocialLoginController extends AbstractController
             return $this->json(['detail' => $e->getMessage()], Response::HTTP_UNAUTHORIZED);
         }
 
-        return $this->issueTokens($identity);
+        return $this->issueTokens($identity, 'apple');
     }
 
     /**
      * @param array{email: string, firstName: ?string, lastName: ?string} $identity
+     * @param 'google'|'apple' $method
      */
-    private function issueTokens(array $identity): JsonResponse
+    private function issueTokens(array $identity, string $method): JsonResponse
     {
         $user = $this->socialLogin->findOrCreateUser($identity['email'], $identity['firstName'], $identity['lastName']);
+        $this->analytics->recordLogin($user, $method);
 
         $refreshToken = $this->refreshTokenGenerator->createForUserWithTtl($user, $this->refreshTtl);
         $this->refreshTokenManager->save($refreshToken);
