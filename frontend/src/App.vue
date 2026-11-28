@@ -72,16 +72,18 @@ const isMatchesNight = computed(() => route.name === 'matches' && isNight.value)
 
 // Accueil : fond de page blanc (voir html.is-home dans tokens.css).
 watch(
-  () => [route.name, isNight.value, isMatchesNight.value],
-  ([name, night, matchesNight]) => {
+  () => [route.name, isNight.value, isMatchesNight.value, route.path.startsWith('/admin')],
+  ([name, night, matchesNight, admin]) => {
     document.documentElement.classList.toggle('is-home', name === 'home')
+    // Admin (28/11/2026) : bleu nuit sur toute la largeur, sans marges blanches.
+    document.documentElement.classList.toggle('is-admin', admin)
     document.documentElement.classList.toggle('theme-night', night)
     document.documentElement.classList.toggle('is-matches-night', matchesNight)
     // Couleur de la barre du navigateur (Safari iPhone) : bleu nuit sur
     // l'accueil, bleu nuit Tennly en thème bleu nuit, blanc en thème blanc.
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', name === 'home' ? '#030f23' : night ? '#07152d' : '#f5f5f7')
+      ?.setAttribute('content', name === 'home' ? '#030f23' : night || admin ? '#07152d' : '#f5f5f7')
   },
   { immediate: true },
 )
@@ -411,6 +413,11 @@ main {
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 var(--page-gutter);
+}
+/* Admin : le back-office prend toute la largeur (pas de marges blanches). */
+:global(html.is-admin) main {
+  max-width: none;
+  padding: 0;
 }
 
 /* -- Menu mobile (hamburger) -- */
