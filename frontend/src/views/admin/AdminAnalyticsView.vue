@@ -32,6 +32,9 @@ const dateTimeLabel = (iso) =>
   iso ? new Date(iso.replace(' ', 'T')).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'
 const shortDay = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
+// Actif dans les 7 derniers jours : pastille verte.
+const isRecent = (iso) => !!iso && Date.now() - new Date(iso.replace(' ', 'T')).getTime() < 7 * 86400000
+
 const conversion = computed(() => {
   const k = data.value?.kpis
   if (!k || !k.checkoutsStarted) return null
@@ -195,6 +198,37 @@ function exportCsv() {
         </section>
       </div>
 
+      <!-- Comptes créateurs -->
+      <section class="card block">
+        <div class="block-head">
+          <h3>Créateurs de contenu ({{ data.creators?.length ?? 0 }})</h3>
+        </div>
+        <p class="note">Comptes avec accès offert, sans droits admin. Connexions, jours d'activité et pages vues sur 30 jours.</p>
+        <div v-if="data.creators?.length" class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Créateur</th><th>Connexions</th><th>Jours actifs</th><th>Pages vues</th><th>Dernière visite</th><th>Accès jusqu'au</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in data.creators" :key="c.email">
+                <td>
+                  <div class="who-name">{{ c.firstName }} {{ c.lastName }}</div>
+                  <a :href="`mailto:${c.email}`">{{ c.email }}</a>
+                </td>
+                <td>{{ fmt(c.logins) }}</td>
+                <td>{{ fmt(c.activeDays) }}</td>
+                <td>{{ fmt(c.pageViews) }}</td>
+                <td>
+                  <span class="pill" :class="{ on: isRecent(c.lastSeen) }">{{ c.lastSeen ? dateTimeLabel(c.lastSeen) : 'Jamais' }}</span>
+                </td>
+                <td>{{ c.accessUntil ? dateLabel(c.accessUntil) : 'Illimité' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="empty">Aucun compte créateur pour l'instant.</p>
+      </section>
+
       <!-- Paniers abandonnés -->
       <section class="card block">
         <div class="block-head">
@@ -304,6 +338,7 @@ h3 { font-size: 15px; font-weight: 700; margin: 0 0 10px; }
 .table th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--grey); padding: 8px 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--card); }
 .table td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
 .table a { color: var(--blue); text-decoration: none; }
+.who-name { font-weight: 600; }
 .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--grey); }
 .pill.on { color: #12a150; border-color: rgba(18, 161, 80, 0.35); background: rgba(18, 161, 80, 0.08); }
 

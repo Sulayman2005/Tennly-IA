@@ -121,6 +121,38 @@ final class AdminAnalyticsController extends AbstractController
             ),
         );
 
+        // --- Comptes créateurs (28/11/2026) : accès offert = abonnement actif
+        // sans paiement Whop. Connexions, jours actifs et pages vues sur 30 j.
+        $creators = array_map(
+            static fn (array $r) => [
+                'email' => $r['email'],
+                'firstName' => $r['first_name'],
+                'lastName' => $r['last_name'],
+                'plan' => $r['plan'],
+                'accessUntil' => $r['access_until'],
+                'logins' => (int) $r['logins'],
+                'lastLogin' => $r['last_login'],
+                'activeDays' => (int) $r['active_days'],
+                'pageViews' => (int) $r['page_views'],
+                'lastSeen' => $r['last_seen'],
+            ],
+            $this->rows(
+                'SELECT u.email, u.first_name, u.last_name, p.name AS plan, s.current_period_end AS access_until,
+                   (SELECT COUNT(*) FROM login_event le WHERE le.user_id = u.id AND le.created_at >= ?) AS logins,
+                   (SELECT MAX(le.created_at) FROM login_event le WHERE le.user_id = u.id) AS last_login,
+                   (SELECT COUNT(*) FROM user_activity ua WHERE ua.user_id = u.id AND ua.day >= ?) AS active_days,
+                   (SELECT COALESCE(SUM(ua.page_views), 0) FROM user_activity ua WHERE ua.user_id = u.id AND ua.day >= ?) AS page_views,
+                   (SELECT MAX(ua.last_seen_at) FROM user_activity ua WHERE ua.user_id = u.id) AS last_seen
+                 FROM subscription s
+                 JOIN app_user u ON u.id = s.user_id
+                 JOIN plan p ON p.id = s.plan_id
+                 WHERE s.whop_membership_id IS NULL AND s.status IN ('.self::ACTIVE_STATUSES.')
+                   AND u.roles NOT LIKE \'%ROLE_ADMIN%\'
+                 ORDER BY last_seen DESC',
+                [$sinceDateTime, $sinceDay, $sinceDay],
+            ),
+        );
+
         $last7 = array_slice($daily, -7);
         $sum = static fn (array $rows, string $k) => array_sum(array_column($rows, $k));
 
@@ -142,6 +174,7 @@ final class AdminAnalyticsController extends AbstractController
             'loginMethods' => $loginMethods,
             'abandonedCheckouts' => $abandoned,
             'users' => $users,
+            'creators' => $creators,
         ]);
     }
 

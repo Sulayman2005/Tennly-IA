@@ -101,7 +101,8 @@ export const api = {
     try {
       fetch('/api/track', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Compte connecté : le jeton permet le suivi par compte (créateurs).
+        headers: { 'Content-Type': 'application/json', ...(getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : {}) },
         body: JSON.stringify({ path, referrer: referrer || null }),
         keepalive: true,
       }).catch(() => {})
