@@ -155,10 +155,19 @@ watch(
  * --blue) : ils héritent du nouveau thème sans être modifiés eux-mêmes.
  */
 .admin-shell {
-  --admin-bg: #030f23;
-  --admin-card: #0d1f3d;
-  --grey: #9db4b0;
-  --line: rgba(255, 255, 255, 0.12);
+  /* Palette Tennly (28/11/2026) : bleu nuit, blanc, gris acier — les
+     variables du site (--ink, --blue, --green) sont redéfinies ici, sinon
+     les titres héritaient du bleu nuit du site clair (texte invisible). */
+  --admin-bg: #07152d;
+  --admin-card: #0e2247;
+  --card: #0e2247;
+  --ink: #ffffff;
+  --grey: #8290a8;
+  --blue: #4f8ef7;
+  --green: #4f8ef7;
+  --green2: #2e4ea0;
+  --line: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
   --adm-radius: 12px;
   --adm-radius-sm: 8px;
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -390,8 +399,8 @@ main :deep(.card) {
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 main :deep(.card:hover) {
-  border-color: #cfd6d2;
-  box-shadow: 0 10px 28px -18px rgba(20, 24, 26, 0.28);
+  border-color: rgba(79, 142, 247, 0.45);
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.6);
 }
 
 @media (max-width: 900px) {
