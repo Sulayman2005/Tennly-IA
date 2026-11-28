@@ -76,6 +76,15 @@ body,
      horizontal (quelques pixels, selon navigateur/appareil) peut révéler le
      fond blanc de la page sur le bord de l'écran pendant le scroll. */
   overflow-x: hidden;
+  /* 28/11/2026 : sur iPhone, « hidden » laissait encore la page glisser
+     de gauche à droite sous le doigt. « clip » coupe vraiment le
+     débordement (Safari 16+), sans créer de zone de défilement. */
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+/* Défilement uniquement vertical au doigt (le zoom à deux doigts reste possible). */
+html {
+  touch-action: pan-y pinch-zoom;
 }
 
 body {
