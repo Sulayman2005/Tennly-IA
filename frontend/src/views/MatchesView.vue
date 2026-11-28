@@ -241,6 +241,53 @@ onUnmounted(() => {
 })
 const searchQuery = ref('')
 const searchOpen = ref(false)
+// Recherche (28/11/2026) : suggestions de joueurs (tous ceux suivis par
+// Tennly, via /api/players) et de tournois, en plus du filtre des matchs.
+const playerHits = ref([])
+let playerSearchTimer = null
+let playerSearchSeq = 0
+watch(searchQuery, (value) => {
+  clearTimeout(playerSearchTimer)
+  const term = value.trim()
+  if (term.length < 2) {
+    playerHits.value = []
+    return
+  }
+  playerSearchTimer = setTimeout(async () => {
+    const seq = ++playerSearchSeq
+    try {
+      const data = await api.get(`/api/players?fullName=${encodeURIComponent(term)}&order[eloOverall]=desc&itemsPerPage=5`)
+      if (seq === playerSearchSeq) playerHits.value = data['hydra:member'] ?? data['member'] ?? []
+    } catch {
+      if (seq === playerSearchSeq) playerHits.value = []
+    }
+  }, 220)
+})
+const tournamentHits = computed(() => {
+  const q = normalizeSearch(searchQuery.value.trim())
+  if (q.length < 2) return []
+  const names = []
+  for (const m of matches.value) {
+    const name = m.tournamentName
+    if (name && !names.includes(name) && normalizeSearch(name).includes(q)) names.push(name)
+    if (names.length >= 3) break
+  }
+  return names
+})
+function toggleSearch() {
+  searchOpen.value = !searchOpen.value
+  if (!searchOpen.value) searchQuery.value = ''
+}
+function goToPlayer(p) {
+  searchOpen.value = false
+  searchQuery.value = ''
+  router.push({ name: 'player-profile', params: { id: p.id } })
+}
+function goToTournament(name) {
+  searchOpen.value = false
+  searchQuery.value = ''
+  router.push({ name: 'tournament-detail', params: { name } })
+}
 function normalizeSearch(str) {
   return (str ?? '')
     .normalize('NFD')
@@ -331,7 +378,8 @@ function matchesSearch(m) {
 const dayMatches = computed(() =>
   matches.value.filter(
     (m) =>
-      (!selectedDay.value || dayKey(m.scheduledAt) === selectedDay.value) &&
+      // Pendant une recherche, tous les jours sont pris en compte.
+      (!selectedDay.value || searchQuery.value.trim() || dayKey(m.scheduledAt) === selectedDay.value) &&
       (gender.value === 'all' || (m.playerA?.tour || 'atp') === gender.value) &&
       matchesSearch(m),
   ),
@@ -456,6 +504,7 @@ function onHeroTouchEnd(e) {
            voir MatchesHeroSlides.vue. Balayage au doigt sur tout le bloc. -->
       <header
         class="ml-hero ml-hero--slides"
+        :class="{ 'is-searching': searchOpen }"
         @touchstart.passive="onHeroTouchStart"
         @touchend.passive="onHeroTouchEnd"
         @touchcancel.passive="onHeroTouchEnd"
@@ -463,14 +512,38 @@ function onHeroTouchEnd(e) {
         <MatchesHeroSlides ref="heroSlides" />
 
         <div class="ml-hero-top">
-          <button type="button" class="ml-round" :class="{ on: searchOpen }" aria-label="Rechercher un match" @click="searchOpen = !searchOpen">
+          <button type="button" class="ml-round" :class="{ on: searchOpen }" aria-label="Rechercher un match" @click="toggleSearch">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
           </button>
         </div>
 
         <div v-if="searchOpen" class="ml-search">
-          <input v-model="searchQuery" type="text" placeholder="Joueur ou tournoi…" aria-label="Rechercher un match" autofocus />
-          <button v-if="searchQuery" type="button" aria-label="Effacer la recherche" @click="searchQuery = ''">✕</button>
+          <svg class="ml-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+          <input
+            v-model="searchQuery"
+            type="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="Joueur ou tournoi…"
+            aria-label="Rechercher un joueur ou un tournoi"
+            autofocus
+          />
+          <button v-if="searchQuery" type="button" class="ml-search-clear" aria-label="Effacer la recherche" @click="searchQuery = ''">✕</button>
+          <!-- Suggestions : joueurs et tournois, chacun mène à sa page. -->
+          <div v-if="playerHits.length || tournamentHits.length" class="ml-suggest" role="listbox">
+            <p v-if="playerHits.length" class="ml-suggest-label">Joueurs</p>
+            <button v-for="p in playerHits" :key="'p' + p.id" type="button" class="ml-suggest-item" @click="goToPlayer(p)">
+              <span class="ml-suggest-name">{{ p.fullName }}</span>
+              <span class="ml-suggest-meta">{{ (p.tour || 'atp').toUpperCase() }}{{ p.atpWtaRank ? ` · N°${p.atpWtaRank}` : '' }}</span>
+            </button>
+            <p v-if="tournamentHits.length" class="ml-suggest-label">Tournois</p>
+            <button v-for="t in tournamentHits" :key="'t' + t" type="button" class="ml-suggest-item" @click="goToTournament(t)">
+              <span class="ml-suggest-name">{{ t }}</span>
+              <span class="ml-suggest-meta">Voir le tournoi</span>
+            </button>
+          </div>
         </div>
 
         <!-- Titre de la page pour Google et les lecteurs d'écran ; à l'écran,
@@ -619,6 +692,12 @@ function onHeroTouchEnd(e) {
   display: flex;
   flex-direction: column;
 }
+/* Recherche ouverte : les suggestions peuvent dépasser du bloc (le
+   diaporama garde ses coins arrondis, il a son propre cadre). */
+.ml-hero.is-searching {
+  overflow: visible;
+  z-index: 20;
+}
 .ml-hero-img {
   position: absolute;
   inset: 0;
@@ -684,9 +763,81 @@ function onHeroTouchEnd(e) {
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  /* 16 px minimum : en dessous, l'iPhone zoome sur le champ et décale la page. */
+  font-size: 16px;
   color: var(--navy);
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ml-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.ml-search-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: var(--steel);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ml-search-clear {
+  font-size: 14px;
+  padding: 6px;
+}
+.ml-suggest {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 20px;
+  background: #0e2247;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  text-align: left;
+}
+.ml-suggest-label {
+  margin: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8290a8;
+}
+.ml-search .ml-suggest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.ml-search .ml-suggest-item:active,
+.ml-search .ml-suggest-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.ml-suggest-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-suggest-meta {
+  flex: none;
+  font-size: 12px;
+  color: #8290a8;
 }
 .ml-search button {
   border: 0;
