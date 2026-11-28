@@ -32,7 +32,7 @@ import NotFoundView from '@/views/NotFoundView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'home', component: HomeView, meta: { title: 'TENNLY — Analyse et probabilités tennis ATP WTA', description: 'Tennly analyse chaque match de tennis ATP et WTA avec des données réelles : probabilités de victoire, facteurs clés et fiabilité du modèle, pour anticiper les résultats.' } },
+    { path: '/', name: 'home', component: HomeView, meta: { title: 'TENNLY — Analyse Tennis et probabilité des matchs ATP WTA', description: 'Tennly analyse chaque match de tennis ATP et WTA avec des données réelles : probabilités de victoire, facteurs clés et fiabilité du modèle, pour anticiper les résultats.' } },
     { path: '/matchs', name: 'matches', component: MatchesView, meta: { title: 'Matchs en cours et à venir | Tennly', description: 'Tous les matchs ATP/WTA en cours et à venir, avec aperçu gratuit des analyses.' } },
     { path: '/matchs/:id', name: 'match-detail', component: MatchDetailView, props: true, meta: { requiresAuth: true, title: 'Analyse de match | Tennly', description: 'Probabilités, facteurs clés et analyse détaillée de ce match.' } },
     // ?plan=classique|vip|vip-annuel : voir connexion.html et section 3.9.
