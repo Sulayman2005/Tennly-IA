@@ -126,6 +126,12 @@ html.is-home body {
   background: #030f23;
 }
 
+/* Back-office (28/11/2026) : fond bleu nuit Tennly sur toute la page. */
+html.is-admin,
+html.is-admin body {
+  background: #07152d;
+}
+
 /* ===== Thème bleu nuit (19/11/2026) =====
    Actif quand le téléphone est en mode sombre (voir src/composables/useTheme.js). Classe html.theme-night posée
    par App.vue (et par index.html au premier chargement). Les variables
