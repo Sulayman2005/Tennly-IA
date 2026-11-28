@@ -57,7 +57,7 @@ watch(
 // au-dessus d'un hero sombre. Toutes les autres pages gardent le header clair.
 // Thème sombre sur toutes les pages (comme la page d'accueil).
 // Header sombre seulement sur l'accueil (hero bleu nuit) ; clair partout ailleurs (17/11/2026).
-const isDarkPage = computed(() => route.name === 'home')
+const isDarkPage = computed(() => route.name === 'home' || route.path.startsWith('/admin'))
 
 // Thème bleu nuit / blanc (19/11/2026) : suit le mode sombre / clair du
 // téléphone (voir composables/useTheme.js). Toutes les pages publiques suivent le thème ;

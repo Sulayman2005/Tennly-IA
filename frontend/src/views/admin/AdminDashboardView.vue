@@ -248,12 +248,6 @@ const monthLabel = computed(() => today.toLocaleDateString('fr-FR', { month: 'lo
     <div v-else class="grid">
       <!-- HERO : performance globale du modèle -->
       <RouterLink :to="{ name: 'admin-matches' }" class="card span2 perf-hero" v-reveal>
-        <svg class="court-lines" viewBox="0 0 600 200" preserveAspectRatio="none">
-          <rect x="24" y="24" width="552" height="152" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.5" />
-          <line x1="24" y1="100" x2="576" y2="100" stroke="rgba(255,255,255,.22)" stroke-width="1.2" />
-          <line x1="170" y1="24" x2="170" y2="176" stroke="rgba(255,255,255,.18)" stroke-width="1" />
-          <line x1="430" y1="24" x2="430" y2="176" stroke="rgba(255,255,255,.18)" stroke-width="1" />
-        </svg>
         <div class="rowtop">
           <div>
             <div class="eyebrow">Modèle — vue d'ensemble</div>
@@ -486,8 +480,8 @@ const monthLabel = computed(() => today.toLocaleDateString('fr-FR', { month: 'lo
   transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s var(--ease-premium);
 }
 .grid .card:hover {
-  border-color: #cfd6d2;
-  box-shadow: 0 10px 28px -18px rgba(20, 24, 26, 0.28);
+  border-color: rgba(79, 142, 247, 0.45);
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.6);
   transform: translateY(-2px);
 }
 .card.perf-hero:hover {
@@ -542,8 +536,8 @@ const monthLabel = computed(() => today.toLocaleDateString('fr-FR', { month: 'lo
 .card.perf-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #0c2148, #0c2148);
-  border-color: transparent;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(79, 142, 247, 0.28), transparent 55%), linear-gradient(135deg, #13284f, #0b1c3c);
+  border-color: rgba(79, 142, 247, 0.35);
   color: #fff;
   display: flex;
   flex-direction: column;
